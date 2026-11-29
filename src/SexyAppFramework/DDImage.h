@@ -44,7 +44,9 @@ namespace Sexy
         void FillRect(const Rect &theRect, const Color &theColor, int theDrawMode) override;
 
         virtual void NormalFillRect(const Rect& theRect, const Color& theColor);
-	    virtual void AdditiveFillRect(const Rect& theRect, const Color& theColor);
+        virtual void AdditiveFillRect(const Rect& theRect, const Color& theColor);
+        virtual void NormalBlt(Image* theImage, int theX, int theY, const Rect& theSrcRect, const Color& theColor);
+        virtual void AdditiveBlt(Image* theImage, int theX, int theY, const Rect& theSrcRect, const Color& theColor);
 
     public:
         DDImage();
@@ -55,6 +57,15 @@ namespace Sexy
         virtual bool UnlockSurface();
 
         virtual void SetSurface(LPDIRECTDRAWSURFACE theSurface);
+
+        // TODO: Implement
+
+        virtual void Blt(Image* theImage, int theX, int theY, const Rect& theSrcRect, const Color& theColor, int theDrawMode);
+        virtual void BltF(Image* theImage, float theX, float theY, const Rect& theSrcRect, const Rect &theClipRect, const Color& theColor, int theDrawMode);
+
+        // TODO: Implement
+
+        virtual void StretchBlt(Image* theImage, const Rect& theDestRect, const Rect& theSrcRect, const Rect& theClipRect, const Color& theColor, int theDrawMode, bool fastStretch);
 
         // TODO: Implement
     };

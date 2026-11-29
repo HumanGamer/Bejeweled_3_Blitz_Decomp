@@ -169,6 +169,245 @@ void MemoryImage::Init()
     mApp->AddMemoryImage(this);
 }
 
+void* MemoryImage::GetNativeAlphaData(NativeDisplay *theDisplay)
+{
+    // TODO: Copied from PopCapFramework v1.34, verify against original binary
+
+    if (mNativeAlphaData != nullptr)
+        return mNativeAlphaData;
+
+    CommitBits();
+
+    const int rRightShift = 16 + (8-theDisplay->mRedBits);
+    const int gRightShift = 8 + (8-theDisplay->mGreenBits);
+    const int bRightShift = 0 + (8-theDisplay->mBlueBits);
+
+    const int rLeftShift = theDisplay->mRedShift;
+    const int gLeftShift = theDisplay->mGreenShift;
+    const int bLeftShift = theDisplay->mBlueShift;
+
+    const int rMask = theDisplay->mRedMask;
+    const int gMask = theDisplay->mGreenMask;
+    const int bMask = theDisplay->mBlueMask;
+
+    if (mColorTable == nullptr)
+    {
+        ulong* aSrcPtr = GetBits();
+
+        ulong* anAlphaData = new ulong[mWidth*mHeight];
+
+        ulong* aDestPtr = anAlphaData;
+        int aSize = mWidth*mHeight;
+        for (int i = 0; i < aSize; i++)
+        {
+            ulong val = *(aSrcPtr++);
+
+            int anAlpha = val >> 24;
+
+            ulong r = ((val & 0xFF0000) * (anAlpha+1)) >> 8;
+            ulong g = ((val & 0x00FF00) * (anAlpha+1)) >> 8;
+            ulong b = ((val & 0x0000FF) * (anAlpha+1)) >> 8;
+
+            *(aDestPtr++) =
+                (((r >> rRightShift) << rLeftShift) & rMask) |
+                (((g >> gRightShift) << gLeftShift) & gMask) |
+                (((b >> bRightShift) << bLeftShift) & bMask) |
+                (anAlpha << 24);
+        }
+
+        mNativeAlphaData = anAlphaData;
+    }
+    else
+    {
+        ulong* aSrcPtr = mColorTable;
+
+        ulong* anAlphaData = new ulong[256];
+
+        for (int i = 0; i < 256; i++)
+        {
+            ulong val = *(aSrcPtr++);
+
+            int anAlpha = val >> 24;
+
+            ulong r = ((val & 0xFF0000) * (anAlpha+1)) >> 8;
+            ulong g = ((val & 0x00FF00) * (anAlpha+1)) >> 8;
+            ulong b = ((val & 0x0000FF) * (anAlpha+1)) >> 8;
+
+            anAlphaData[i] =
+                (((r >> rRightShift) << rLeftShift) & rMask) |
+                (((g >> gRightShift) << gLeftShift) & gMask) |
+                (((b >> bRightShift) << bLeftShift) & bMask) |
+                (anAlpha << 24);
+        }
+
+
+        mNativeAlphaData = anAlphaData;
+    }
+
+    return mNativeAlphaData;
+}
+
+uchar *MemoryImage::GetRLAlphaData()
+{
+    // TODO: Copied from PopCapFramework v1.34, verify against original binary
+
+    CommitBits();
+
+    if (mRLAlphaData == nullptr)
+    {
+        mRLAlphaData = new uchar[mWidth*mHeight];
+
+        if (mColorTable == nullptr)
+        {
+            ulong* aSrcPtr;
+            if (mNativeAlphaData != nullptr)
+                aSrcPtr = (ulong*) mNativeAlphaData;
+            else
+                aSrcPtr = GetBits();
+
+#define NEXT_SRC_COLOR (*(aSrcPtr++))
+
+#include "MI_GetRLAlphaData.inc"
+
+#undef NEXT_SRC_COLOR
+        }
+        else
+        {
+            uchar* aSrcPtr = mColorIndices;
+            ulong* aColorTable = mColorTable;
+
+#define NEXT_SRC_COLOR (aColorTable[*(aSrcPtr++)])
+
+#include "MI_GetRLAlphaData.inc"
+
+#undef NEXT_SRC_COLOR
+        }
+    }
+
+    return mRLAlphaData;
+}
+
+uchar* MemoryImage::GetRLAdditiveData(NativeDisplay *theNative)
+{
+    // TODO: Copied from PopCapFramework v1.34, verify against original binary
+
+	if (mRLAdditiveData == nullptr)
+	{
+		if (mColorTable == nullptr)
+		{
+			ulong* aBits = (ulong*) GetNativeAlphaData(theNative);
+
+			mRLAdditiveData = new uchar[mWidth*mHeight];
+
+			uchar* aWPtr = mRLAdditiveData;
+			ulong* aRPtr = aBits;
+
+			if (mWidth==1)
+			{
+				memset(aWPtr,1,mHeight);
+			}
+			else
+			{
+				for (int aRow = 0; aRow < mHeight; aRow++)
+				{
+					int aRCount = 1;
+					int aRLCount = 1;
+
+					int aLastAClass = (((*aRPtr++) & 0xFFFFFF) != 0) ? 1 : 0;
+
+					while (aRCount < mWidth)
+					{
+						aRCount++;
+
+						int aThisAClass = (((*aRPtr++) & 0xFFFFFF) != 0) ? 1 : 0;
+
+						if ((aThisAClass != aLastAClass) || (aRCount == mWidth))
+						{
+							if (aThisAClass == aLastAClass)
+								aRLCount++;
+
+							for (int i = aRLCount; i > 0; i--)
+							{
+								if (i >= 255)
+									*aWPtr++ = 255;
+								else
+									*aWPtr++ = i;
+							}
+
+							if ((aRCount == mWidth) && (aThisAClass != aLastAClass))
+								*aWPtr++ = 1;
+
+							aLastAClass = aThisAClass;
+							aRLCount = 1;
+						}
+						else
+						{
+							aRLCount++;
+						}
+					}
+				}
+			}
+		}
+		else
+		{
+			ulong* aNativeColorTable = (ulong*) GetNativeAlphaData(theNative);
+
+			mRLAdditiveData = new uchar[mWidth*mHeight];
+
+			uchar* aWPtr = mRLAdditiveData;
+			uchar* aRPtr = mColorIndices;
+
+			if (mWidth==1)
+			{
+				memset(aWPtr,1,mHeight);
+			}
+			else
+			{
+				for (int aRow = 0; aRow < mHeight; aRow++)
+				{
+					int aRCount = 1;
+					int aRLCount = 1;
+
+					int aLastAClass = (((aNativeColorTable[*aRPtr++]) & 0xFFFFFF) != 0) ? 1 : 0;
+
+					while (aRCount < mWidth)
+					{
+						aRCount++;
+
+						int aThisAClass = (((aNativeColorTable[*aRPtr++]) & 0xFFFFFF) != 0) ? 1 : 0;
+
+						if ((aThisAClass != aLastAClass) || (aRCount == mWidth))
+						{
+							if (aThisAClass == aLastAClass)
+								aRLCount++;
+
+							for (int i = aRLCount; i > 0; i--)
+							{
+								if (i >= 255)
+									*aWPtr++ = 255;
+								else
+									*aWPtr++ = i;
+							}
+
+							if ((aRCount == mWidth) && (aThisAClass != aLastAClass))
+								*aWPtr++ = 1;
+
+							aLastAClass = aThisAClass;
+							aRLCount = 1;
+						}
+						else
+						{
+							aRLCount++;
+						}
+					}
+				}
+			}
+		}
+	}
+
+	return mRLAdditiveData;
+}
+
 void MemoryImage::PurgeBits()
 {
     // TODO: Implement
@@ -330,19 +569,120 @@ void MemoryImage::FillRect(const Rect& theRect, const Color& theColor, int theDr
     BitsChanged();
 }
 
-void MemoryImage::Blt(Image *image, int theX, int theY, const Rect &r, const Color &color, int drawMode)
+void MemoryImage::Blt(Image *theImage, int theX, int theY, const Rect &theSrcRect, const Color &theColor, int theDrawMode)
+{
+    theImage->mDrawn = true;
+
+    DBG_ASSERTE((theColor.mRed >= 0) && (theColor.mRed <= 255));
+    DBG_ASSERTE((theColor.mGreen >= 0) && (theColor.mGreen <= 255));
+    DBG_ASSERTE((theColor.mBlue >= 0) && (theColor.mBlue <= 255));
+    DBG_ASSERTE((theColor.mAlpha >= 0) && (theColor.mAlpha <= 255));
+
+    switch (theDrawMode)
+    {
+        case Graphics::DRAWMODE_NORMAL:
+            NormalBlt(theImage, theX, theY, theSrcRect, theColor);
+            break;
+        case Graphics::DRAWMODE_ADDITIVE:
+            AdditiveBlt(theImage, theX, theY, theSrcRect, theColor);
+            break;
+    }
+}
+
+void MemoryImage::BltF(Image* theImage, float theX, float theY, const Rect& theSrcRect, const Rect &theClipRect, const Color& theColor, int theDrawMode)
 {
     // TODO: Implement
 }
 
-void MemoryImage::BltF(Image *image, float theX, float theY, const Rect &r1, const Rect &r2, const Color &color, int drawMode)
+void MemoryImage::BltStretched(Image *theImage, const Rect &theDestRect, const Rect &theSrcRect, const Rect &theClipRect, const Color &theColor, int theDrawMode, bool fastStretch, bool unknown)
 {
     // TODO: Implement
 }
 
-void MemoryImage::BltStretched(Image *image, const Rect &src, const Rect &dst, const Rect &r, const Color &color, int drawMode, bool fastStretch, bool unknown)
+void MemoryImage::AdditiveBlt(Image* theImage, int theX, int theY, const Rect& theSrcRect, const Color& theColor)
 {
-    // TODO: Implement
+    // TODO: Copied from PopCapFramework v1.34, verify against original binary
+
+    theImage->mDrawn = true;
+
+    MemoryImage* aSrcMemoryImage = dynamic_cast<MemoryImage*>(theImage);
+
+    uchar* aMaxTable = mApp->mAdd8BitMaxTable;
+
+    if (aSrcMemoryImage != nullptr)
+    {
+        if (aSrcMemoryImage->mColorTable == nullptr)
+        {
+            ulong* aSrcBits = aSrcMemoryImage->GetBits();
+
+#define NEXT_SRC_COLOR		(*(aSrcPtr++))
+#define SRC_TYPE			ulong
+
+#include "MI_AdditiveBlt.inc"
+
+#undef NEXT_SRC_COLOR
+#undef SRC_TYPE
+        }
+        else
+        {
+            ulong* aColorTable = aSrcMemoryImage->mColorTable;
+            uchar* aSrcBits = aSrcMemoryImage->mColorIndices;
+
+#define NEXT_SRC_COLOR		(aColorTable[*(aSrcPtr++)])
+#define SRC_TYPE uchar
+
+#include "MI_AdditiveBlt.inc"
+
+#undef NEXT_SRC_COLOR
+#undef SRC_TYPE
+        }
+
+        BitsChanged();
+    }
+}
+
+void MemoryImage::NormalBlt(Image* theImage, int theX, int theY, const Rect& theSrcRect, const Color& theColor)
+{
+    // TODO: Copied from PopCapFramework v1.34, verify against original binary
+
+    theImage->mDrawn = true;
+
+    MemoryImage* aSrcMemoryImage = dynamic_cast<MemoryImage*>(theImage);
+
+    if (aSrcMemoryImage != nullptr)
+    {
+        if (aSrcMemoryImage->mColorTable == nullptr)
+        {
+            ulong* aSrcPixelsRow = ((ulong*) aSrcMemoryImage->GetBits()) + (theSrcRect.mY * theImage->mWidth) + theSrcRect.mX;
+
+#define NEXT_SRC_COLOR		(*(aSrcPtr++))
+#define READ_SRC_COLOR		(*(aSrcPtr))
+#define EACH_ROW			ulong* aSrcPtr = aSrcPixelsRow
+
+#include "MI_NormalBlt.inc"
+
+#undef NEXT_SRC_COLOR
+#undef READ_SRC_COLOR
+#undef EACH_ROW
+        }
+        else
+        {
+            ulong* aColorTable = aSrcMemoryImage->mColorTable;
+            uchar* aSrcPixelsRow = aSrcMemoryImage->mColorIndices + (theSrcRect.mY * theImage->mWidth) + theSrcRect.mX;
+
+#define NEXT_SRC_COLOR		(aColorTable[*(aSrcPtr++)])
+#define READ_SRC_COLOR		(aColorTable[*(aSrcPtr)])
+#define EACH_ROW			uchar* aSrcPtr = aSrcPixelsRow
+
+#include "MI_NormalBlt.inc"
+
+#undef NEXT_SRC_COLOR
+#undef READ_SRC_COLOR
+#undef EACH_ROW
+        }
+
+        BitsChanged();
+    }
 }
 
 ulong *MemoryImage::GetBits()

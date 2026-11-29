@@ -144,6 +144,49 @@ void DDImage::SetSurface(LPDIRECTDRAWSURFACE theSurface)
     }
 }
 
+void DDImage::Blt(Image *theImage, int theX, int theY, const Rect &theSrcRect, const Color &theColor, int theDrawMode)
+{
+	theImage->mDrawn = true;
+
+	//if (gDebug)
+	//	mApp->CopyToClipboard("+DDImage::Blt");
+
+	DBG_ASSERTE((theColor.mRed >= 0) && (theColor.mRed <= 255));
+	DBG_ASSERTE((theColor.mGreen >= 0) && (theColor.mGreen <= 255));
+	DBG_ASSERTE((theColor.mBlue >= 0) && (theColor.mBlue <= 255));
+	DBG_ASSERTE((theColor.mAlpha >= 0) && (theColor.mAlpha <= 255));
+
+	CommitBits();
+
+	if (mDrawToBits || mHasAlpha || mHasTrans || (mDDInterface->mIs3D && this != mDDInterface->mNewCursorAreaImage && this != mDDInterface->mOldCursorAreaImage))
+	{
+		MemoryImage::Blt(theImage, theX, theY, theSrcRect, theColor, theDrawMode);
+		return;
+	}
+
+	switch (theDrawMode)
+	{
+	case Graphics::DRAWMODE_NORMAL:
+		NormalBlt(theImage, theX, theY, theSrcRect, theColor);
+		break;
+	case Graphics::DRAWMODE_ADDITIVE:
+		AdditiveBlt(theImage, theX, theY, theSrcRect, theColor);
+		break;
+	}
+
+	DeleteAllNonSurfaceData();
+}
+
+void DDImage::BltF(Image *theImage, float theX, float theY, const Rect &theSrcRect, const Rect &theClipRect, const Color &theColor, int theDrawMode)
+{
+	// TODO: Implement
+}
+
+void DDImage::StretchBlt(Image *theImage, const Rect &theDestRect, const Rect &theSrcRect, const Rect &theClipRect, const Color &theColor, int theDrawMode, bool fastStretch)
+{
+	// TODO: Implement
+}
+
 IDXSurface *DDImage::GetSurface()
 {
 	//TODO: Log if generate surface fails
@@ -412,6 +455,218 @@ void DDImage::AdditiveFillRect(const Rect &theRect, const Color &theColor)
 	}
 
 	UnlockSurface();
+}
+
+void DDImage::NormalBlt(Image* theImage, int theX, int theY, const Rect& theSrcRect, const Color& theColor)
+{
+	theImage->mDrawn = true;
+
+	MemoryImage* aMemoryImage = theImage->AsMemoryImage();
+	DDImage* aDDImage = dynamic_cast<DDImage*>(theImage);
+
+	if (aMemoryImage != nullptr)
+	{
+		aMemoryImage->CommitBits();
+
+		RECT aDestRect = {theX, theY, theX + theSrcRect.mWidth, theY + theSrcRect.mHeight};
+		RECT aSrcRect = {theSrcRect.mX, theSrcRect.mY, theSrcRect.mX + theSrcRect.mWidth, theSrcRect.mY + theSrcRect.mHeight};
+
+		//TODO:
+		if ((aMemoryImage->mIsVolatile) && ((aDDImage == nullptr) || (aDDImage->mSurface == nullptr)) &&
+			(!mNoLock) && (theColor == Color::White))
+		{
+			if (aMemoryImage->mColorTable == nullptr)
+			{
+				ulong* aSrcBits = aMemoryImage->GetBits();
+
+				#define SRC_TYPE ulong
+				#define NEXT_SRC_COLOR (*(aSrcPixels++))
+				#include "DDI_NormalBlt_Volatile.inc"
+				#undef	SRC_TYPE
+				#undef NEXT_SRC_COLOR
+			}
+			else
+			{
+				ulong* aColorTable = aMemoryImage->mColorTable;
+				uchar* aSrcBits = aMemoryImage->mColorIndices;
+
+				#define SRC_TYPE uchar
+				#define NEXT_SRC_COLOR (aColorTable[*(aSrcPixels++)])
+
+				#include "DDI_NormalBlt_Volatile.inc"
+
+				#undef SRC_TYPE
+				#undef NEXT_SRC_COLOR
+			}
+		}
+		else if ((aMemoryImage->mHasAlpha) || (theColor != Color::White))
+		{
+			if (mNoLock)
+				return;
+
+ 			if (!LockSurface())
+				return;
+
+			// Ensure NativeAlphaData is calculated
+			void *aNativeData = aMemoryImage->GetNativeAlphaData(mDDInterface);
+
+			// Ensure RunLength data is calculated
+			uchar* aSrcRLAlphaData = aMemoryImage->GetRLAlphaData();
+
+			#define _PLUSPLUS ++
+			#define _PLUSEQUALS +=
+			if (aMemoryImage->mColorTable == NULL)
+			{
+				ulong* aSrcPixelsRow = ((ulong*) aNativeData) + (theSrcRect.mY * theImage->mWidth) + theSrcRect.mX;
+				ulong* aSrcPixels;
+
+				#define NEXT_SRC_COLOR (*(aSrcPixels++))
+				#define PEEK_SRC_COLOR (*aSrcPixels)
+
+				#include "DDI_AlphaBlt.inc"
+
+				#undef NEXT_SRC_COLOR
+				#undef PEEK_SRC_COLOR
+			}
+			else
+			{
+				ulong* aNativeColorTable = (ulong*) aNativeData;
+
+				uchar* aSrcPixelsRow = aMemoryImage->mColorIndices + (theSrcRect.mY * theImage->mWidth) + theSrcRect.mX;
+				uchar* aSrcPixels;
+
+				#define NEXT_SRC_COLOR (aNativeColorTable[*(aSrcPixels++)])
+				#define PEEK_SRC_COLOR (aNativeColorTable[*aSrcPixels])
+
+				#include "DDI_AlphaBlt.inc"
+
+				#undef NEXT_SRC_COLOR
+				#undef PEEK_SRC_COLOR
+			}
+
+			#undef _PLUSPLUS
+			#undef _PLUSEQUALS
+			UnlockSurface();
+		}
+		else if ((aDDImage == nullptr) || (aDDImage->mSurface == nullptr))
+		{
+			if (mNoLock)
+				return;
+
+			//TODO: Have some sort of cool thing here
+
+			if (!LockSurface())
+				return;
+
+			void* aNativeAlphaData = aMemoryImage->GetNativeAlphaData(mDDInterface);
+
+			if (aMemoryImage->mColorTable == NULL)
+			{
+				ulong* aSrcPixelsRow = ((ulong*) aNativeAlphaData) + (theSrcRect.mY * theImage->mWidth) + theSrcRect.mX;
+				ulong* aSrcPixels;
+
+				#define NEXT_SRC_COLOR (*(aSrcPixels++))
+				#define PEEK_SRC_COLOR (*aSrcPixels)
+
+				#include "DDI_FastBlt_NoAlpha.inc"
+
+				#undef NEXT_SRC_COLOR
+				#undef PEEK_SRC_COLOR
+			}
+			else
+			{
+				ulong* aNativeAlphaColorTable = (ulong*) aNativeAlphaData;
+
+				uchar* aSrcPixelsRow = aMemoryImage->mColorIndices + (theSrcRect.mY * theImage->mWidth) + theSrcRect.mX;
+				uchar* aSrcPixels;
+
+				#define NEXT_SRC_COLOR (aNativeAlphaColorTable[*(aSrcPixels++)])
+				#define PEEK_SRC_COLOR (aNativeAlphaColorTable[*aSrcPixels])
+
+				#include "DDI_FastBlt_NoAlpha.inc"
+
+				#undef NEXT_SRC_COLOR
+				#undef PEEK_SRC_COLOR
+			}
+		}
+		else
+		{
+			if (mLockCount > 0)
+				mSurface->Unlock(nullptr);
+
+			DDBLTFX aBltFX;
+			ZeroMemory(&aBltFX, sizeof(aBltFX));
+			aBltFX.dwSize = sizeof(aBltFX);
+
+			DWORD aFlags = DDBLT_WAIT;
+
+			if (aDDImage->mHasTrans)
+				aFlags |= DDBLT_KEYSRC;
+
+			HRESULT aResult = GetSurface()->Blt(&aDestRect, aDDImage->GetSurface(), &aSrcRect, aFlags, &aBltFX);
+
+			if (mLockCount > 0)
+			{
+				if (mSurface->Lock(&mLockedSurfaceDesc) != DD_OK)
+					return;
+			}
+		}
+	}
+}
+
+void DDImage::AdditiveBlt(Image* theImage, int theX, int theY, const Rect& theSrcRect, const Color& theColor)
+{
+	theImage->mDrawn = true;
+
+	if (mNoLock)
+		return;
+
+	MemoryImage* aMemoryImage = dynamic_cast<MemoryImage*>(theImage);
+	DDImage* aDDImage = dynamic_cast<DDImage*>(theImage);
+
+	if (aMemoryImage != NULL)
+	{
+		if (!LockSurface())
+			return;
+
+		// Ensure NativeAlphaData is calculated
+		void* aNativeAlphaData = aMemoryImage->GetNativeAlphaData(mDDInterface);
+
+#define _PLUSPLUS ++
+#define _PLUSEQUALS +=
+		if (aMemoryImage->mColorTable == NULL)
+		{
+			ulong* aSrcPixelsRow = ((ulong*) aNativeAlphaData) + (theSrcRect.mY * theImage->mWidth) + theSrcRect.mX;
+			ulong* aSrcPixels;
+
+#define NEXT_SRC_COLOR (*(aSrcPixels++))
+#define PEEK_SRC_COLOR (*aSrcPixels)
+
+#include "DDI_Additive.inc"
+
+#undef NEXT_SRC_COLOR
+#undef PEEK_SRC_COLOR
+		}
+		else
+		{
+			ulong* aNativeAlphaColorTable = (ulong*) aNativeAlphaData;
+
+			uchar* aSrcPixelsRow = aMemoryImage->mColorIndices + (theSrcRect.mY * theImage->mWidth) + theSrcRect.mX;
+			uchar* aSrcPixels;
+
+#define NEXT_SRC_COLOR (aNativeAlphaColorTable[*(aSrcPixels++)])
+#define PEEK_SRC_COLOR (aNativeAlphaColorTable[*aSrcPixels])
+
+#include "DDI_Additive.inc"
+
+#undef NEXT_SRC_COLOR
+#undef PEEK_SRC_COLOR
+		}
+#undef _PLUSPLUS
+#undef _PLUSEQUALS
+
+		UnlockSurface();
+	}
 }
 
 void DDImage::DeleteAllNonSurfaceData()

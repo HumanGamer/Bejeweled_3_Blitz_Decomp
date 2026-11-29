@@ -38,12 +38,12 @@ namespace Sexy
 
         // TODO: Implement
 
-        virtual void Blt(Image* image, int theX, int theY, const Rect& r, const Color& color, int drawMode) = 0;
-        virtual void BltF(Image* image, float theX, float theY, const Rect& r1, const Rect& r2, const Color& color, int drawMode) = 0;
+        virtual void Blt(Image *theImage, int theX, int theY, const Rect &theSrcRect, const Color &theColor, int theDrawMode) = 0;
+        virtual void BltF(Image* theImage, float theX, float theY, const Rect& theSrcRect, const Rect &theClipRect, const Color& theColor, int theDrawMode) = 0;
 
         // TODO: Implement
 
-        virtual void BltStretched(Image* image, const Rect& src, const Rect& dst, const Rect& r, const Color& color, int drawMode, bool fastStretch, bool unknown) = 0;
+        virtual void BltStretched(Image *theImage, const Rect &theDestRect, const Rect &theSrcRect, const Rect &theClipRect, const Color &theColor, int theDrawMode, bool fastStretch, bool unknown) = 0;
 
         // TODO: Implement
     };
@@ -107,8 +107,8 @@ namespace Sexy
 
         void FillRect(const Rect &theRect, const Color &theColor, int theDrawMode) override {}
 
-        void Blt(Image *image, int theX, int theY, const Rect &r, const Color &color, int drawMode) override {}
-        void BltF(Image *image, float theX, float theY, const Rect &r1, const Rect &r2, const Color &color, int drawMode) override {}
-        void BltStretched(Image *image, const Rect &src, const Rect &dst, const Rect &r, const Color &color, int drawMode, bool fastStretch, bool unknown) override {}
+        void Blt(Image *theImage, int theX, int theY, const Rect &theSrcRect, const Color &theColor, int theDrawMode) override {}
+        void BltF(Image* theImage, float theX, float theY, const Rect& theSrcRect, const Rect &theClipRect, const Color& theColor, int theDrawMode) override {}
+        void BltStretched(Image *theImage, const Rect &theDestRect, const Rect &theSrcRect, const Rect &theClipRect, const Color &theColor, int theDrawMode, bool fastStretch, bool unknown) override {}
     };
 }
