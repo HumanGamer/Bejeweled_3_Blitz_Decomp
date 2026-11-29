@@ -45,8 +45,8 @@ namespace Sexy
 
         virtual void NormalFillRect(const Rect& theRect, const Color& theColor);
         virtual void AdditiveFillRect(const Rect& theRect, const Color& theColor);
-        virtual void NormalBlt(Image* theImage, int theX, int theY, const Rect& theSrcRect, const Color& theColor);
-        virtual void AdditiveBlt(Image* theImage, int theX, int theY, const Rect& theSrcRect, const Color& theColor);
+        void NormalBlt(Image* theImage, int theX, int theY, const Rect& theSrcRect, const Color& theColor) override;
+        void AdditiveBlt(Image* theImage, int theX, int theY, const Rect& theSrcRect, const Color& theColor) override;
 
     public:
         DDImage();

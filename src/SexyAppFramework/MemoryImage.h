@@ -97,8 +97,9 @@ namespace Sexy
 
         // TODO: Implement
 
-        void NormalBlt(Image* theImage, int theX, int theY, const Rect& theSrcRect, const Color& theColor);
-        void AdditiveBlt(Image* theImage, int theX, int theY, const Rect& theSrcRect, const Color& theColor);
+        virtual void NormalBlt(Image* theImage, int theX, int theY, const Rect& theSrcRect, const Color& theColor);
+
+        virtual void AdditiveBlt(Image* theImage, int theX, int theY, const Rect& theSrcRect, const Color& theColor);
 
     public:
         MemoryImage();
