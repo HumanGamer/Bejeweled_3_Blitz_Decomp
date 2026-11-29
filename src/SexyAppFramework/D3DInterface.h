@@ -20,6 +20,10 @@ namespace Sexy
 
         void FillRect(const Rect &theRect, const Color &theColor, int theDrawMode) override;
 
+        void Blt(Image *image, int theX, int theY, const Rect &r, const Color &color, int drawMode) override;
+        void BltF(Image *image, float theX, float theY, const Rect &r1, const Rect &r2, const Color &color, int drawMode) override;
+        void BltStretched(Image *image, const Rect &src, const Rect &dst, const Rect &r, const Color &color, int drawMode, bool fastStretch, bool unknown) override;
+
         void Cleanup() override;
 
         bool SceneBegun() override;

@@ -181,6 +181,24 @@ void Graphics::SetAsCurrentContext()
     mRenderDevice->SetCurrentContext(mRenderContext);
 }
 
+Color Graphics::GetImageColor()
+{
+    if (mPushedColorVector.empty())
+    {
+        if (mColorizeImages)
+            return mColor;
+        else
+            return Color::White;
+    }
+    else
+    {
+        if (mColorizeImages)
+            return mFinalColor;
+        else
+            return mPushedColorVector.back();
+    }
+}
+
 void Graphics::SetFont(Font *theFont)
 {
     mFont = theFont;
@@ -248,6 +266,104 @@ void Graphics::DrawString(const SexyString &theString, int theX, int theY)
     const Color& aColor = (!mPushedColorVector.empty()) ? mFinalColor : mColor;
 
     mFont->DrawString(this, theX, theY, theString, aColor, mClipRect);
+}
+
+void Graphics::DrawImage(Image *theImage, int theX, int theY)
+{
+    if (mScaleX!=1 || mScaleY!=1)
+    {
+        DrawImage(theImage,theX,theY,Rect(0,0,theImage->mWidth,theImage->mHeight));
+        return;
+    }
+
+    theX += mTransX;
+    theY += mTransY;
+
+    Rect aDestRect = Rect(theX, theY, theImage->GetWidth(), theImage->GetHeight()).Intersection(mClipRect);
+    Rect aSrcRect(aDestRect.mX - theX, aDestRect.mY - theY, aDestRect.mWidth, aDestRect.mHeight);
+
+    if (aSrcRect.mWidth > 0 && aSrcRect.mHeight > 0)
+    {
+        SetAsCurrentContext();
+        Color imageColor = GetImageColor();
+        mRenderDevice->Blt(theImage, aDestRect.mX, aDestRect.mY, aSrcRect, imageColor, mDrawMode);
+    }
+}
+
+void Graphics::DrawImage(Image* theImage, int theX, int theY, const Rect& theSrcRect)
+{
+    DBG_ASSERTE(theSrcRect.mX + theSrcRect.mWidth <= theImage->GetWidth());
+    DBG_ASSERTE(theSrcRect.mY + theSrcRect.mHeight <= theImage->GetHeight());
+
+    if ((theSrcRect.mX + theSrcRect.mWidth > theImage->GetWidth()) ||
+        (theSrcRect.mY + theSrcRect.mHeight > theImage->GetHeight()))
+        return;
+
+    theX += mTransX;
+    theY += mTransY;
+
+    if (mScaleX != 1 || mScaleY != 1)
+    {
+        Rect aDestRect(mScaleOrigX+floor((theX-mScaleOrigX)*mScaleX),mScaleOrigY+floor((theY-mScaleOrigY)*mScaleY),ceil(theSrcRect.mWidth*mScaleX),ceil(theSrcRect.mHeight*mScaleY));
+        Color imageColor = GetImageColor();
+        mRenderDevice->BltStretched(theImage, aDestRect, theSrcRect, mClipRect, imageColor, mDrawMode, mFastStretch, false);
+        return;
+    }
+
+    Rect aDestRect = Rect(theX, theY, theSrcRect.mWidth, theSrcRect.mHeight).Intersection(mClipRect);
+    Rect aSrcRect(theSrcRect.mX + aDestRect.mX - theX, theSrcRect.mY + aDestRect.mY - theY, aDestRect.mWidth, aDestRect.mHeight);
+
+    if (aSrcRect.mWidth > 0 && aSrcRect.mHeight > 0)
+    {
+        SetAsCurrentContext();
+        Color imageColor = GetImageColor();
+        mRenderDevice->Blt(theImage, aDestRect.mX, aDestRect.mY, aSrcRect, imageColor, mDrawMode);
+    }
+}
+
+void Graphics::DrawImage(Image* theImage, int theX, int theY, int theStretchedWidth, int theStretchedHeight)
+{
+    Rect aDestRect = Rect(theX + mTransX, theY + mTransY, theStretchedWidth, theStretchedHeight);
+    Rect aSrcRect = Rect(0, 0, theImage->mWidth, theImage->mHeight);
+
+    SetAsCurrentContext();
+    Color imageColor = GetImageColor();
+    mRenderDevice->BltStretched(theImage, aDestRect, aSrcRect, mClipRect, imageColor, mDrawMode, mFastStretch, false);
+}
+
+void Graphics::DrawImage(Image* theImage, const Rect& theDestRect, const Rect& theSrcRect)
+{
+    // TODO: Implement
+    /*Rect aDestRect = Rect(theDestRect.mX + mTransX, theDestRect.mY + mTransY, theDestRect.mWidth, theDestRect.mHeight);
+
+    SetAsCurrentContext();
+    Color imageColor = GetImageColor();
+    mRenderDevice->BltStretched(theImage, aDestRect, theSrcRect, mClipRect, imageColor, mDrawMode, mFastStretch);*/
+}
+
+void Graphics::DrawImageF(Image* theImage, float theX, float theY)
+{
+    theX += mTransX;
+    theY += mTransY;
+
+    Rect aSrcRect(0, 0, theImage->mWidth, theImage->mHeight);
+
+    SetAsCurrentContext();
+    Color imageColor = GetImageColor();
+    mRenderDevice->BltF(theImage, theX, theY, aSrcRect, mClipRect, imageColor, mDrawMode);
+}
+
+void Graphics::DrawImageF(Image* theImage, float theX, float theY, const Rect& theSrcRect)
+{
+    DBG_ASSERTE(theSrcRect.mX + theSrcRect.mWidth <= theImage->GetWidth());
+    DBG_ASSERTE(theSrcRect.mY + theSrcRect.mHeight <= theImage->GetHeight());
+
+    theX += mTransX;
+    theY += mTransY;
+
+    SetAsCurrentContext();
+    Color imageColor = GetImageColor();
+    mRenderDevice->BltF(theImage, theX, theY, theSrcRect, mClipRect, imageColor, mDrawMode);
 }
 
 void Graphics::Translate(int theTransX, int theTransY)

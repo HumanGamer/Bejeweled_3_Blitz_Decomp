@@ -37,6 +37,15 @@ namespace Sexy
         virtual void FillRect(const Rect& theRect, const Color& theColor, int theDrawMode) = 0;
 
         // TODO: Implement
+
+        virtual void Blt(Image* image, int theX, int theY, const Rect& r, const Color& color, int drawMode) = 0;
+        virtual void BltF(Image* image, float theX, float theY, const Rect& r1, const Rect& r2, const Color& color, int drawMode) = 0;
+
+        // TODO: Implement
+
+        virtual void BltStretched(Image* image, const Rect& src, const Rect& dst, const Rect& r, const Color& color, int drawMode, bool fastStretch, bool unknown) = 0;
+
+        // TODO: Implement
     };
 
     class RenderDevice3D : public RenderDevice
@@ -97,5 +106,9 @@ namespace Sexy
         void PopState() override {}
 
         void FillRect(const Rect &theRect, const Color &theColor, int theDrawMode) override {}
+
+        void Blt(Image *image, int theX, int theY, const Rect &r, const Color &color, int drawMode) override {}
+        void BltF(Image *image, float theX, float theY, const Rect &r1, const Rect &r2, const Color &color, int drawMode) override {}
+        void BltStretched(Image *image, const Rect &src, const Rect &dst, const Rect &r, const Color &color, int drawMode, bool fastStretch, bool unknown) override {}
     };
 }

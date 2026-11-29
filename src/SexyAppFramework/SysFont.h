@@ -5,13 +5,18 @@
 
 namespace Sexy
 {
+    class ImageFont;
     class SexyAppBase;
 
     class SysFont : public Font
     {
     public:
+        HFONT mHFont;
+        SexyAppBase* mApp;
+        bool mDrawShadow;
+        bool mSimulateBold;
 
-        // TODO: Implement
+	    void Init(SexyAppBase* theApp, const std::string& theFace, int thePointSize, int theScript, bool bold, bool italics, bool underline, bool useDevCaps);
 
     public:
         SysFont(const std::string& theFace, int thePointSize, bool bold = false, bool italics = false, bool underline = false);
@@ -20,10 +25,10 @@ namespace Sexy
 
         ~SysFont() override;
 
-        // TODO: Implement
-
+        ImageFont* CreateImageFont();
         int StringWidth(const SexyString& theString) override;
+	    void DrawString(Graphics* g, int theX, int theY, const SexyString& theString, const Color& theColor, const Rect& theClipRect) override;
 
-        // TODO: Implement
+        Font *Duplicate() override;
     };
 }

@@ -49,6 +49,21 @@ void D3DInterface::FillRect(const Rect &theRect, const Color &theColor, int theD
     // TODO: Implement
 }
 
+void D3DInterface::Blt(Image *image, int theX, int theY, const Rect &r, const Color &color, int drawMode)
+{
+    // TODO: Implement
+}
+
+void D3DInterface::BltF(Image *image, float theX, float theY, const Rect &r1, const Rect &r2, const Color &color, int drawMode)
+{
+    // TODO: Implement
+}
+
+void D3DInterface::BltStretched(Image *image, const Rect &src, const Rect &dst, const Rect &r, const Color &color, int drawMode, bool fastStretch, bool unknown)
+{
+    // TODO: Implement
+}
+
 void D3DInterface::Cleanup()
 {
     // TODO: Implement

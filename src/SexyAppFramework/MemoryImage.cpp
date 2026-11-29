@@ -125,6 +125,21 @@ MemoryImage::~MemoryImage()
     delete [] mColorTable;
 }
 
+void MemoryImage::Create(int theWidth, int theHeight)
+{
+    delete [] mBits;
+    mBits = nullptr;
+
+    mWidth = theWidth;
+    mHeight = theHeight;
+
+    // All zeros --> trans + alpha
+    mHasTrans = true;
+    mHasAlpha = true;
+
+    BitsChanged();
+}
+
 MemoryImage *MemoryImage::AsMemoryImage()
 {
     return this;
@@ -315,6 +330,21 @@ void MemoryImage::FillRect(const Rect& theRect, const Color& theColor, int theDr
     BitsChanged();
 }
 
+void MemoryImage::Blt(Image *image, int theX, int theY, const Rect &r, const Color &color, int drawMode)
+{
+    // TODO: Implement
+}
+
+void MemoryImage::BltF(Image *image, float theX, float theY, const Rect &r1, const Rect &r2, const Color &color, int drawMode)
+{
+    // TODO: Implement
+}
+
+void MemoryImage::BltStretched(Image *image, const Rect &src, const Rect &dst, const Rect &r, const Color &color, int drawMode, bool fastStretch, bool unknown)
+{
+    // TODO: Implement
+}
+
 ulong *MemoryImage::GetBits()
 {
     if (mBits == nullptr)
@@ -381,6 +411,11 @@ void MemoryImage::SetImageMode(bool hasTrans, bool hasAlpha)
     mForcedMode = true;
     mHasTrans = hasTrans;
     mHasAlpha = hasAlpha;
+}
+
+void MemoryImage::SetVolatile(bool isVolatile)
+{
+    mIsVolatile = isVolatile;
 }
 
 bool MemoryImage::BuildTriRep(TriRep *rep, bool additive, bool force)

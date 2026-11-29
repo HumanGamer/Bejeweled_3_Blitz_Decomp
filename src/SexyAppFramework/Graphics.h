@@ -89,6 +89,8 @@ namespace Sexy
         void CalcFinalColor();
 
         void SetAsCurrentContext();
+
+        Color GetImageColor();
         // TODO: Implement
 
     public:
@@ -121,6 +123,15 @@ namespace Sexy
         // TODO: Implement
 
         void DrawString(const SexyString& theString, int theX, int theY);
+
+        // TODO: Implement
+
+        void DrawImage(Image* theImage, int theX, int theY);
+        void DrawImage(Image* theImage, int theX, int theY, const Rect& theSrcRect);
+        void DrawImage(Image* theImage, const Rect& theDestRect, const Rect& theSrcRect);
+        void DrawImage(Image* theImage, int theX, int theY, int theStretchedWidth, int theStretchedHeight);
+        void DrawImageF(Image* theImage, float theX, float theY);
+        void DrawImageF(Image* theImage, float theX, float theY, const Rect& theSrcRect);
 
         // TODO: Implement
 

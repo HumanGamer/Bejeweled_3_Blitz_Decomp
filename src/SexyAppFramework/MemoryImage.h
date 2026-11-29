@@ -99,6 +99,8 @@ namespace Sexy
         MemoryImage(const MemoryImage& theMemoryImage);
         virtual ~MemoryImage();
 
+        virtual void Create(int theWidth, int theHeight);
+
         MemoryImage *AsMemoryImage() override;
 
         HRenderContext CreateContext(Image *theImage, const HRenderContext &theContext) override;
@@ -110,9 +112,14 @@ namespace Sexy
 
         void FillRect(const Rect& theRect, const Color& theColor, int theDrawMode) override;
 
+        void Blt(Image *image, int theX, int theY, const Rect &r, const Color &color, int drawMode) override;
+        void BltF(Image *image, float theX, float theY, const Rect &r1, const Rect &r2, const Color &color, int drawMode) override;
+        void BltStretched(Image *image, const Rect &src, const Rect &dst, const Rect &r, const Color &color, int drawMode, bool fastStretch, bool unknown) override;
+
         virtual ulong* GetBits();
 
         virtual void SetImageMode(bool hasTrans, bool hasAlpha);
+        virtual void SetVolatile(bool isVolatile);
 
         virtual bool BuildTriRep(TriRep* rep, bool additive, bool force);
         virtual bool BuildTriReps(bool force);

@@ -22,11 +22,22 @@ namespace Sexy
         REFLECT_ATTR$ENUM$FLAGS = 0xFFFFFFFF,
     };
 
+    inline ImageFlags operator|(ImageFlags a, ImageFlags b)
+    {
+        return static_cast<ImageFlags>(static_cast<int>(a) | static_cast<int>(b));
+    }
+
+    inline ImageFlags operator|=(ImageFlags a, ImageFlags b)
+    {
+        a = a | b;
+        return a;
+    }
+
     class Image
     {
     public:
         ImageFlags mImageFlags;
-        void* mRenderData;
+        void* mRenderData{};
         bool mDrawn;
         std::string mFilePath;
         int mWidth;
