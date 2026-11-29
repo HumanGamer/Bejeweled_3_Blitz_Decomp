@@ -450,6 +450,7 @@ bool WidgetManager::KeyUp(KeyCode key)
 
 bool WidgetManager::KeyMessageRaw(HWND hwnd, uint message, unsigned long long wparam, long long lparam)
 {
-    // TODO: Implement
-    return false;
+    if (mFocusWidget != nullptr)
+        mFocusWidget->KeyMessageRaw(hwnd, message, wparam, lparam);
+    return true;
 }

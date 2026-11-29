@@ -57,5 +57,7 @@ namespace Sexy
 
         virtual bool Contains(int theX, int theY);
         virtual Rect GetInsetRect();
+
+        void KeyMessageRaw(HWND hwnd, uint message, unsigned __int64 wparam, __int64 lparam);
     };
 }

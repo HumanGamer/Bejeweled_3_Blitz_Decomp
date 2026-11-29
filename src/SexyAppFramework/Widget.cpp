@@ -123,3 +123,8 @@ Rect Widget::GetInsetRect()
                          mWidth - mMouseInsets.mLeft - mMouseInsets.mRight,
                          mHeight - mMouseInsets.mTop - mMouseInsets.mBottom);
 }
+
+void Widget::KeyMessageRaw(HWND hwnd, uint message, unsigned long long wparam, long long lparam)
+{
+    // Empty...
+}
