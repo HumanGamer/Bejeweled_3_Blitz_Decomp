@@ -96,6 +96,9 @@ namespace Sexy
         Graphics(Image* theDestImage = nullptr);
         virtual ~Graphics();
 
+        void PushState();
+        void PopState();
+
         // TODO: Implement
 
         void SetFont(Font* theFont);
@@ -106,6 +109,12 @@ namespace Sexy
 
         // TODO: Implement
 
+        void SetFastStretch(bool fastStretch);
+        bool GetFastStretch();
+
+        void SetLinearBlend(bool linear); // for DrawImageMatrix, DrawImageTransform, etc...
+        bool GetLinearBlend();
+
         void FillRect(int theX, int theY, int theWidth, int theHeight);
         void FillRect(const Rect& theRect);
 
@@ -114,6 +123,13 @@ namespace Sexy
         void DrawString(const SexyString& theString, int theX, int theY);
 
         // TODO: Implement
+
+        void Translate(int theTransX, int theTransY);
+        void TranslateF(float theTransX, float theTransY);
+
+        // TODO: Implement
+
+	    bool Is3D() { return mIs3D; }
     };
 
     class Graphics3D

@@ -1,5 +1,10 @@
 #include "WidgetManager.h"
 
+#include "DDImage.h"
+#include "Graphics.h"
+#include "PerfTimer.h"
+#include "SexyAppBase.h"
+
 using namespace Sexy;
 
 WidgetManager::WidgetManager(SexyAppBase *theApp)
@@ -88,27 +93,177 @@ void WidgetManager::SetFocus(Widget *aWidget)
         mFocusWidget = nullptr;
 }
 
+void WidgetManager::InitModalFlags(ModalFlags *theModalFlags)
+{
+    theModalFlags->mIsOver = mBaseModalWidget == NULL;
+    theModalFlags->mOverFlags = GetWidgetFlags();
+    theModalFlags->mUnderFlags = GetModFlags(theModalFlags->mOverFlags, mBelowModalFlagsMod);
+}
+
 void WidgetManager::DoMouseUps()
 {
     // TODO: Implement
 }
 
+void WidgetManager::FlushDeferredOverlayWidgets(int theMaxPriority)
+{
+    if (mCurG == nullptr)
+        return;
+
+    Graphics g (*mCurG);
+
+    if (mMinDeferredOverlayPriority > theMaxPriority)
+        return;
+
+    for (;;)
+    {
+        int aNextMinPriority = 0x7FFFFFFF;
+
+        for (int i = 0; i < (int) mDeferredOverlayWidgets.size(); i++)
+        {
+            Widget* aWidget = mDeferredOverlayWidgets[i].first;
+            if (aWidget != nullptr)
+            {
+                int aPriority = mDeferredOverlayWidgets[i].second;
+
+                if (aPriority == mMinDeferredOverlayPriority)
+                {
+                    // Overlays don't get clipped
+                    g.PushState();
+                    g.Translate(-mMouseDestRect.mX, -mMouseDestRect.mY);
+                    g.Translate(aWidget->mX, aWidget->mY);
+                    g.SetFastStretch(!g.Is3D());
+                    g.SetLinearBlend(g.Is3D());
+
+                    aWidget->DrawOverlay(&g, aPriority);
+                    g.PopState();
+
+                    mDeferredOverlayWidgets[i].first = nullptr;
+                }
+                else
+                {
+                    if (aPriority < aNextMinPriority)
+                        aNextMinPriority = aPriority;
+                }
+            }
+        }
+
+        mMinDeferredOverlayPriority = aNextMinPriority;
+        if (aNextMinPriority == 0x7FFFFFFF)
+        {
+            // No more widgets lined up for overlays, clear our vector
+            mDeferredOverlayWidgets.resize(0);
+            break;
+        }
+
+        // Lowest overlay priority is higher or equal to our current widget,
+        //  so continue deferring
+        if (aNextMinPriority >= theMaxPriority)
+            break;
+    }
+}
+
 bool WidgetManager::DrawScreen()
 {
-    // TODO: Implement
-    return false;
+    SEXY_AUTO_PERF("WidgetManager::DrawScreen");
+    //DWORD start = timeGetTime();
+
+    ModalFlags aModalFlags;
+    InitModalFlags(&aModalFlags);
+
+    bool drewStuff = false;
+
+    int aDirtyCount = 0;
+    bool hasTransients = false;
+    bool hasDirtyTransients = false;
+
+    // Survey
+    WidgetList::iterator anItr = mWidgets.begin();
+    while (anItr != mWidgets.end())
+    {
+        Widget* aWidget = *anItr;
+        if (aWidget->mDirty)
+            aDirtyCount++;
+        ++anItr;
+    }
+
+    mMinDeferredOverlayPriority = 0x7FFFFFFF;
+    mDeferredOverlayWidgets.resize(0);
+
+    Graphics aScrG(mImage);
+    mCurG = &aScrG;
+
+    DDImage* aDDImage = dynamic_cast<DDImage*>(mImage);
+    bool surfaceLocked = false;
+    if (aDDImage != nullptr)
+        surfaceLocked = aDDImage->LockSurface();
+
+    if (aDirtyCount > 0)
+    {
+        Graphics g(aScrG);
+        g.Translate(-mMouseDestRect.mX, -mMouseDestRect.mY);
+        bool is3D = mApp->Is3DAccelerated();
+
+        WidgetList::iterator anItr = mWidgets.begin();
+        while (anItr != mWidgets.end())
+        {
+            Widget* aWidget = *anItr;
+
+            if (aWidget == mWidgetManager->mBaseModalWidget)
+                aModalFlags.mIsOver = true;
+
+            if (aWidget->mDirty && aWidget->mVisible)
+            {
+                g.PushState();
+                g.SetFastStretch(!is3D);
+                g.SetLinearBlend(is3D);
+                g.Translate(aWidget->mX, aWidget->mY);
+                aWidget->DrawAll(&aModalFlags, &g);
+
+                aDirtyCount++;
+                drewStuff = true;
+                aWidget->mDirty = false;
+                g.PopState();
+            }
+
+            ++anItr;
+        }
+    }
+
+    FlushDeferredOverlayWidgets(0x7FFFFFFF);
+
+    if (aDDImage != nullptr && surfaceLocked)
+        aDDImage->UnlockSurface();
+
+    mCurG = nullptr;
+
+    return drewStuff;
 }
 
 bool WidgetManager::UpdateFrame()
 {
-    // TODO: Implement
-    return false;
+    SEXY_AUTO_PERF("WidgetManager::UpdateFrame");
+
+    ModalFlags aModalFlags;
+    InitModalFlags(&aModalFlags);
+
+    // Keep us from having mLastWMUpdateCount interfere with our own updating
+    mUpdateCnt++;
+    mLastWMUpdateCount = mUpdateCnt;
+    UpdateAll(&aModalFlags);
+
+    return mDirty;
 }
 
 bool WidgetManager::UpdateFrameF(float theFrac)
 {
-    // TODO: Implement
-    return false;
+    SEXY_AUTO_PERF("WidgetManager::UpdateFrame");
+
+    ModalFlags aModalFlags;
+    InitModalFlags(&aModalFlags);
+
+    UpdateFAll(&aModalFlags, theFrac);
+    return mDirty;
 }
 
 void WidgetManager::SetPopupCommandWidget(Widget* theList)

@@ -102,6 +102,30 @@ Point WidgetContainer::GetAbsPos()
         return Point(mX,mY) + mParent->GetAbsPos();
 }
 
+void WidgetContainer::Update()
+{
+    mUpdateCnt++;
+}
+
+void WidgetContainer::UpdateAll(ModalFlags *theFlags)
+{
+    // TODO: Implement
+}
+
+void WidgetContainer::UpdateF(float theFrac) {}
+
+void WidgetContainer::UpdateFAll(ModalFlags *theFlags, float theFrac)
+{
+    // TODO: Implement
+}
+
+void WidgetContainer::Draw(Graphics *g) {}
+
+void WidgetContainer::DrawAll(ModalFlags *theFlags, Graphics *g)
+{
+    // TODO: Implement
+}
+
 void WidgetContainer::SysColorChanged() {}
 
 void WidgetContainer::SysColorChangedAll()

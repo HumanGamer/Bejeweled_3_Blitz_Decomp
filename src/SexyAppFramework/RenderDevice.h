@@ -27,6 +27,13 @@ namespace Sexy
         virtual void DeleteContext(const HRenderContext& context) = 0;
         virtual void SetCurrentContext(const HRenderContext& context) = 0;
 
+        // TODO: Implement
+
+        virtual void PushState() = 0;
+        virtual void PopState() = 0;
+
+        // TODO: Implement
+
         virtual void FillRect(const Rect& theRect, const Color& theColor, int theDrawMode) = 0;
 
         // TODO: Implement
@@ -85,6 +92,9 @@ namespace Sexy
         HRenderContext CreateContext(Image *theImage, const HRenderContext &theContext) override { return {0}; }
         void DeleteContext(const HRenderContext &context) override {}
         void SetCurrentContext(const HRenderContext &context) override {}
+
+        void PushState() override {}
+        void PopState() override {}
 
         void FillRect(const Rect &theRect, const Color &theColor, int theDrawMode) override {}
     };

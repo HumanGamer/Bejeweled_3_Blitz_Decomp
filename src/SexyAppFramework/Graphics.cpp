@@ -1,6 +1,7 @@
 #include "Graphics.h"
 
 #include "Color.h"
+#include "Debug.h"
 #include "Font.h"
 #include "Image.h"
 #include "MemoryImage.h"
@@ -70,6 +71,28 @@ Graphics::~Graphics()
 {
     mRenderDevice->DeleteContext(mRenderContext);
     mStateStack.clear();
+}
+
+void Graphics::PushState()
+{
+    mStateStack.push_back(GraphicsState());
+    mStateStack.back().CopyStateFrom(this);
+
+    SetAsCurrentContext();
+    mRenderDevice->PushState();
+}
+
+void Graphics::PopState()
+{
+    DBG_ASSERTE(mStateStack.size() > 0);
+    if (mStateStack.size() > 0)
+    {
+        CopyStateFrom(&mStateStack.back());
+        mStateStack.pop_back();
+    }
+
+    SetAsCurrentContext();
+    mRenderDevice->PopState();
 }
 
 void Graphics::InitRenderInfo(const Graphics *theGraphics)
@@ -180,6 +203,26 @@ const Color &Graphics::GetColor()
     return mColor;
 }
 
+void Graphics::SetFastStretch(bool fastStretch)
+{
+    mFastStretch = fastStretch;
+}
+
+bool Graphics::GetFastStretch()
+{
+    return mFastStretch;
+}
+
+void Graphics::SetLinearBlend(bool linear)
+{
+    mLinearBlend = linear;
+}
+
+bool Graphics::GetLinearBlend()
+{
+    return mLinearBlend;
+}
+
 void Graphics::FillRect(int theX, int theY, int theWidth, int theHeight)
 {
     const Color& aColor = (!mPushedColorVector.empty()) ? mFinalColor : mColor;
@@ -205,6 +248,18 @@ void Graphics::DrawString(const SexyString &theString, int theX, int theY)
     const Color& aColor = (!mPushedColorVector.empty()) ? mFinalColor : mColor;
 
     mFont->DrawString(this, theX, theY, theString, aColor, mClipRect);
+}
+
+void Graphics::Translate(int theTransX, int theTransY)
+{
+    mTransX += theTransX;
+    mTransY += theTransY;
+}
+
+void Graphics::TranslateF(float theTransX, float theTransY)
+{
+    mTransX += theTransX;
+    mTransY += theTransY;
 }
 
 Graphics3D::Graphics3D(Graphics *theGraphics, RenderDevice3D *theRenderDevice, const HRenderContext &theContext)

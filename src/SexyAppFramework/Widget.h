@@ -34,8 +34,11 @@ namespace Sexy
         virtual void ShowFinger(bool on);
 
         virtual bool WantsFocus();
-        // TODO: Implement
-
+	    void Draw(Graphics* g) override; // Already translated
+        virtual void DrawOverlay(Graphics* g);
+        virtual void DrawOverlay(Graphics* g, int thePriority);
+        void Update() override;
+        void UpdateF(float theFrac) override;
         virtual void GotFocus();
         virtual void LostFocus();
         virtual void KeyChar(SexyChar theChar);

@@ -31,6 +31,22 @@ bool Widget::WantsFocus()
     return mWantsFocus;
 }
 
+void Widget::Draw(Graphics *g) {} // Already translated
+
+void Widget::DrawOverlay(Graphics *g) {}
+
+void Widget::DrawOverlay(Graphics *g, int thePriority)
+{
+    DrawOverlay(g);
+}
+
+void Widget::Update()
+{
+    WidgetContainer::Update();
+}
+
+void Widget::UpdateF(float theFrac) {}
+
 void Widget::GotFocus()
 {
     mHasFocus = true;

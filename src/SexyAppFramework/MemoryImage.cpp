@@ -260,6 +260,9 @@ HRenderContext MemoryImage::CreateContext(Image *theImage, const HRenderContext 
 void MemoryImage::DeleteContext(const HRenderContext &context) {}
 void MemoryImage::SetCurrentContext(const HRenderContext &context) {}
 
+void MemoryImage::PushState() {}
+void MemoryImage::PopState() {}
+
 void MemoryImage::FillRect(const Rect& theRect, const Color& theColor, int theDrawMode)
 {
     ulong src = theColor.ToInt();

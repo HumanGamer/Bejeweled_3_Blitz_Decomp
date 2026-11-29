@@ -15,6 +15,9 @@ namespace Sexy
         void DeleteContext(const HRenderContext &context) override;
         void SetCurrentContext(const HRenderContext &context) override;
 
+        void PushState() override;
+        void PopState() override;
+
         void FillRect(const Rect &theRect, const Color &theColor, int theDrawMode) override;
 
         void Cleanup() override;

@@ -89,7 +89,17 @@ namespace Sexy
         Widget* GetWidgetAt(int x, int y, int* theWidgetX, int* theWidgetY);
 	    void SetFocus(Widget* aWidget);
 
+        // TODO: Implement
+
+        void InitModalFlags(ModalFlags* theModalFlags);
+
+        // TODO: Implement
+
         void DoMouseUps();
+
+        // TODO: Implement
+
+        void FlushDeferredOverlayWidgets(int theMaxPriority);
 
         bool DrawScreen();
         bool UpdateFrame();

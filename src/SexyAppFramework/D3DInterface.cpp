@@ -34,6 +34,16 @@ void D3DInterface::SetCurrentContext(const HRenderContext &context)
     // TODO: Implement
 }
 
+void D3DInterface::PushState()
+{
+    // TODO: Implement
+}
+
+void D3DInterface::PopState()
+{
+    // TODO: Implement
+}
+
 void D3DInterface::FillRect(const Rect &theRect, const Color &theColor, int theDrawMode)
 {
     // TODO: Implement
