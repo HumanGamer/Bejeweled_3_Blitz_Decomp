@@ -14,4 +14,7 @@ namespace Sexy
 
     // 2D Only Resources
     bool Extract2DOnlyResources(ResourceManager *theMgr);
+
+    // Loading Thread Resources
+    bool ExtractLoadingThreadResources(ResourceManager *theMgr);
 }

@@ -19,3 +19,9 @@ bool Sexy::Extract2DOnlyResources(ResourceManager *theMgr)
     // TODO: Implement
     return true;
 }
+
+bool Sexy::ExtractLoadingThreadResources(ResourceManager *theMgr)
+{
+    // TODO: Implement
+    return true;
+}
