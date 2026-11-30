@@ -477,6 +477,10 @@ namespace Sexy
         bool LoadProperties();
         virtual void InitPropertiesHook();
 
+        // Resource access methods
+        void LoadResourceManifest();
+        void ShowResourceError(bool doExit = false);
+
         bool ReadBufferFromFile(const std::string& theFileName, Buffer* theBuffer, bool dontWriteToDemo = false);//UNICODE
 
         void SetInteger(const std::string& theId, int theValue);

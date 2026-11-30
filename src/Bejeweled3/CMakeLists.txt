@@ -10,6 +10,22 @@ target_sources(${PROJECT_NAME} PRIVATE
     Bej3.cpp
     Bej3App.cpp
     Bej3App.h
+    Resources.cpp
+    Resources.h
+    Background.cpp
+    Background.h
+    FacebookWidget.cpp
+    FacebookWidget.h
+    MainMenu.cpp
+    MainMenu.h
+    HighScores.cpp
+    HighScores.h
+    Profile.cpp
+    Profile.h
+    Bej3ButtonListener.cpp
+    Bej3ButtonListener.h
+    WebBrowserWidget.cpp
+    WebBrowserWidget.h
     GraphicsRecorder.cpp
     GraphicsRecorder.h
     UnderDialogWidget.cpp

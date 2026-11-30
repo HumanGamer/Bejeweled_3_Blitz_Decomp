@@ -33,6 +33,11 @@ namespace Sexy
 
         virtual void ShowFinger(bool on);
 
+        virtual void Resize(int theX, int theY, int theWidth, int theHeight);
+        virtual void Resize(const Rect& theRect);
+
+        // TODO: Implement
+
         virtual bool WantsFocus();
 	    void Draw(Graphics* g) override; // Already translated
         virtual void DrawOverlay(Graphics* g);

@@ -2,9 +2,19 @@
 
 #include <CfgMachine.h>
 #include <D3DTester.h>
+
+#include "Background.h"
+#include "FacebookWidget.h"
 #include "GraphicsRecorder.h"
+#include "HighScores.h"
+#include "MainMenu.h"
 #include "PopDRMComm.h"
+#include "Profile.h"
+#include "ResourceManager.h"
+#include "Resources.h"
+#include "SWTri.h"
 #include "UnderDialogWidget.h"
+#include "WidgetManager.h"
 
 using namespace Sexy;
 
@@ -217,6 +227,87 @@ void Bej3App::Init()
         }
     }
 
+    mResourceManager->mBaseArtRes = 1200;
+    mResourceManager->mCurArtRes = mArtRes;
+
+    // TODO: Implement
+
+    mProfile = new Profile();
+
+    // TODO: Implement
+
+    mHighScores = new HighScores();
+
+    SWTri_AddAllDrawTriFuncs();
+    LoadResourceManifest();
+
+    // TODO: Implement
+
+    mResourceManager->LoadResources("Init");
+    if (!ExtractInitResources(mResourceManager))
+        ShowResourceError(true);
+
+    mResourceManager->LoadResources("Loader");
+    if (!ExtractLoaderResources(mResourceManager))
+        ShowResourceError(true);
+
+    if (!Is3DAccelerated())
+    {
+        mResourceManager->LoadResources("2DOnly");
+        if (!Extract2DOnlyResources(mResourceManager))
+            ShowResourceError(true);
+    }
+
+    // TODO: Implement
+
+    mFacebookWidget = new FacebookWidget();
+    mFacebookWidget->Resize(0, 0, mWidth, mHeight);
+    mFacebookWidget->mZOrder = 2;
+    mWidgetManager->AddWidget(mFacebookWidget);
+
+    mBlitzBackground = new Background(_S("images\\1200\\backgrounds\\blitz\\blitz.pam"), false, true);
+    mBlitzBackground->mZOrder = -1;
+    mBlitzBackground->Resize(
+        -160 * mArtRes / 1200,
+        0,
+        1920 * mArtRes / 1200,
+        1200 * mArtRes / 1200);
+    mBlitzBackground->mKeepFlatImage = true;
+
+    mBlitzBackgroundLo = new Background(_S("images\\1200\\backgrounds\\blitz_lo\\blitz_lo.pam"), false, true);
+    mBlitzBackgroundLo->mZOrder = -1;
+    mBlitzBackgroundLo->Resize(
+        -160 * mArtRes / 1200,
+        0,
+        1920 * mArtRes / 1200,
+        1200 * mArtRes / 1200);
+    mBlitzBackgroundLo->mKeepFlatImage = true;
+
+    mBlitzBackgroundReplay = new Background(_S("images\\1200\\backgrounds\\blitz_lo\\blitz_lo.pam"), false, true);
+    mBlitzBackgroundReplay->mZOrder = -1;
+    mBlitzBackgroundReplay->Resize(
+        -160 * mArtRes / 1200,
+        0,
+        1920 * mArtRes / 1200,
+        1200 * mArtRes / 1200);
+    mBlitzBackgroundReplay->mKeepFlatImage = true;
+
+    mMainMenu = new MainMenu();
+    mMainMenu->Resize(Rect(
+        -160 * mArtRes / 1200,
+        0,
+        1920 * mArtRes / 1200,
+        1200 * mArtRes / 1200));
+    mMainMenu->ResizeButtons();
+
+    mWidgetManager->AddWidget(mMainMenu);
+    mWidgetManager->SetFocus(mMainMenu);
+
+    // TODO: Implement
+}
+
+void Bej3App::LoadingThreadProc()
+{
     // TODO: Implement
 }
 

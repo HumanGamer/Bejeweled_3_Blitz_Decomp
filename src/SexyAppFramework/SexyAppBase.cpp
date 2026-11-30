@@ -3096,6 +3096,19 @@ bool SexyAppBase::LoadProperties()
 
 void SexyAppBase::InitPropertiesHook() {}
 
+void SexyAppBase::LoadResourceManifest()
+{
+    if (!mResourceManager->ParseResourcesFile("properties\\resources.xml"))
+        ShowResourceError(true);
+}
+
+void SexyAppBase::ShowResourceError(bool doExit)
+{
+    Popup(mResourceManager->GetErrorText());
+    if (doExit)
+        DoExit(0);
+}
+
 bool SexyAppBase::ReadBufferFromFile(const std::string& theFileName, Buffer* theBuffer, bool dontWriteToDemo)
 {
     // TODO: Implement

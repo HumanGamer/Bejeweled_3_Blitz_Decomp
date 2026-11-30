@@ -128,9 +128,11 @@ namespace Sexy
 
     public:
         Bej3App();
-        virtual ~Bej3App();
+        ~Bej3App() override;
 
-        virtual void Init();
+        void Init() override;
+
+        void LoadingThreadProc() override;
 
         void UpdateDebugViewHooks();
     };

@@ -51,6 +51,8 @@ target_sources(${PROJECT_NAME} PRIVATE
     PIEffect.h
     PopAnim.cpp
     PopAnim.h
+    PopAnimListener.cpp
+    PopAnimListener.h
     PopLoc.cpp
     PopLoc.h
     SharedRenderTarget.cpp
@@ -96,6 +98,8 @@ target_sources(${PROJECT_NAME} PRIVATE
     Font.h
     SysFont.cpp
     SysFont.h
+    SWTri.cpp
+    SWTri.h
     Graphics.cpp
     Graphics.h
     Insets.cpp

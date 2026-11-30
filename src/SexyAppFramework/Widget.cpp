@@ -26,6 +26,16 @@ void Widget::ShowFinger(bool on)
         mWidgetManager->mApp->SetCursor(CURSOR_POINTER);
 }
 
+void Widget::Resize(int theX, int theY, int theWidth, int theHeight)
+{
+    // TODO: Implement
+}
+
+void Widget::Resize(const Rect &theRect)
+{
+    // TODO: Implement
+}
+
 bool Widget::WantsFocus()
 {
     return mWantsFocus;
