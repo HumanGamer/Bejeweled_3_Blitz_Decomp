@@ -28,6 +28,13 @@ namespace Sexy
 
         // TODO: Implement
 
+        int GetNumResources(const std::string &theGroup);
+
+        virtual bool LoadNextResource();
+
+        // TODO: Implement
+
+        virtual void StartLoadResources(const std::string &theGroup);
 	    virtual bool LoadResources(const std::string &theGroup);
 
         // TODO: Implement

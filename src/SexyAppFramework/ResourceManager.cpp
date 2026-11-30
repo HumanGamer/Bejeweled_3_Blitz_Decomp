@@ -24,6 +24,23 @@ std::string ResourceManager::GetErrorText()
     return "";
 }
 
+int ResourceManager::GetNumResources(const std::string &theGroup)
+{
+    // TODO: Implement
+    return 0;
+}
+
+bool ResourceManager::LoadNextResource()
+{
+    // TODO: Implement
+    return false;
+}
+
+void ResourceManager::StartLoadResources(const std::string &theGroup)
+{
+    // TODO: Implement
+}
+
 bool ResourceManager::LoadResources(const std::string &theGroup)
 {
     // TODO: Implement

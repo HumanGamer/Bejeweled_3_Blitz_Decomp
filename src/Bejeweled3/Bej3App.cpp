@@ -238,6 +238,12 @@ void Bej3App::Init()
 
     mHighScores = new HighScores();
 
+#ifdef BEJ_BLITZ_109_7400
+
+    // TODO: Implement
+
+#endif
+
     SWTri_AddAllDrawTriFuncs();
     LoadResourceManifest();
 
@@ -308,10 +314,36 @@ void Bej3App::Init()
 
 void Bej3App::LoadingThreadProc()
 {
-    // TODO: Implement
+    int numResources = mResourceManager->GetNumResources("LoadingThread");
+
+    mNumLoadingThreadTasks = numResources + 7; // TODO: Why +7?
+
+    mResourceManager->StartLoadResources("LoadingThread");
+
+    if (mResourceManager->LoadNextResource())
+    {
+        while (!mShutdown)
+        {
+            mCompletedLoadingThreadTasks++;
+            if (!mResourceManager->LoadNextResource())
+                goto LABEL_8;
+        }
+    }
+    else
+    {
+LABEL_8:
+        if (!ExtractLoadingThreadResources(mResourceManager))
+            ShowResourceError(false);
+        MakeShrunkenGems();
+    }
 }
 
 void Bej3App::UpdateDebugViewHooks()
+{
+    // TODO: Implement
+}
+
+void Bej3App::MakeShrunkenGems()
 {
     // TODO: Implement
 }

@@ -135,6 +135,8 @@ namespace Sexy
         void LoadingThreadProc() override;
 
         void UpdateDebugViewHooks();
+
+        void MakeShrunkenGems();
     };
 
     extern Bej3App* gApp;
