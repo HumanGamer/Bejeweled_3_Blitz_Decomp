@@ -274,20 +274,65 @@ bool Sexy::ExtractInitResources(ResourceManager *theMgr)
 	return true;
 }
 
+// Loader Resources
+Image* Sexy::IMAGE_LOADER_GEOM_GLOW;
+Image* Sexy::IMAGE_LOADER_POPCAP;
+Image* Sexy::IMAGE_LOADER_WHITEDOT;
+Image* Sexy::IMAGE_MAIN_MENU_NIGHT;
+Image* Sexy::IMAGE_768_MAIN_MENU_NIGHT;
+Image* Sexy::IMAGE_600_MAIN_MENU_NIGHT;
+
 bool Sexy::ExtractLoaderResources(ResourceManager *theMgr)
 {
-    // TODO: Implement
-    return true;
+	InitResourceManager(theMgr);
+
+	try
+	{
+		IMAGE_LOADER_GEOM_GLOW = GetImageThrow(theMgr, "IMAGE_LOADER_GEOM_GLOW", IMAGE_LOADER_GEOM_GLOW_ID);
+		IMAGE_LOADER_POPCAP = GetImageThrow(theMgr, "IMAGE_LOADER_POPCAP", IMAGE_LOADER_POPCAP_ID);
+		IMAGE_LOADER_WHITEDOT = GetImageThrow(theMgr, "IMAGE_LOADER_WHITEDOT", IMAGE_LOADER_WHITEDOT_ID);
+		IMAGE_MAIN_MENU_NIGHT = GetImageThrow(theMgr, "IMAGE_MAIN_MENU_NIGHT", IMAGE_MAIN_MENU_NIGHT_ID);
+		IMAGE_768_MAIN_MENU_NIGHT = GetImageThrow(theMgr, "IMAGE_768_MAIN_MENU_NIGHT", IMAGE_768_MAIN_MENU_NIGHT_ID);
+		IMAGE_600_MAIN_MENU_NIGHT = GetImageThrow(theMgr, "IMAGE_600_MAIN_MENU_NIGHT", IMAGE_600_MAIN_MENU_NIGHT_ID);
+	}
+	catch (ResourceManagerException&)
+	{
+		return false;
+	}
+	return true;
 }
+
+// 2D Only Resources
+Image* Sexy::IMAGE_2DONLY_MAINMENU_BACKGROUND;
+Image* Sexy::IMAGE_2DONLY_MAINMENU_FOREGROUND;
 
 bool Sexy::Extract2DOnlyResources(ResourceManager *theMgr)
 {
-    // TODO: Implement
-    return true;
+	InitResourceManager(theMgr);
+
+	try
+	{
+		IMAGE_2DONLY_MAINMENU_BACKGROUND = GetImageThrow(theMgr, "IMAGE_2DONLY_MAINMENU_BACKGROUND", IMAGE_2DONLY_MAINMENU_BACKGROUND_ID);
+		IMAGE_2DONLY_MAINMENU_FOREGROUND = GetImageThrow(theMgr, "IMAGE_2DONLY_MAINMENU_FOREGROUND", IMAGE_2DONLY_MAINMENU_FOREGROUND_ID);
+	}
+	catch (ResourceManagerException&)
+	{
+		return false;
+	}
+	return true;
 }
 
 bool Sexy::ExtractLoadingThreadResources(ResourceManager *theMgr)
 {
-    // TODO: Implement
-    return true;
+	InitResourceManager(theMgr);
+
+	try
+	{
+		// TODO: Implement
+	}
+	catch (ResourceManagerException&)
+	{
+		return false;
+	}
+	return true;
 }

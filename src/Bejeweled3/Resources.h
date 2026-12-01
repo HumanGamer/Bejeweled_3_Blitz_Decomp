@@ -55,9 +55,17 @@ namespace Sexy
 
     // Loader Resources
     bool ExtractLoaderResources(ResourceManager *theMgr);
+    extern Image* IMAGE_LOADER_GEOM_GLOW;
+    extern Image* IMAGE_LOADER_POPCAP;
+    extern Image* IMAGE_LOADER_WHITEDOT;
+    extern Image* IMAGE_MAIN_MENU_NIGHT;
+    extern Image* IMAGE_768_MAIN_MENU_NIGHT;
+    extern Image* IMAGE_600_MAIN_MENU_NIGHT;
 
     // 2D Only Resources
     bool Extract2DOnlyResources(ResourceManager *theMgr);
+    extern Image* IMAGE_2DONLY_MAINMENU_BACKGROUND;
+    extern Image* IMAGE_2DONLY_MAINMENU_FOREGROUND;
 
     // Loading Thread Resources
     bool ExtractLoadingThreadResources(ResourceManager *theMgr);
