@@ -25,6 +25,8 @@ namespace Sexy
         Widget* mTabPrev;
         Widget* mTabNext;
 
+        void WidgetRemovedHelper();
+
     public:
         Widget();
         virtual ~Widget();
@@ -55,7 +57,7 @@ namespace Sexy
         virtual void MouseDown(int x, int y, int theClickCount);
         virtual void MouseDown(int x, int y, int theBtnNum, int theClickCount);
         virtual void MouseUp(int x, int y);
-        virtual void MouseUp(int x, int y, int theClickCount);
+        virtual void MouseUp(int x, int y, int theLastDownButtonId);
         virtual void MouseUp(int x, int y, int theBtnNum, int theClickCount);
         virtual void MouseDrag(int x, int y);
         virtual void MouseWheel(int theDelta);

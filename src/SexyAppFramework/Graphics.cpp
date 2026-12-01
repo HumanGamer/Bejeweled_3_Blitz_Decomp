@@ -366,6 +366,33 @@ void Graphics::DrawImageF(Image* theImage, float theX, float theY, const Rect& t
     mRenderDevice->BltF(theImage, theX, theY, theSrcRect, mClipRect, imageColor, mDrawMode);
 }
 
+void Graphics::ClearClipRect()
+{
+    mClipRect = Rect(0, 0, mDestImage->GetWidth(), mDestImage->GetHeight());
+}
+
+void Graphics::SetClipRect(int theX, int theY, int theWidth, int theHeight)
+{
+    mClipRect =
+        Rect(0, 0, mDestImage->GetWidth(), mDestImage->GetHeight()).Intersection(
+            Rect(theX + mTransX, theY + mTransY, theWidth, theHeight));
+}
+
+void Graphics::SetClipRect(const Rect& theRect)
+{
+    SetClipRect(theRect.mX, theRect.mY, theRect.mWidth, theRect.mHeight);
+}
+
+void Graphics::ClipRect(int theX, int theY, int theWidth, int theHeight)
+{
+    mClipRect = mClipRect.Intersection(Rect(theX + mTransX, theY + mTransY, theWidth, theHeight));
+}
+
+void Graphics::ClipRect(const Rect& theRect)
+{
+    ClipRect(theRect.mX, theRect.mY, theRect.mWidth, theRect.mHeight);
+}
+
 void Graphics::Translate(int theTransX, int theTransY)
 {
     mTransX += theTransX;

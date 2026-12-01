@@ -36,6 +36,8 @@ namespace Sexy
     public:
         Widget* GetWidgetAtHelper(int x, int y, int theFlags, bool* found, int* theWidgetX, int* theWidgetY);
 
+        void InsertWidgetHelper(const WidgetList::iterator &where, Widget *theWidget);
+
     public:
         WidgetContainer();
         virtual ~WidgetContainer();
@@ -45,12 +47,23 @@ namespace Sexy
 
         virtual void AddWidget(Widget* theWidget);
         virtual void RemoveWidget(Widget* theWidget);
+        virtual bool HasWidget(Widget* theWidget);
+        virtual void DisableWidget(Widget* theWidget);
+        virtual void RemoveAllWidgets(bool doDelete = false, bool recursive = false);
+
+        virtual void SetFocus(Widget* theWidget);
 
         virtual void MarkAllDirty();
 
         virtual Point GetAbsPos(); // relative to top level
 
-        // TODO: Implement
+        virtual void MarkDirty();
+        virtual void MarkDirtyFull();
+        virtual void MarkDirtyFull(WidgetContainer* theWidget);
+        virtual void MarkDirty(WidgetContainer* theWidget);
+
+        virtual void AddedToManager(WidgetManager* theWidgetManager);
+        virtual void RemovedFromManager(WidgetManager* theWidgetManager);
 
         virtual void Update();
         virtual void UpdateAll(ModalFlags* theFlags);

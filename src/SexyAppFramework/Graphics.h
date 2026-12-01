@@ -135,6 +135,11 @@ namespace Sexy
 
         // TODO: Implement
 
+        void ClearClipRect();
+        void SetClipRect(int theX, int theY, int theWidth, int theHeight);
+        void SetClipRect(const Rect& theRect);
+        void ClipRect(int theX, int theY, int theWidth, int theHeight);
+        void ClipRect(const Rect& theRect);
         void Translate(int theTransX, int theTransY);
         void TranslateF(float theTransX, float theTransY);
 

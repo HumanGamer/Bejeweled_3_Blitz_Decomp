@@ -1,40 +1,83 @@
 #include "WidgetContainer.h"
 
+#include "Debug.h"
 #include "Flags.h"
+#include "Graphics.h"
 #include "WidgetManager.h"
 
 using namespace Sexy;
 
 WidgetContainer::WidgetContainer()
 {
-    // TODO: Implement
+	mX = 0;
+	mY = 0;
+	mWidth = 0;
+	mHeight = 0;
+	mParent = nullptr;
+	mWidgetManager = nullptr;
+	mUpdateIteratorModified = false;
+	mUpdateIterator = mWidgets.end();
+	mLastWMUpdateCount = 0;
+	mUpdateCnt = 0;
+	mDirty = false;
+	mHasAlpha = false;
+	mClip = true;
+	mPriority = 0;
+	mZOrder = 0;
 }
 
 WidgetContainer::~WidgetContainer()
 {
-    // TODO: Implement
+	// call RemoveWidget before you delete it!
+	DBG_ASSERT(mParent == NULL);
+	DBG_ASSERT(mWidgets.empty());
 }
 
 Rect WidgetContainer::GetRect()
 {
-    // TODO: Implement
-    return {};
+	return Rect(mX, mY, mWidth, mHeight);
 }
 
 bool WidgetContainer::Intersects(WidgetContainer *theWidget)
 {
-    // TODO: Implement
-    return false;
+	return GetRect().Intersects(theWidget->GetRect());
 }
 
 void WidgetContainer::AddWidget(Widget *theWidget)
 {
-    // TODO: Implement
+	if (std::find(mWidgets.begin(), mWidgets.end(), theWidget) == mWidgets.end())
+	{
+		InsertWidgetHelper(mWidgets.end(),theWidget);
+		theWidget->mWidgetManager = mWidgetManager;
+		theWidget->mParent = this;
+
+		if (mWidgetManager != nullptr)
+		{
+			theWidget->AddedToManager(mWidgetManager);
+			theWidget->MarkDirtyFull();
+			mWidgetManager->RehupMouse();
+		}
+
+		MarkDirty();
+	}
 }
 
 void WidgetContainer::RemoveWidget(Widget *theWidget)
 {
-    // TODO: Implement
+	WidgetList::iterator anItr = std::find(mWidgets.begin(), mWidgets.end(), theWidget);
+	if (anItr != mWidgets.end())
+	{
+		theWidget->WidgetRemovedHelper();
+		theWidget->mParent = nullptr;
+
+		bool erasedCur = (anItr == mUpdateIterator);
+		mWidgets.erase(anItr++);
+		if (erasedCur)
+		{
+			mUpdateIterator = anItr;
+			mUpdateIteratorModified = true;
+		}
+	}
 }
 
 Widget *WidgetContainer::GetWidgetAtHelper(int x, int y, int theFlags, bool *found, int *theWidgetX, int *theWidgetY)
@@ -58,7 +101,7 @@ Widget *WidgetContainer::GetWidgetAtHelper(int x, int y, int theFlags, bool *fou
             {
                 bool childFound;
                 Widget* aCheckWidget = aWidget->GetWidgetAtHelper(x - aWidget->mX, y - aWidget->mY, aCurFlags, &childFound, theWidgetX, theWidgetY);
-                if ((aCheckWidget != NULL) || (childFound))
+                if ((aCheckWidget != nullptr) || (childFound))
                 {
                     *found = true;
                     return aCheckWidget;
@@ -86,12 +129,87 @@ Widget *WidgetContainer::GetWidgetAtHelper(int x, int y, int theFlags, bool *fou
     }
 
     *found = false;
-    return NULL;
+    return nullptr;
 }
+
+void WidgetContainer::InsertWidgetHelper(const WidgetList::iterator &where, Widget *theWidget)
+{
+	// TODO: Copied from PopcapFramework 1.34, needs to be verified against decomp
+
+	// Search forwards
+	WidgetList::iterator anItr = where;
+	while (anItr!=mWidgets.end())
+	{
+		Widget *aWidget = *anItr;
+		if (aWidget->mZOrder >= theWidget->mZOrder)
+		{
+			if (anItr!=mWidgets.begin())
+			{
+				WidgetList::iterator anItr2 = anItr;
+				anItr2--;
+				aWidget = *anItr;
+				if (aWidget->mZOrder>theWidget->mZOrder) // need to search backwards
+					break;
+			}
+
+			mWidgets.insert(anItr,theWidget);
+			return;
+		}
+		++anItr;
+	}
+
+	// Search backwards
+	while (anItr!=mWidgets.begin())
+	{
+		--anItr;
+		Widget *aWidget = *anItr;
+		if (aWidget->mZOrder <= theWidget->mZOrder)
+		{
+			mWidgets.insert(++anItr,theWidget);
+			return;
+		}
+	}
+
+	// It goes at the beginning
+	mWidgets.push_front(theWidget);
+}
+
+bool WidgetContainer::HasWidget(Widget *theWidget)
+{
+	// TODO: Copied from PopcapFramework 1.34, needs to be verified against decomp
+
+	return std::find(mWidgets.begin(), mWidgets.end(), theWidget) != mWidgets.end();
+}
+
+void WidgetContainer::DisableWidget(Widget *theWidget) {}
+
+void WidgetContainer::RemoveAllWidgets(bool doDelete, bool recursive)
+{
+	while (!mWidgets.empty())
+	{
+		Widget *aWidget = mWidgets.front();
+		RemoveWidget(aWidget);
+		if (recursive)
+			aWidget->RemoveAllWidgets(doDelete,recursive);
+
+		if (doDelete)
+			delete aWidget;
+	}
+}
+
+void WidgetContainer::SetFocus(Widget *theWidget) {}
 
 void WidgetContainer::MarkAllDirty()
 {
-    // TODO: Implement
+    MarkDirty();
+
+    WidgetList::iterator anItr = mWidgets.begin();
+    while (anItr != mWidgets.end())
+    {
+        (*anItr)->mDirty = true;
+        (*anItr)->MarkAllDirty();
+        ++anItr;
+    }
 }
 
 Point WidgetContainer::GetAbsPos()
@@ -102,6 +220,162 @@ Point WidgetContainer::GetAbsPos()
         return Point(mX,mY) + mParent->GetAbsPos();
 }
 
+void WidgetContainer::MarkDirty()
+{
+	if (mParent != nullptr)
+		mParent->MarkDirty(this);
+	else
+		mDirty = true;
+}
+
+void WidgetContainer::MarkDirtyFull()
+{
+	if (mParent != nullptr)
+		mParent->MarkDirtyFull(this);
+	else
+		mDirty = true;
+}
+
+void WidgetContainer::MarkDirtyFull(WidgetContainer* theWidget)
+{
+    // TODO: Copied from PopcapFramework 1.34, needs to be verified against decomp
+
+	// Mark all things dirty that are under or over this widget
+
+	// Mark ourselves dirty
+	MarkDirtyFull();
+
+	theWidget->mDirty = true;
+
+	// Top-level windows are treated differently, as marking a child dirty always
+	//  causes a parent redraw which always causes all children to redraw
+	if (mParent != nullptr)
+		return;
+
+	WidgetList::iterator aFoundWidgetItr = std::find(mWidgets.begin(), mWidgets.end(), theWidget);
+	if (aFoundWidgetItr == mWidgets.end())
+		return;
+
+	WidgetList::iterator anItr = aFoundWidgetItr;
+	if (anItr != mWidgets.begin())
+	{
+		anItr--;
+
+		for (;;)
+		{
+			Widget* aWidget = *anItr;
+
+			if (aWidget->mVisible)
+			{
+				if ((!aWidget->mHasTransparencies) && (!aWidget->mHasAlpha))
+				{
+					// Clip the widget's bounds to the screen and check if it fully overlapped by this non-transparent widget underneath it
+					// If it is fully overlapped then we can stop marking dirty underneath it since it's not transparent.
+					Rect aRect = Rect(theWidget->mX,theWidget->mY,theWidget->mWidth,theWidget->mHeight).Intersection(Rect(0,0,mWidth,mHeight));
+					if ((aWidget->Contains(aRect.mX, aRect.mY) &&
+						(aWidget->Contains(aRect.mX + aRect.mWidth - 1, aRect.mY + aRect.mHeight - 1))))
+					{
+						// If this widget is fully contained within a lower widget, there is no need to dig down
+						// any deeper.
+						aWidget->MarkDirty();
+						break;
+					}
+				}
+
+				if (aWidget->Intersects(theWidget))
+					MarkDirty(aWidget);
+			}
+
+			if (anItr == mWidgets.begin())
+				break;
+
+			--anItr;
+		}
+	}
+
+	anItr = aFoundWidgetItr;
+	while (anItr != mWidgets.end())
+	{
+		Widget* aWidget = *anItr;
+		if ((aWidget->mVisible) && (aWidget->Intersects(theWidget)))
+			MarkDirty(aWidget);
+
+		++anItr;
+	}
+}
+
+void WidgetContainer::MarkDirty(WidgetContainer* theWidget)
+{
+	if (theWidget->mDirty)
+		return;
+
+	// Only mark things dirty that are on top of this widget
+	// Mark ourselves dirty
+	MarkDirty();
+
+	theWidget->mDirty = true;
+
+	// Top-level windows are treated differently, as marking a child dirty always
+	//  causes a parent redraw which always causes all children to redraw
+	if (mParent != nullptr)
+		return;
+
+	if (theWidget->mHasAlpha)
+		MarkDirtyFull(theWidget);
+	else
+	{
+		bool found = false;
+		WidgetList::iterator anItr = mWidgets.begin();
+		while (anItr != mWidgets.end())
+		{
+			Widget* aWidget = *anItr;
+			if (aWidget == theWidget)
+				found = true;
+			else if (found)
+			{
+				if ((aWidget->mVisible) && (aWidget->Intersects(theWidget)))
+					MarkDirty(aWidget);
+			}
+
+			++anItr;
+		}
+	}
+}
+
+void WidgetContainer::AddedToManager(WidgetManager* theWidgetManager)
+{
+	// TODO: Copied from PopcapFramework 1.34, needs to be verified against decomp
+
+	WidgetList::iterator anItr = mWidgets.begin();
+	while (anItr != mWidgets.end())
+	{
+		Widget* theWidget = *anItr;
+
+		theWidget->mWidgetManager = theWidgetManager;
+		theWidget->AddedToManager(theWidgetManager);
+		++anItr;
+
+		MarkDirty();
+	}
+}
+
+void WidgetContainer::RemovedFromManager(WidgetManager* theWidgetManager)
+{
+	// TODO: Copied from PopcapFramework 1.34, needs to be verified against decomp
+
+	for (WidgetList::iterator anItr = mWidgets.begin(); anItr != mWidgets.end(); ++anItr)
+	{
+		Widget* aWidget = *anItr;
+
+		theWidgetManager->DisableWidget(aWidget);
+		aWidget->RemovedFromManager(theWidgetManager);
+		aWidget->mWidgetManager = nullptr;
+	}
+
+	if (theWidgetManager->mPopupCommandWidget == this)
+		theWidgetManager->mPopupCommandWidget = nullptr;
+}
+
 void WidgetContainer::Update()
 {
     mUpdateCnt++;
@@ -109,26 +383,137 @@ void WidgetContainer::Update()
 
 void WidgetContainer::UpdateAll(ModalFlags *theFlags)
 {
-    // TODO: Implement
+	AutoModalFlags anAutoModalFlags(theFlags, mWidgetFlagsMod);
+
+	if (theFlags->GetFlags() & WIDGETFLAGS_MARK_DIRTY)
+		MarkDirty();
+
+	// Can update?
+	WidgetManager *aWidgetManager = mWidgetManager;
+	if (aWidgetManager == nullptr)
+		return;
+
+	if (theFlags->GetFlags() & WIDGETFLAGS_UPDATE)
+	{
+		if (mLastWMUpdateCount != mWidgetManager->mUpdateCnt)
+		{
+			mLastWMUpdateCount = mWidgetManager->mUpdateCnt;
+			Update();
+		}
+	}
+
+	mUpdateIterator = mWidgets.begin();
+
+	while (mUpdateIterator != mWidgets.end())
+	{
+		mUpdateIteratorModified = false;
+
+		Widget* aWidget = *mUpdateIterator;
+		if (aWidget == aWidgetManager->mBaseModalWidget)
+			theFlags->mIsOver = true;
+
+		aWidget->UpdateAll(theFlags);
+
+		if (!mUpdateIteratorModified)
+			++mUpdateIterator;
+	}
+
+	mUpdateIteratorModified = true; // prevent incrementing iterator off the end of the list
 }
 
 void WidgetContainer::UpdateF(float theFrac) {}
 
 void WidgetContainer::UpdateFAll(ModalFlags *theFlags, float theFrac)
 {
-    // TODO: Implement
+	AutoModalFlags anAutoModalFlags(theFlags, mWidgetFlagsMod);
+
+	// Can update?
+	if (theFlags->GetFlags() & WIDGETFLAGS_UPDATE)
+	{
+		UpdateF(theFrac);
+	}
+
+	mUpdateIterator = mWidgets.begin();
+	while (mUpdateIterator != mWidgets.end())
+	{
+		mUpdateIteratorModified = false;
+
+		Widget* aWidget = *mUpdateIterator;
+		if (aWidget == mWidgetManager->mBaseModalWidget)
+			theFlags->mIsOver = true;
+
+		aWidget->UpdateFAll(theFlags, theFrac);
+
+		if (!mUpdateIteratorModified)
+			++mUpdateIterator;
+	}
+
+	mUpdateIteratorModified = true; // prevent incrementing iterator off the end of the list
 }
 
 void WidgetContainer::Draw(Graphics *g) {}
 
 void WidgetContainer::DrawAll(ModalFlags *theFlags, Graphics *g)
 {
-    // TODO: Implement
+    if (mPriority > mWidgetManager->mMinDeferredOverlayPriority)
+        mWidgetManager->FlushDeferredOverlayWidgets(mPriority);
+
+    AutoModalFlags anAutoModalFlags(theFlags, mWidgetFlagsMod);
+
+    if (mClip && (theFlags->GetFlags() & WIDGETFLAGS_CLIP))
+        g->ClipRect(0, 0, mWidth, mHeight);
+
+    if (mWidgets.empty())
+    {
+        if (theFlags->GetFlags() & WIDGETFLAGS_DRAW)
+            Draw(g);
+        return;
+    }
+
+    if (theFlags->GetFlags() & WIDGETFLAGS_DRAW)
+    {
+        g->PushState();
+        Draw(g);
+        g->PopState();
+    }
+
+    WidgetList::iterator anItr = mWidgets.begin();
+    while (anItr != mWidgets.end())
+    {
+        Widget* aWidget = *anItr;
+
+        if (aWidget->mVisible)
+        {
+            if (aWidget == mWidgetManager->mBaseModalWidget)
+                theFlags->mIsOver = true;
+
+            g->PushState();
+            g->Translate(aWidget->mX, aWidget->mY);
+            aWidget->DrawAll(theFlags, g);
+            aWidget->mDirty = false;
+            g->PopState();
+        }
+
+        ++anItr;
+    }
 }
 
 void WidgetContainer::SysColorChanged() {}
 
 void WidgetContainer::SysColorChangedAll()
 {
-    // TODO: Implement
+	SysColorChanged();
+
+	static int aDepthCount = 0;
+	if (mWidgets.size() > 0)
+		aDepthCount++;
+
+	WidgetList::iterator anItr = mWidgets.begin();
+	while (anItr != mWidgets.end())
+	{
+		Widget* aWidget = *anItr;
+
+		aWidget->SysColorChangedAll();
+		++anItr;
+	}
 }

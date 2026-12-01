@@ -15,6 +15,39 @@ Widget::~Widget()
 
 }
 
+void Widget::WidgetRemovedHelper()
+{
+	// TODO: Copied from PopcapFramework 1.34, needs to be verified against decomp
+
+    if (mWidgetManager == nullptr)
+        return;
+
+    // Call RemovedFromManager on all child widgets and disable them and stuff like that
+    for (WidgetList::iterator aWidgetItr = mWidgets.begin(); aWidgetItr != mWidgets.end(); ++aWidgetItr)
+    {
+        Widget *aWidget = *aWidgetItr;
+        aWidget->WidgetRemovedHelper();
+    }
+
+    mWidgetManager->DisableWidget(this);
+
+    PreModalInfoList::iterator anItr = mWidgetManager->mPreModalInfoList.begin();
+    while (anItr != mWidgetManager->mPreModalInfoList.end())
+    {
+        PreModalInfo* aPreModalInfo = &(*anItr);
+        if (aPreModalInfo->mPrevBaseModalWidget == this)
+            aPreModalInfo->mPrevBaseModalWidget = NULL;
+        if (aPreModalInfo->mPrevFocusWidget == this)
+            aPreModalInfo->mPrevFocusWidget = NULL;
+        ++anItr;
+    }
+
+    RemovedFromManager(mWidgetManager);
+    MarkDirtyFull(this);
+
+    mWidgetManager = NULL;
+}
+
 void Widget::ShowFinger(bool on)
 {
     if (mWidgetManager == nullptr)
@@ -28,12 +61,29 @@ void Widget::ShowFinger(bool on)
 
 void Widget::Resize(int theX, int theY, int theWidth, int theHeight)
 {
-    // TODO: Implement
+	// TODO: Copied from PopcapFramework 1.34, needs to be verified against decomp
+
+    if (mX == theX && mY == theY && mWidth == theWidth && mHeight == theHeight)
+        return;
+
+    // Mark everything dirty that is over or under the old position
+    MarkDirtyFull();
+
+    mX = theX;
+    mY = theY;
+    mWidth = theWidth;
+    mHeight = theHeight;
+
+    // Mark things dirty that are over the new position
+    MarkDirty();
+
+    if (mWidgetManager != nullptr)
+        mWidgetManager->RehupMouse();
 }
 
 void Widget::Resize(const Rect &theRect)
 {
-    // TODO: Implement
+	Resize(theRect.mX, theRect.mY, theRect.mWidth, theRect.mHeight);
 }
 
 bool Widget::WantsFocus()
@@ -67,70 +117,64 @@ void Widget::LostFocus()
     mHasFocus = false;
 }
 
-void Widget::KeyChar(SexyChar theChar)
-{
-    // TODO: Implement
-}
+void Widget::KeyChar(SexyChar theChar) {}
 
 void Widget::KeyDown(KeyCode theKey)
 {
-    // TODO: Implement
+    if (theKey == KEYCODE_TAB)
+    {
+        if (mWidgetManager->mKeyDown[KEYCODE_SHIFT])
+        {
+            if (mTabPrev != nullptr)
+                mWidgetManager->SetFocus(mTabPrev);
+        }
+        else
+        {
+            if (mTabNext != nullptr)
+                mWidgetManager->SetFocus(mTabNext);
+        }
+    }
 }
 
-void Widget::KeyUp(KeyCode theKey)
-{
-    // TODO: Implement
-}
+void Widget::KeyUp(KeyCode theKey) {}
 
-void Widget::MouseEnter()
-{
-    // TODO: Implement
-}
+void Widget::MouseEnter() {}
 
-void Widget::MouseLeave()
-{
-    // TODO: Implement
-}
+void Widget::MouseLeave() {}
 
-void Widget::MouseMove(int x, int y)
-{
-    // TODO: Implement
-}
+void Widget::MouseMove(int x, int y) {}
 
 void Widget::MouseDown(int x, int y, int theClickCount)
 {
-    // TODO: Implement
+    if (theClickCount == 3)
+        MouseDown(x, y, 2, 1);
+    else if (theClickCount >= 0)
+        MouseDown(x, y, 0, theClickCount);
+    else
+        MouseDown(x, y, 1, -theClickCount);
 }
 
-void Widget::MouseDown(int x, int y, int theBtnNum, int theClickCount)
+void Widget::MouseDown(int x, int y, int theBtnNum, int theClickCount) {}
+
+void Widget::MouseUp(int x, int y) {}
+
+void Widget::MouseUp(int x, int y, int theLastDownButtonId)
 {
-    // TODO: Implement
+    MouseUp(x, y);
+
+    if (theLastDownButtonId == 3)
+        MouseUp(x, y, 2, 1);
+    else if (theLastDownButtonId >= 0)
+        MouseUp(x, y, 0, theLastDownButtonId);
+    else
+        MouseUp(x, y, 1, -theLastDownButtonId);
 }
 
-void Widget::MouseUp(int x, int y)
-{
-    // TODO: Implement
-}
+void Widget::MouseUp(int x, int y, int theBtnNum, int theClickCount) {}
 
-void Widget::MouseUp(int x, int y, int theClickCount)
-{
-    // TODO: Implement
-}
+void Widget::MouseDrag(int x, int y) {}
 
-void Widget::MouseUp(int x, int y, int theBtnNum, int theClickCount)
-{
-    // TODO: Implement
-}
-
-void Widget::MouseDrag(int x, int y)
-{
-    // TODO: Implement
-}
-
-void Widget::MouseWheel(int theDelta)
-{
-    // TODO: Implement
-}
+void Widget::MouseWheel(int theDelta) {}
 
 bool Widget::IsPointVisible(int x, int y)
 {

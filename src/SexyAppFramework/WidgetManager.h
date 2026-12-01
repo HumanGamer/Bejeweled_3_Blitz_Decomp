@@ -84,7 +84,7 @@ namespace Sexy
         // TODO: Implement
 
         void Resize(const Rect& theMouseDestRect, const Rect& theMouseSourceRect);
-
+        void DisableWidget(Widget* theWidget);
         Widget* GetAnyWidgetAt(int x, int y, int* theWidgetX, int* theWidgetY);
         Widget* GetWidgetAt(int x, int y, int* theWidgetX, int* theWidgetY);
 	    void SetFocus(Widget* aWidget);
@@ -92,9 +92,8 @@ namespace Sexy
         // TODO: Implement
 
         void InitModalFlags(ModalFlags* theModalFlags);
-
-        // TODO: Implement
-
+	    void DrawWidgetsTo(Graphics* g);
+        void DoMouseUps(Widget* theWidget, ulong theDownCode);
         void DoMouseUps();
 
         // TODO: Implement

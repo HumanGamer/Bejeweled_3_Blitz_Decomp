@@ -60,6 +60,36 @@ int WidgetManager::GetWidgetFlags()
     return mHasFocus ? mWidgetFlags : GetModFlags(mWidgetFlags, mLostFocusFlagsMod);
 }
 
+void WidgetManager::DisableWidget(Widget *theWidget)
+{
+	// TODO: Copied from PopcapFramework 1.34, needs to be verified against decomp
+
+    if (mOverWidget == theWidget)
+    {
+        Widget* aOverWidget = mOverWidget;
+        mOverWidget = nullptr;
+        MouseLeave(aOverWidget);
+    }
+
+    if (mLastDownWidget	== theWidget)
+    {
+        Widget* aLastDownWidget = mLastDownWidget;
+        mLastDownWidget = nullptr;
+        DoMouseUps(aLastDownWidget, mDownButtons);
+        mDownButtons = 0;
+    }
+
+    if (mFocusWidget == theWidget)
+    {
+        Widget* aFocusWidget = mFocusWidget;
+        mFocusWidget = nullptr;
+        aFocusWidget->LostFocus();
+    }
+
+    if (mBaseModalWidget == theWidget)
+        mBaseModalWidget = nullptr;
+}
+
 Widget* WidgetManager::GetAnyWidgetAt(int x, int y, int* theWidgetX, int* theWidgetY)
 {
     bool found;
@@ -100,9 +130,74 @@ void WidgetManager::InitModalFlags(ModalFlags *theModalFlags)
     theModalFlags->mUnderFlags = GetModFlags(theModalFlags->mOverFlags, mBelowModalFlagsMod);
 }
 
+void WidgetManager::DrawWidgetsTo(Graphics *g)
+{
+    // A copy of g with the translation reset to (0,0).
+    // While drawing, mCurG points at this copy.
+
+    Graphics aCurG(*g);
+    aCurG.mTransX = 0;
+    aCurG.mTransY = 0;
+    mCurG = &aCurG;
+
+    // Save the pending overlay list, then clear it.
+    std::vector<std::pair<Widget*,int>> aSaved = mDeferredOverlayWidgets;
+    mDeferredOverlayWidgets.clear();
+
+    ModalFlags aModalFlags;
+    InitModalFlags(&aModalFlags);
+
+    WidgetList::iterator anItr = mWidgets.begin();
+    while (anItr != mWidgets.end())
+    {
+        Widget* aWidget = *anItr;
+
+        if (aWidget->mVisible)
+        {
+            g->PushState();
+            g->SetFastStretch(true);
+            g->Translate(aWidget->mX, aWidget->mY);
+            aWidget->DrawAll(&aModalFlags, g);
+            g->PopState();
+        }
+
+        ++anItr;
+    }
+
+    // Draw every overlay that widgets deferred during this pass (no priority limit).
+    FlushDeferredOverlayWidgets(0x7FFFFFFF);
+
+    // Put back the overlay list that existed before this call.
+    mDeferredOverlayWidgets = aSaved;
+
+    mCurG = nullptr;
+}
+
+void WidgetManager::DoMouseUps(Widget* theWidget, ulong theDownCode)
+{
+    // TODO: Copied from PopcapFramework 1.34, needs to be verified against decomp
+
+    int aClickCountTable[3] = { 1,-1, 3 };
+    for (int i = 0; i < 3; i++)
+    {
+        if ((theDownCode & (1 << i)) != 0)
+        {
+            theWidget->mIsDown = false;
+            theWidget->MouseUp(mLastMouseX - theWidget->mX, mLastMouseY - theWidget->mY, aClickCountTable[i]);
+        }
+    }
+}
+
 void WidgetManager::DoMouseUps()
 {
-    // TODO: Implement
+	// TODO: Copied from PopcapFramework 1.34, needs to be verified against decomp
+
+    if (mLastDownWidget != nullptr && mDownButtons != 0)
+    {
+        DoMouseUps(mLastDownWidget, mDownButtons);
+        mDownButtons = 0;
+        mLastDownWidget = nullptr;
+    }
 }
 
 void WidgetManager::FlushDeferredOverlayWidgets(int theMaxPriority)
