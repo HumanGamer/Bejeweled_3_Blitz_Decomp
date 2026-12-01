@@ -172,6 +172,8 @@ namespace Sexy
 	    bool Redraw(Rect* theClipRect = nullptr);
 
 	    bool SetCursorImage(Image* theImage);
+
+        RenderEffectDefinition* CreateRenderEffectDefinition(ulong size, void const* bytes, const char* srcPath);
     };
 
     extern bool gIs3D;

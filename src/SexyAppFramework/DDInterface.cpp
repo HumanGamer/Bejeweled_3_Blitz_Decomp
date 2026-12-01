@@ -1116,6 +1116,12 @@ bool DDInterface::SetCursorImage(Image *theImage)
     return false;
 }
 
+RenderEffectDefinition *DDInterface::CreateRenderEffectDefinition(ulong size, void const *bytes, const char *srcPath)
+{
+    // TODO: Implement
+    return nullptr;
+}
+
 void DDInterface::AddDDImage(DDImage* theDDImage)
 {
     AutoCrit anAutoCrit(mCritSect);

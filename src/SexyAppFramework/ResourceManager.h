@@ -3,8 +3,12 @@
 #include "Common.h"
 #include <CritSect.h>
 
+#include "SharedImage.h"
+
 namespace Sexy
 {
+    class PIEffect;
+    class Font;
     class SexyAppBase;
 
     class ResourceManager
@@ -38,6 +42,24 @@ namespace Sexy
 	    virtual bool LoadResources(const std::string &theGroup);
 
         // TODO: Implement
+
+        // These throw a ResourceManagerException if the resource is not found
+        virtual SharedImageRef GetImageThrow(const std::string &theId, bool optional);
+        virtual int GetSoundThrow(const std::string &theId);
+        virtual Font* GetFontThrow(const std::string &theId);
+        virtual PIEffect* GetPIEffectThrow(const std::string &theId);
+
+        // TODO: Implement
+    };
+
+    void InitResourceManager(ResourceManager* theManager);
+
+    ///////////////////////////////////////////////////////////////////////////////
+    ///////////////////////////////////////////////////////////////////////////////
+    struct ResourceManagerException : public std::exception
+    {
+        std::string what;
+        ResourceManagerException(const std::string &theWhat) : what(theWhat) { }
     };
 
 }

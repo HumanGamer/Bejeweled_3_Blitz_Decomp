@@ -46,3 +46,32 @@ bool ResourceManager::LoadResources(const std::string &theGroup)
     // TODO: Implement
     return true;
 }
+
+SharedImageRef ResourceManager::GetImageThrow(const std::string &theId, bool optional)
+{
+    // TODO: Implement
+    return nullptr;
+}
+
+int ResourceManager::GetSoundThrow(const std::string &theId)
+{
+    // TODO: Implement
+    return 0;
+}
+
+Font* ResourceManager::GetFontThrow(const std::string &theId)
+{
+    // TODO: Implement
+    return nullptr;
+}
+
+PIEffect* ResourceManager::GetPIEffectThrow(const std::string &theId)
+{
+    // TODO: Implement
+    return nullptr;
+}
+
+void Sexy::InitResourceManager(ResourceManager *theManager)
+{
+    // TODO: Implement
+}
