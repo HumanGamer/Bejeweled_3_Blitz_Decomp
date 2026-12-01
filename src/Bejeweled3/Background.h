@@ -11,7 +11,11 @@ namespace Sexy
     public:
         // TODO: Implement
 
+        bool mAnimActive;
+        bool mWantAnim;
         bool mKeepFlatImage;
+        double mExtraImgScale;
+        int mStage;
 
         // TODO: Implement
 

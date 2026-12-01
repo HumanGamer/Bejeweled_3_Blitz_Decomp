@@ -7,12 +7,23 @@ using namespace Sexy;
 
 Widget::Widget()
 {
-
+    mWidgetManager = nullptr;
+    mVisible = true;
+    mDisabled = false;
+    mIsDown = false;
+    mIsOver = false;
+    mDoFinger = false;
+    mMouseVisible = true;
+    mHasFocus = false;
+    mHasTransparencies = false;
+    mWantsFocus = false;
+    mTabPrev = nullptr;
+    mTabNext = nullptr;
 }
 
 Widget::~Widget()
 {
-
+	mColors.clear();
 }
 
 void Widget::WidgetRemovedHelper()
