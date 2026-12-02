@@ -227,20 +227,66 @@ SharedImageRef ResourceManager::GetImageThrow(const std::string &theId, bool opt
 
 int ResourceManager::GetSoundThrow(const std::string &theId)
 {
-    // TODO: Implement
-    return 0;
+    SoundRes *aRes = (SoundRes*)GetBaseRes(ResType_Sound, theId);
+    if (aRes != nullptr)
+    {
+        if (aRes->mSoundId != -1)
+            return aRes->mSoundId;
+
+        if (mAllowMissingProgramResources && aRes->mFromProgram)
+            return -1;
+    }
+
+    Fail(StrFormat("Sound resource not found: %s", theId.c_str()));
+    throw ResourceManagerException(GetErrorText());
 }
 
 Font* ResourceManager::GetFontThrow(const std::string &theId)
 {
-    // TODO: Implement
-    return nullptr;
+    FontRes *aRes = (FontRes*)GetBaseRes(ResType_Font, theId);
+    if (aRes != nullptr)
+    {
+        if (aRes->mFont != nullptr)
+            return aRes->mFont;
+
+        if (mAllowMissingProgramResources && aRes->mFromProgram)
+            return nullptr;
+    }
+
+    Fail(StrFormat("Font resource not found: %s", theId.c_str()));
+    throw ResourceManagerException(GetErrorText());
 }
 
 PIEffect* ResourceManager::GetPIEffectThrow(const std::string &theId)
 {
-    // TODO: Implement
-    return nullptr;
+    PIEffectRes *aRes = (PIEffectRes*)GetBaseRes(ResType_PIEffect, theId);
+    if (aRes != nullptr)
+    {
+        if (aRes->mPIEffect != nullptr)
+            return aRes->mPIEffect;
+
+        if (mAllowMissingProgramResources && aRes->mFromProgram)
+            return nullptr;
+    }
+
+    Fail(StrFormat("PIEffect resource not found: %s", theId.c_str()));
+    throw ResourceManagerException(GetErrorText());
+}
+
+PopAnim *ResourceManager::GetPopAnimThrow(const std::string &theId)
+{
+    PopAnimRes *aRes = (PopAnimRes*)GetBaseRes(ResType_PopAnim, theId);
+    if (aRes != nullptr)
+    {
+        if (aRes->mPopAnim != nullptr)
+            return aRes->mPopAnim;
+
+        if (mAllowMissingProgramResources && aRes->mFromProgram)
+            return nullptr;
+    }
+
+    Fail(StrFormat("PopAnim resource not found: %s", theId.c_str()));
+    throw ResourceManagerException(GetErrorText());
 }
 
 void Sexy::InitResourceManager(ResourceManager *theManager)

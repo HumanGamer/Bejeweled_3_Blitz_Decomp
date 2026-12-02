@@ -14,7 +14,7 @@ std::map<int, int> Sexy::gVarToIdMap;
 // Helper functions
 static Image* GetImageThrow(ResourceManager* theManager, const char* theStringId, int theId, bool optional = false)
 {
-	Image* anImage = (Image*) theManager->GetImageThrow(theStringId, optional);
+	Image* anImage = theManager->GetImageThrow(theStringId, optional);
 	AutoCrit aCrit(gVarToIdMapCrit);
 	gVarToIdMap[(int) anImage] = theId;
 	return anImage;
@@ -22,18 +22,10 @@ static Image* GetImageThrow(ResourceManager* theManager, const char* theStringId
 
 static Font* GetFontThrow(ResourceManager* theManager, const char* theStringId, int theId)
 {
-	Font* aFont = (Font*) theManager->GetFontThrow(theStringId);
+	Font* aFont = theManager->GetFontThrow(theStringId);
 	AutoCrit aCrit(gVarToIdMapCrit);
 	gVarToIdMap[(int) aFont] = theId;
 	return aFont;
-}
-
-static PIEffect* GetPIEffectThrow(ResourceManager* theManager, const char* theStringId, int theId)
-{
-	PIEffect* aPiEffect = (PIEffect*) theManager->GetPIEffectThrow(theStringId);
-	AutoCrit aCrit(gVarToIdMapCrit);
-	gVarToIdMap[(int) aPiEffect] = theId;
-	return aPiEffect;
 }
 
 static int GetSoundThrow(ResourceManager* theManager, const char* theStringId, int theId)
@@ -42,6 +34,22 @@ static int GetSoundThrow(ResourceManager* theManager, const char* theStringId, i
 	AutoCrit aCrit(gVarToIdMapCrit);
 	gVarToIdMap[(int) aSound] = theId;
 	return aSound;
+}
+
+static PIEffect* GetPIEffectThrow(ResourceManager* theManager, const char* theStringId, int theId)
+{
+	PIEffect* aPiEffect = theManager->GetPIEffectThrow(theStringId);
+	AutoCrit aCrit(gVarToIdMapCrit);
+	gVarToIdMap[(int) aPiEffect] = theId;
+	return aPiEffect;
+}
+
+static PopAnim* GetPopAnimThrow(ResourceManager* theManager, const char* theStringId, int theId)
+{
+	PopAnim* aPopAnim = theManager->GetPopAnimThrow(theStringId);
+	AutoCrit aCrit(gVarToIdMapCrit);
+	gVarToIdMap[(int) aPopAnim] = theId;
+	return aPopAnim;
 }
 
 // Init Resources

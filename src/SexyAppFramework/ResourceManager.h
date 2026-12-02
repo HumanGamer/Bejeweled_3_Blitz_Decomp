@@ -213,6 +213,7 @@ namespace Sexy
         virtual int GetSoundThrow(const std::string &theId);
         virtual Font* GetFontThrow(const std::string &theId);
         virtual PIEffect* GetPIEffectThrow(const std::string &theId);
+        virtual PopAnim* GetPopAnimThrow(const std::string &theId);
 
         // TODO: Implement
     };
