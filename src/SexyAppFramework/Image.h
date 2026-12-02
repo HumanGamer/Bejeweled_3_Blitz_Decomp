@@ -5,7 +5,19 @@
 namespace Sexy
 {
     class MemoryImage;
-    struct AnimInfo;
+
+    enum AnimType
+    {
+        AnimType_None,
+        AnimType_Once,
+        AnimType_PingPong,
+        AnimType_Loop
+    };
+
+    struct AnimInfo
+    {
+        // TODO: Implement
+    };
 
     enum ImageFlags
     {

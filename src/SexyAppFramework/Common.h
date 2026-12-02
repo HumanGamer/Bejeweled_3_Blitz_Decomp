@@ -139,4 +139,6 @@ namespace Sexy
 
     std::string GetOSVersionString();
     void GetProcessorInfoStrings(std::vector<std::string>& strings);
+
+    struct StringLessNoCase { bool operator()(const std::string &s1, const std::string &s2) const { return _stricmp(s1.c_str(),s2.c_str())<0; } };
 }
