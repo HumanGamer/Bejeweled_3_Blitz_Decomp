@@ -4,12 +4,10 @@ using namespace Sexy;
 
 int XMLParser::GetCurrentLineNum()
 {
-    // TODO: Implement
-    return 0;
+    return mLineNum;
 }
 
 std::string XMLParser::GetFileName()
 {
-    // TODO: Implement
-    return "";
+    return mFileName;
 }

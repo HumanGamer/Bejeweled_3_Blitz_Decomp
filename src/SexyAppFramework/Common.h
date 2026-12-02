@@ -84,6 +84,13 @@ typedef std::string			SexyString;
 
 #endif
 
+#define LONG_BIGE_TO_NATIVE(l) (((l >> 24) & 0xFF) | ((l >> 8) & 0xFF00) | ((l << 8) & 0xFF0000) | ((l << 24) & 0xFF000000))
+#define WORD_BIGE_TO_NATIVE(w) (((w >> 8) & 0xFF) | ((w << 8) & 0xFF00))
+#define LONG_LITTLEE_TO_NATIVE(l) (l)
+#define WORD_LITTLEE_TO_NATIVE(w) (w)
+
+#define LENGTH(anyarray) (sizeof(anyarray) / sizeof(anyarray[0]))
+
 typedef unsigned char uchar;
 typedef unsigned short ushort;
 typedef unsigned int uint;

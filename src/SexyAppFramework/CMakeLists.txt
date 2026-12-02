@@ -61,6 +61,8 @@ target_sources(${PROJECT_NAME} PRIVATE
     PropertiesParser.h
     XMLParser.cpp
     XMLParser.h
+    EncodingParser.cpp
+    EncodingParser.h
     CfgMachine.cpp
     CfgMachine.h
     D3DTester.cpp

@@ -1,13 +1,19 @@
 #pragma once
 
 #include "Common.h"
+#include "EncodingParser.h"
 
 namespace Sexy
 {
-    class XMLParser
+    class XMLParser : public EncodingParser
     {
     protected:
-        // TODO: Implement
+        std::string mFileName;
+        SexyString mErrorText;
+        int mLineNum;
+        bool mHasFailed;
+        bool mAllowComments;
+	    SexyString mSection;
 
     protected:
         // TODO: Implement
