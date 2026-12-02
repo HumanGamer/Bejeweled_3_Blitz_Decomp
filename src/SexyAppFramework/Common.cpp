@@ -592,6 +592,223 @@ std::string Sexy::RemoveTrailingSlash(const std::string& theDirectory)
 		return theDirectory;
 }
 
+std::string Sexy::XMLDecodeString(const std::string& theString)
+{
+	// TODO: Copied from PopcapFramework v1.34, needs to be verified against decomp
+
+	std::string aNewString;
+
+	int aUTF8Len = 0;
+	int aUTF8CurVal = 0;
+
+	for (ulong i = 0; i < theString.length(); i++)
+	{
+		char c = theString[i];
+
+		if (c == '&')
+		{
+			int aSemiPos = theString.find(';', i);
+
+			if (aSemiPos != -1)
+			{
+				std::string anEntName = theString.substr(i+1, aSemiPos-i-1);
+				i = aSemiPos;
+
+				if (anEntName == "lt")
+					c = '<';
+				else if (anEntName == "amp")
+					c = '&';
+				else if (anEntName == "gt")
+					c = '>';
+				else if (anEntName == "quot")
+					c = '"';
+				else if (anEntName == "apos")
+					c = '\'';
+				else if (anEntName == "nbsp")
+					c = ' ';
+				else if (anEntName == "cr")
+					c = '\n';
+			}
+		}
+
+		aNewString += c;
+	}
+
+	return aNewString;
+}
+
+std::wstring Sexy::XMLDecodeString(const std::wstring& theString)
+{
+	// TODO: Copied from PopcapFramework v1.34, needs to be verified against decomp
+
+	std::wstring aNewString;
+
+	int aUTF8Len = 0;
+	int aUTF8CurVal = 0;
+
+	for (ulong i = 0; i < theString.length(); i++)
+	{
+		wchar_t c = theString[i];
+
+		if (c == L'&')
+		{
+			int aSemiPos = theString.find(L';', i);
+
+			if (aSemiPos != -1)
+			{
+				std::wstring anEntName = theString.substr(i+1, aSemiPos-i-1);
+				i = aSemiPos;
+
+				if (anEntName == L"lt")
+					c = L'<';
+				else if (anEntName == L"amp")
+					c = L'&';
+				else if (anEntName == L"gt")
+					c = L'>';
+				else if (anEntName == L"quot")
+					c = L'"';
+				else if (anEntName == L"apos")
+					c = L'\'';
+				else if (anEntName == L"nbsp")
+					c = L' ';
+				else if (anEntName == L"cr")
+					c = L'\n';
+			}
+		}
+
+		aNewString += c;
+	}
+
+	return aNewString;
+}
+
+
+std::string Sexy::XMLEncodeString(const std::string& theString)
+{
+	// TODO: Copied from PopcapFramework v1.34, needs to be verified against decomp
+
+	std::string aNewString;
+
+	bool hasSpace = false;
+
+	for (ulong i = 0; i < theString.length(); i++)
+	{
+		char c = theString[i];
+
+		if (c == ' ')
+		{
+			if (hasSpace)
+			{
+				aNewString += "&nbsp;";
+				continue;
+			}
+
+			hasSpace = true;
+		}
+		else
+			hasSpace = false;
+
+		/*if ((uchar) c >= 0x80)
+		{
+			// Convert to UTF
+			aNewString += (char) (0xC0 | ((c >> 6) & 0xFF));
+			aNewString += (char) (0x80 | (c & 0x3F));
+		}
+		else*/
+		{
+			switch (c)
+			{
+			case '<':
+				aNewString += "&lt;";
+				break;
+			case '&':
+				aNewString += "&amp;";
+				break;
+			case '>':
+				aNewString += "&gt;";
+				break;
+			case '"':
+				aNewString += "&quot;";
+				break;
+			case '\'':
+				aNewString += "&apos;";
+				break;
+			case '\n':
+				aNewString += "&cr;";
+				break;
+			default:
+				aNewString += c;
+				break;
+			}
+		}
+	}
+
+	return aNewString;
+}
+
+std::wstring Sexy::XMLEncodeString(const std::wstring& theString)
+{
+	// TODO: Copied from PopcapFramework v1.34, needs to be verified against decomp
+
+	std::wstring aNewString;
+
+	bool hasSpace = false;
+
+	for (ulong i = 0; i < theString.length(); i++)
+	{
+		wchar_t c = theString[i];
+
+		if (c == ' ')
+		{
+			if (hasSpace)
+			{
+				aNewString += L"&nbsp;";
+				continue;
+			}
+
+			hasSpace = true;
+		}
+		else
+			hasSpace = false;
+
+		/*if ((uchar) c >= 0x80)
+		{
+			// Convert to UTF
+			aNewString += (char) (0xC0 | ((c >> 6) & 0xFF));
+			aNewString += (char) (0x80 | (c & 0x3F));
+		}
+		else*/
+		{
+			switch (c)
+			{
+			case L'<':
+				aNewString += L"&lt;";
+				break;
+			case L'&':
+				aNewString += L"&amp;";
+				break;
+			case L'>':
+				aNewString += L"&gt;";
+				break;
+			case L'"':
+				aNewString += L"&quot;";
+				break;
+			case L'\'':
+				aNewString += L"&apos;";
+				break;
+			case L'\n':
+				aNewString += L"&cr;";
+				break;
+			default:
+				aNewString += c;
+				break;
+			}
+		}
+	}
+
+	return aNewString;
+}
+
 std::string Sexy::GetOSVersionString()
 {
 	// TODO: Implement

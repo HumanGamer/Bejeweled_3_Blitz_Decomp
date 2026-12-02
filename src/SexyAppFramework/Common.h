@@ -140,6 +140,11 @@ namespace Sexy
     bool StringToInt(const std::wstring theString, int* theIntVal);
     bool StringToDouble(const std::wstring theString, double* theDoubleVal);
 
+    std::string XMLDecodeString(const std::string& theString);
+    std::string XMLEncodeString(const std::string& theString);
+    std::wstring XMLDecodeString(const std::wstring& theString);
+    std::wstring XMLEncodeString(const std::wstring& theString);
+
     std::string GetFileDir(const std::string& thePath, bool withSlash = false);
 
     std::string RemoveTrailingSlash(const std::string& theDirectory);
