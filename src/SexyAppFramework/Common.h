@@ -145,6 +145,7 @@ namespace Sexy
     std::wstring XMLDecodeString(const std::wstring& theString);
     std::wstring XMLEncodeString(const std::wstring& theString);
 
+    std::string GetFileName(const std::string& thePath, bool noExtension = false);
     std::string GetFileDir(const std::string& thePath, bool withSlash = false);
 
     std::string RemoveTrailingSlash(const std::string& theDirectory);

@@ -563,6 +563,25 @@ bool Sexy::StringToDouble(const std::wstring theString, double* theDoubleVal)
 	return true;
 }
 
+std::string Sexy::GetFileName(const std::string& thePath, bool noExtension)
+{
+    // TODO: Copied from PopcapFramework 1.34, needs to be verified against decomp
+
+	int aLastSlash = max((int) thePath.rfind('\\'), (int) thePath.rfind('/'));
+
+	if (noExtension)
+	{
+		int aLastDot = (int)thePath.rfind('.');
+		if (aLastDot > aLastSlash)
+			return thePath.substr(aLastSlash + 1, aLastDot - aLastSlash - 1);
+	}
+
+	if (aLastSlash == -1)
+		return thePath;
+	else
+		return thePath.substr(aLastSlash + 1);
+}
+
 std::string Sexy::GetFileDir(const std::string& thePath, bool withSlash)
 {
     // TODO: Copied from PopcapFramework 1.3, needs to be verified against decomp

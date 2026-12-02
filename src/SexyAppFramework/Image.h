@@ -16,7 +16,19 @@ namespace Sexy
 
     struct AnimInfo
     {
-        // TODO: Implement
+        AnimType mAnimType;
+        int mFrameDelay; // 1/100s
+        int mNumCels;
+        std::vector<int> mPerFrameDelay;
+        std::vector<int> mFrameMap;
+        int mTotalAnimTime;
+
+        AnimInfo();
+        void SetPerFrameDelay(int theFrame, int theTime);
+        void Compute(int theNumCels, int theBeginFrameTime = 0, int theEndFrameTime = 0);
+
+        int GetPerFrameCel(int theTime);
+        int GetCel(int theTime);
     };
 
     enum ImageFlags

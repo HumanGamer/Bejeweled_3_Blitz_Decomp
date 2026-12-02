@@ -982,7 +982,11 @@ void SexyAppBase::ParseCmdLine(const std::string &theCmdLine)
 
 bool SexyAppBase::ChangeDirHook(const char *theIntendedPath)
 {
+#ifdef _DEBUG
+    return true;
+#else
     return false;
+#endif
 }
 
 void SexyAppBase::StartCursorThread()

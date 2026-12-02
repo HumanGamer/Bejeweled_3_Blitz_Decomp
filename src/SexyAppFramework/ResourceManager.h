@@ -9,6 +9,7 @@
 
 namespace Sexy
 {
+    class XMLElement;
     class XMLParser;
     class PopAnim;
     class PIEffect;
@@ -176,6 +177,22 @@ namespace Sexy
 
         bool Fail(const std::string& theErrorText);
 
+        virtual bool ParseCommonResource(XMLElement &theElement, BaseRes *theRes, ResMap &theMap);
+        virtual bool ParseSoundResource(XMLElement &theElement);
+        virtual bool ParseImageResource(XMLElement &theElement);
+        virtual bool ParseFontResource(XMLElement &theElement);
+        virtual bool ParsePopAnimResource(XMLElement &theElement);
+        virtual bool ParsePIEffectResource(XMLElement &theElement);
+        virtual bool ParseSetDefaults(XMLElement &theElement);
+        virtual bool ParseResources();
+
+	    bool DoParseResources();
+	    void DeleteMap(ResMap &theMap);
+
+        // TODO: Implement
+
+        int GetNumResources(const std::string &theGroup, ResMap &theMap);
+
     public:
         int mBaseArtRes;
         int mCurArtRes;
@@ -188,12 +205,21 @@ namespace Sexy
         void Deref(BaseRes* baseRes);
 
 	    bool ParseResourcesFile(const std::string& theFilename);
+	    bool ReparseResourcesFile(const std::string& theFilename);
 
         // TODO: Implement
 
 	    std::string GetErrorText();
+	    bool HadError();
 
         // TODO: Implement
+
+        virtual bool DoLoadImage(ImageRes *theRes);
+        virtual bool DoLoadFont(FontRes* theRes);
+        virtual bool DoLoadSound(SoundRes* theRes);
+        virtual bool DoLoadPopAnim(PopAnimRes* theRes);
+        virtual bool DoLoadPIEffect(PIEffectRes* theRes);
+        virtual bool DoLoadResource(BaseRes* theRes, bool* success);
 
         int GetNumResources(const std::string &theGroup);
 
@@ -216,6 +242,8 @@ namespace Sexy
         virtual PopAnim* GetPopAnimThrow(const std::string &theId);
 
         // TODO: Implement
+
+        void InitResourceGen2(const std::string& resGen2ExePath, const std::string& resPropsUsed, int resGen2Version);
     };
 
     void InitResourceManager(ResourceManager* theManager);
@@ -227,5 +255,35 @@ namespace Sexy
         std::string what;
         ResourceManagerException(const std::string &theWhat) : what(theWhat) { }
     };
+
+    ///////////////////////////////////////////////////////////////////////////////
+    ///////////////////////////////////////////////////////////////////////////////
+    class ResGen2Info
+    {
+    public:
+        std::string mResGen2ExePath;
+        std::string mResPropsUsed;
+        int mResGen2Version;
+    };
+
+    typedef std::map<std::string,ResGen2Info> ResGen2InfoMap;
+
+    class ResourceManagerInfo
+    {
+    public:
+        ResGen2InfoMap mResGen2InfoMap;
+    };
+
+    extern ResourceManagerInfo* gResourceManagerInfo;
+
+    ///////////////////////////////////////////////////////////////////////////////
+    ///////////////////////////////////////////////////////////////////////////////
+    class AutoInitResourceGen2
+    {
+    public:
+        AutoInitResourceGen2(const std::string& theResourceXML, const std::string& theExePath, const std::string& theResPropsUsed, int theVersion);
+    };
+
+    extern AutoInitResourceGen2 gAutoInitResourceGen2;
 
 }
