@@ -2,10 +2,12 @@
 
 #include "AutoCrit.h"
 #include "DDImage.h"
+#include "ImageFont.h"
 #include "ImageLib.h"
 #include "PerfTimer.h"
 #include "SexyAppBase.h"
 #include "SoundManager.h"
+#include "SysFont.h"
 #include "XMLParser.h"
 
 using namespace Sexy;
@@ -25,7 +27,7 @@ void ResourceManager::ImageRes::DeleteResource()
 		mResourceRef.Release();
 
 	if (mGlobalPtr != nullptr)
-		(*(int*)(mGlobalPtr)) = 0;
+		*((void**) mGlobalPtr) = nullptr;
 
 	mImage.Release();
 }
@@ -890,6 +892,11 @@ ResourceManager::ResourceRef ResourceManager::GetImageRef(const std::string& the
 	return GetResourceRef(ResType_Image, theId);
 }
 
+ResourceManager::ResourceRef ResourceManager::GetFontRef(const std::string& theId)
+{
+	return GetResourceRef(ResType_Font, theId);
+}
+
 ResourceManager::ResourceRef ResourceManager::GetResourceRef(ResType type, const std::string& theId)
 {
 	BaseRes* aRes = GetBaseRes(type, theId);
@@ -1038,11 +1045,104 @@ bool ResourceManager::DoLoadSound(SoundRes* theRes)
 
 bool ResourceManager::DoLoadFont(FontRes* theRes)
 {
-	AutoCrit autoCrit(mLoadCrit);
+	AutoCrit aCrit(mLoadCrit);
 
-	// TODO: Implement
+	Font* aFont = nullptr;
 
-	return false;
+	// Remap the path from the base art resolution to the current one
+	std::string aPath = theRes->mPath;
+
+	std::string aBasePath = StrFormat("fonts\\%d\\", mBaseArtRes);
+	if (strnicmp(theRes->mPath.c_str(), aBasePath.c_str(), aBasePath.length()) == 0)
+		aPath = StrFormat("fonts\\%d\\%s", mCurArtRes, aPath.substr(aBasePath.length()).c_str());
+
+	// A resolution-specific override, e.g. path1024="..."
+	std::wstring aPathKey = StrFormat(L"path%d", mCurArtRes);
+	if (theRes->mXMLAttributes.find(aPathKey) != theRes->mXMLAttributes.end())
+		aPath = ToString(theRes->mXMLAttributes[aPathKey]);
+
+	if (theRes->mSysFont)
+	{
+		bool bold = theRes->mBold, simulateBold = false;
+		if (CheckFor98Mill())
+		{
+			simulateBold = bold;
+			bold = false;
+		}
+		aFont = new SysFont(aPath, theRes->mSize, bold, theRes->mItalic, theRes->mUnderline);
+		SysFont* aSysFont = (SysFont*)aFont;
+		aSysFont->mDrawShadow = theRes->mShadow;
+		aSysFont->mSimulateBold = simulateBold;
+	}
+	else if (theRes->mImagePath.empty())
+	{
+		if (strncmp(aPath.c_str(), "!ref:", 5) == 0)
+		{
+			std::string aRefName = aPath.substr(5);
+			theRes->mResourceRef = GetFontRef(aRefName);
+			Font* aRefFont = theRes->mResourceRef;	// ResourceRef::operator Font*()
+			if (aRefFont == nullptr)
+				return Fail("Ref Font not found: " + aRefName);
+
+			aFont = theRes->mFont = aRefFont->Duplicate();
+		}
+		else
+		{
+			ImageFont* aCachedFont = ImageFont::ReadFromCache(GetFullPath(aPath), "ResMan");
+			if (aCachedFont != nullptr)
+				aFont = aCachedFont;
+			else
+			{
+				ImageFont* anImageFont = new ImageFont(mApp, aPath);
+				anImageFont->WriteToCache(GetFullPath(aPath), "ResMan");
+				aFont = anImageFont;
+			}
+		}
+	}
+	else
+	{
+		Image* anImage = mApp->GetImage(theRes->mImagePath, true, true);
+		if (anImage == nullptr)
+			return Fail(StrFormat("Failed to load image: %s", theRes->mImagePath.c_str()));
+
+		theRes->mImage = anImage;
+		aFont = new ImageFont(anImage, aPath);
+	}
+
+	ImageFont* anImageFont = dynamic_cast<ImageFont*>(aFont);
+	if (anImageFont != nullptr)
+	{
+		if (anImageFont->mFontData == nullptr || !anImageFont->mFontData->mInitialized)
+		{
+			delete aFont;
+			return Fail(StrFormat("Failed to load font: %s", aPath.c_str()));
+		}
+
+		anImageFont->mTagVector.clear();
+		anImageFont->mActiveListValid = false;
+
+		if (!theRes->mTags.empty())
+		{
+			char aBuf[1024];
+			strcpy(aBuf, theRes->mTags.c_str());
+			const char* aPtr = strtok(aBuf, ", \r\n\t");
+			while (aPtr != nullptr)
+			{
+				anImageFont->AddTag(aPtr);
+				aPtr = strtok(nullptr, ", \r\n\t");
+			}
+			anImageFont->Prepare();
+		}
+	}
+
+	theRes->mFont = aFont;
+	if (theRes->mGlobalPtr != nullptr)
+		*((void**) theRes->mGlobalPtr) = aFont;
+
+	theRes->ApplyConfig();
+
+	ResourceLoadedHook(theRes);
+	return true;
 }
 
 bool ResourceManager::DoLoadPopAnim(PopAnimRes *theRes)

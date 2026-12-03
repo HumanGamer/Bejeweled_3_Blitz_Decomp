@@ -61,6 +61,8 @@ target_sources(${PROJECT_NAME} PRIVATE
     PropertiesParser.h
     XMLParser.cpp
     XMLParser.h
+    DescParser.cpp
+    DescParser.h
     EncodingParser.cpp
     EncodingParser.h
     SexyCache.cpp
