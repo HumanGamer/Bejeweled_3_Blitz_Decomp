@@ -21,7 +21,13 @@ AutoInitResourceGen2 Sexy::gAutoInitResourceGen2(
 ///////////////////////////////////////////////////////////////////////////////
 void ResourceManager::ImageRes::DeleteResource()
 {
-    // TODO: Implement
+	if (mResourceRef.HasResource())
+		mResourceRef.Release();
+
+	if (mGlobalPtr != nullptr)
+		(*(int*)(mGlobalPtr)) = 0;
+
+	mImage.Release();
 }
 
 void ResourceManager::ImageRes::ApplyConfig()
