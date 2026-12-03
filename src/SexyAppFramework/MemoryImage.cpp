@@ -140,6 +140,32 @@ void MemoryImage::Create(int theWidth, int theHeight)
     BitsChanged();
 }
 
+void MemoryImage::SetBits(ulong* theBits, int theWidth, int theHeight, bool commitBits)
+{
+    if (theBits != mBits)
+    {
+        delete [] mColorIndices;
+        mColorIndices = nullptr;
+
+        delete [] mColorTable;
+        mColorTable = nullptr;
+
+        if (theWidth != mWidth || theHeight != mHeight)
+        {
+            delete [] mBits;
+            mBits = new ulong[theWidth*theHeight + 1];
+            mWidth = theWidth;
+            mHeight = theHeight;
+        }
+        memcpy(mBits, theBits, mWidth*mHeight*sizeof(ulong));
+        mBits[mWidth*mHeight] = MEMORYCHECK_ID;
+
+        BitsChanged();
+        if (commitBits)
+            CommitBits();
+    }
+}
+
 MemoryImage *MemoryImage::AsMemoryImage()
 {
     return this;

@@ -559,13 +559,13 @@ bool ResourceManager::ParseFontResource(XMLElement &theElement)
 bool ResourceManager::ParsePopAnimResource(XMLElement &theElement)
 {
 	// TODO: Implement
-	return false;
+	return true;
 }
 
 bool ResourceManager::ParsePIEffectResource(XMLElement &theElement)
 {
 	// TODO: Implement
-	return false;
+	return true;
 }
 
 bool ResourceManager::ParseSetDefaults(XMLElement &theElement)

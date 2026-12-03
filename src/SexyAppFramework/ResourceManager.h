@@ -34,6 +34,7 @@ namespace Sexy
 
         struct BaseRes;
 
+    public:
         struct ResourceRef
         {
             BaseRes* mBaseResP;
@@ -50,6 +51,7 @@ namespace Sexy
             operator PIEffect*() const;
         };
 
+    protected:
         struct BaseRes
         {
             ResourceManager* mParent;
@@ -194,10 +196,6 @@ namespace Sexy
 
         int GetNumResources(const std::string &theGroup, ResMap &theMap);
 
-        ResourceRef GetImageRef(const std::string& theId);
-        ResourceRef GetResourceRef(ResType type, const std::string& theId);
-        ResourceRef GetResourceRef(BaseRes* theBaseRes);
-
     public:
         int mBaseArtRes;
         int mCurArtRes;
@@ -250,6 +248,10 @@ namespace Sexy
         virtual PopAnim* GetPopAnimThrow(const std::string &theId);
 
         // TODO: Implement
+
+        ResourceRef GetImageRef(const std::string& theId);
+        ResourceRef GetResourceRef(ResType type, const std::string& theId);
+        ResourceRef GetResourceRef(BaseRes* theBaseRes);
 
         void InitResourceGen2(const std::string& resGen2ExePath, const std::string& resPropsUsed, int resGen2Version);
     };

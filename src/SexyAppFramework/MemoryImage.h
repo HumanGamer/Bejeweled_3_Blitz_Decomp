@@ -107,6 +107,7 @@ namespace Sexy
         virtual ~MemoryImage();
 
         virtual void Create(int theWidth, int theHeight);
+        virtual void SetBits(ulong* theBits, int theWidth, int theHeight, bool commitBits = true);
 
         MemoryImage *AsMemoryImage() override;
 

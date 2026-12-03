@@ -124,6 +124,11 @@ namespace Sexy
     std::string GetAppDataFolder();
     void SetAppDataFolder(const std::string& thePath);
 
+    std::string			StringToUpper(const std::string& theString);
+    std::wstring		StringToUpper(const std::wstring& theString);
+    std::string			StringToLower(const std::string& theString);
+    std::wstring		StringToLower(const std::wstring& theString);
+
     std::wstring		StringToWString(const std::string &theString);
     std::string			WStringToString(const std::wstring &theString);
     SexyString			StringToSexyString(const std::string& theString);

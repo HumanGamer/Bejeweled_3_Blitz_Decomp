@@ -247,6 +247,46 @@ void Sexy::SetAppDataFolder(const std::string& thePath)
 	}
 }
 
+std::string Sexy::StringToUpper(const std::string& theString)
+{
+	std::string aString;
+
+	for (unsigned i = 0; i < theString.length(); i++)
+		aString += toupper(theString[i]);
+
+	return aString;
+}
+
+std::wstring Sexy::StringToUpper(const std::wstring& theString)
+{
+	std::wstring aString;
+
+	for (unsigned i = 0; i < theString.length(); i++)
+		aString += towupper(theString[i]);
+
+	return aString;
+}
+
+std::string Sexy::StringToLower(const std::string& theString)
+{
+	std::string aString;
+
+	for (unsigned i = 0; i < theString.length(); i++)
+		aString += tolower(theString[i]);
+
+	return aString;
+}
+
+std::wstring Sexy::StringToLower(const std::wstring& theString)
+{
+	std::wstring aString;
+
+	for (unsigned i = 0; i < theString.length(); ++i)
+		aString += tolower(theString[i]);
+
+	return aString;
+}
+
 std::wstring Sexy::StringToWString(const std::string &theString)
 {
 	// TODO: Copied from PopcapFramework 1.3, needs to be verified against decomp

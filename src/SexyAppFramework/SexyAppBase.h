@@ -437,8 +437,9 @@ namespace Sexy
 
         void SetCursor(int theCursorNum);
 
+        DDImage* GetImage(const std::string& theFileName, bool commitBits = true, bool allowTriReps = true);
         virtual SharedImageRef CheckSharedImage(const std::string& thePath, const std::string& theVariant);
-        virtual SharedImageRef GetSharedImage(const std::string& theFileName, const std::string& theVariant = "", bool* isNew = nullptr, bool unknown = false);
+        virtual SharedImageRef GetSharedImage(const std::string& theFileName, const std::string& theVariant = "", bool* isNew = nullptr, bool allowTriReps = true);
         virtual SharedImageRef SetSharedImage(const std::string& theFileName, const std::string& theVariant, DDImage* theImage, bool* isNew = nullptr);
         void CleanSharedImages();
         SharedRenderTarget::Pool* GetSharedRenderTargetPool();

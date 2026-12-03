@@ -1034,16 +1034,107 @@ void SexyAppBase::SetCursor(int theCursorNum)
     EnforceCursor();
 }
 
+DDImage* SexyAppBase::GetImage(const std::string& theFileName, bool commitBits, bool allowTriReps)
+{
+    // 1. Try the Sexy image cache first
+    DDImage* anImage = DDImage::ReadFromCache(GetFullPath(theFileName), "GetImage");
+    if (anImage != nullptr)
+    {
+        anImage->mFilePath = theFileName;
+        if (!allowTriReps)
+            anImage->mImageFlags |= ImageFlag_NoTriRep;
+        return anImage;
+    }
+
+    // 2. Not cached: load it, serialized on mGetImageCritSect
+    AutoCrit anAutoCrit(mGetImageCritSect);
+
+    ImageLib::Image* aLoadedImage = ImageLib::GetImage(theFileName, true, -1);
+    if (aLoadedImage == nullptr)
+        return nullptr;
+
+    anImage = new DDImage(mDDInterface);
+    if (!allowTriReps)
+        anImage->mImageFlags |= ImageFlag_NoTriRep;
+
+    anImage->SetBits(aLoadedImage->GetBits(), aLoadedImage->GetWidth(), aLoadedImage->GetHeight(), commitBits);
+    anImage->mFilePath = theFileName;
+    delete aLoadedImage;
+
+    // 3. Optionally write the decoded image back to the cache
+    if (mWriteToSexyCache)
+        anImage->WriteToCache(GetFullPath(theFileName), "GetImage");
+
+    return anImage;
+}
+
 SharedImageRef SexyAppBase::CheckSharedImage(const std::string &thePath, const std::string &theVariant)
 {
     // TODO: Implement
     return nullptr;
 }
 
-SharedImageRef SexyAppBase::GetSharedImage(const std::string &theFileName, const std::string &theVariant, bool *isNew, bool unknown)
+SharedImageRef SexyAppBase::GetSharedImage(const std::string& theFileName, const std::string& theVariant, bool* isNew, bool allowTriReps)
 {
-    // TODO: Implement
-    return nullptr;
+    std::string aFileName;
+
+    // "path|resourceId": prefer a ResourceManager image if one is registered under resourceId
+    int aBarPos = theFileName.find('|');
+    if (aBarPos != std::string::npos)
+    {
+        ResourceManager::ResourceRef aResRef = mResourceManager->GetImageRef(theFileName.substr(aBarPos + 1));
+        if (aResRef.HasResource())
+            return (SharedImageRef) aResRef;
+
+        aFileName = theFileName.substr(0, aBarPos);
+    }
+    else
+    {
+        aFileName = theFileName;
+    }
+
+    std::string anUpperFileName = StringToUpper(aFileName);
+    std::string anUpperVariant = StringToUpper(theVariant);
+
+    std::pair<SharedImageMap::iterator, bool> aResultPair;
+    SharedImageRef aSharedImageRef;
+
+    {
+        AutoCrit anAutoCrit(mCritSect);
+        aResultPair = mSharedImageMap.insert(SharedImageMap::value_type(SharedImageMap::key_type(anUpperFileName, anUpperVariant), SharedImage()));
+        aSharedImageRef = &aResultPair.first->second;
+        if (aResultPair.second)
+            aSharedImageRef.mSharedImage->mLoading = true;   // claim the load while still locked
+    }
+
+    if (isNew != nullptr)
+        *isNew = aResultPair.second;
+
+    if (aResultPair.second)
+    {
+        // Pass in a '!' as the first char of the file name to create a new image
+        if ((aFileName.length() > 0) && (aFileName[0] == '!'))
+        {
+            aSharedImageRef.mSharedImage->mImage = new DDImage(mDDInterface);
+            if (!allowTriReps)
+                aSharedImageRef.mSharedImage->mImage->mImageFlags |= ImageFlag_NoTriRep;   // 0x80
+        }
+        else
+        {
+            aSharedImageRef.mSharedImage->mImage = GetImage(aFileName, false, allowTriReps);
+        }
+
+        aSharedImageRef.mSharedImage->mLoading = false;
+        SetEvent(mSharedImageEvent);
+    }
+    else
+    {
+        // Another thread created this entry; wait until it finishes loading
+        while (aSharedImageRef.mSharedImage->mLoading)
+            WaitForSingleObject(mSharedImageEvent, 20);
+    }
+
+    return aSharedImageRef;
 }
 
 SharedImageRef SexyAppBase::SetSharedImage(const std::string &theFileName, const std::string &theVariant, DDImage *theImage, bool *isNew)
