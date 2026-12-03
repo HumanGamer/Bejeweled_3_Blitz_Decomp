@@ -18,8 +18,7 @@ namespace Sexy
         Buffer();
         virtual ~Buffer();
 
-        // TODO: Implement
-
+    	void SeekFront() const;
 		void Clear();
 
         // TODO: Implement
@@ -44,5 +43,15 @@ namespace Sexy
         bool ReadBoolean() const;
 	    short ReadShort() const;
 	    long ReadLong() const;
+
+    	// TODO: Implement
+
+    	int GetDataLen() const;
+
+    	// TODO: Implement
+
+		bool AtEnd() const;
+
+    	// TODO: Implement
     };
 }

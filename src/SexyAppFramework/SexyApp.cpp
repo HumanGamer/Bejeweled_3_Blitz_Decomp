@@ -61,6 +61,66 @@ SexyApp::~SexyApp()
     delete mInternetManager;
 }
 
+bool SexyApp::CheckSignature(const Buffer &theBuffer, const std::string &theFileName)
+{
+#ifdef _DEBUG
+    // Don't check signatures on debug version because it's annoying and the build number
+    //  will probably be 0 anyway
+    return true;
+#endif
+
+    if (mSkipSignatureChecks)
+        return true;
+
+    char aSigStr[25];
+
+    FILE* aFP = fopen((theFileName + ".sig").c_str(), "rb");
+    if (aFP == nullptr)
+        return false;
+
+    fread(aSigStr, 1, 24, aFP);
+    aSigStr[24] = 0;
+
+    fclose(aFP);
+
+    char* aFileData = new char[theBuffer.GetDataLen()+4];
+    int aFileDataPos = 0;
+
+    char aStr[9] = {0};
+    strncpy(aStr, SIGNATURE_CODE_MARKER, 8);
+    int aSignatureCode = atoi(aStr);
+
+    aFileData[aFileDataPos++] = (aSignatureCode & 0xFF);
+    aFileData[aFileDataPos++] = ((aSignatureCode >> 8) & 0xFF);
+    aFileData[aFileDataPos++] = ((aSignatureCode >> 16) & 0xFF);
+    aFileData[aFileDataPos++] = ((aSignatureCode >> 24) & 0xFF);
+
+    theBuffer.SeekFront();
+    while (!theBuffer.AtEnd())
+    {
+        unsigned char c = theBuffer.ReadByte();
+        fread(&c, 1, 1, aFP);
+        if (!::isspace(c))
+            aFileData[aFileDataPos++] = c;
+    }
+
+    // TODO: Implement Crypt Library (or find it)
+    /*
+    // Public RSA stuff
+    BigInt n("D99BC76AB7B2578738E606F7");
+    BigInt e("11");
+
+    BigInt aHash = HashData(aFileData, aFileDataPos, 94);
+    delete aFileData;
+
+    BigInt aSignature(aSigStr);
+    BigInt aHashTest = aSignature.ModPow(e, n);
+
+    return aHashTest == aHash;
+    */
+    return true;
+}
+
 void SexyApp::Init()
 {
     SexyString crashMessage =

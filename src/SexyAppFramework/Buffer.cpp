@@ -11,6 +11,11 @@ Buffer::Buffer()
 
 Buffer::~Buffer() {}
 
+void Buffer::SeekFront() const
+{
+    mReadBitPos = 0;
+}
+
 void Buffer::Clear()
 {
     mReadBitPos = 0;
@@ -162,4 +167,14 @@ long Buffer::ReadLong() const
     aLong |= ((long) ReadByte()) << 24;
 
     return aLong;
+}
+
+int Buffer::GetDataLen() const
+{
+    return (mDataBitSize + 7) / 8; // Round up
+}
+
+bool Buffer::AtEnd() const
+{
+    return mReadBitPos >= mDataBitSize;
 }

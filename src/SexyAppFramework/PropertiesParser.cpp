@@ -14,6 +14,7 @@ PropertiesParser::~PropertiesParser() = default;
 bool PropertiesParser::ParsePropertiesBuffer(const Buffer &theBuffer)
 {
     // TODO: Implement
+    mError = _S("PropertiesParser::ParsePropertiesBuffer: Not implemented");
     return false;
 }
 

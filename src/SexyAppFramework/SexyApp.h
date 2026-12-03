@@ -36,6 +36,12 @@ namespace Sexy
         SexyApp();
         ~SexyApp();
 
+        // TODO: Implement
+
+        bool CheckSignature(const Buffer& theBuffer, const std::string& theFileName) override;
+
+        // TODO: Implement
+
         void Init() override;
         void InitPropertiesHook() override;
     };
