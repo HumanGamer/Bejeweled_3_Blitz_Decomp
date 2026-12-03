@@ -33,6 +33,7 @@ namespace Sexy
 
     enum ImageFlags
     {
+        ImageFlag_None = 0x0,
         ImageFlag_MinimizeNumSubdivisions = 0x1,
         ImageFlag_Use64By64Subdivisions = 0x2,
         ImageFlag_UseA4R4G4B4 = 0x4,

@@ -27,6 +27,7 @@
 #include "PropertiesParser.h"
 #include "RenderDevice.h"
 #include "ResourceManager.h"
+#include "SexyCache.h"
 #include "SexyLocale.h"
 #include "SysFont.h"
 #include "WidgetManager.h"
@@ -1031,6 +1032,24 @@ void SexyAppBase::SetCursor(int theCursorNum)
 {
     mCursorNum = theCursorNum;
     EnforceCursor();
+}
+
+SharedImageRef SexyAppBase::CheckSharedImage(const std::string &thePath, const std::string &theVariant)
+{
+    // TODO: Implement
+    return nullptr;
+}
+
+SharedImageRef SexyAppBase::GetSharedImage(const std::string &theFileName, const std::string &theVariant, bool *isNew, bool unknown)
+{
+    // TODO: Implement
+    return nullptr;
+}
+
+SharedImageRef SexyAppBase::SetSharedImage(const std::string &theFileName, const std::string &theVariant, DDImage *theImage, bool *isNew)
+{
+    // TODO: Implement
+    return nullptr;
 }
 
 void SexyAppBase::CleanSharedImages()
@@ -3115,8 +3134,117 @@ void SexyAppBase::ShowResourceError(bool doExit)
 
 bool SexyAppBase::ReadBufferFromFile(const std::string& theFileName, Buffer* theBuffer, bool dontWriteToDemo)
 {
-    // TODO: Implement
-    return false;
+	if ((mPlayingDemoBuffer) && (!dontWriteToDemo))
+	{
+		if (mManualShutdown)
+			return false;
+
+		PrepareDemoCommand(true);
+		mDemoNeedsCommand = true;
+
+		DBG_ASSERTE(!mDemoIsShortCmd);
+		DBG_ASSERTE(mDemoCmdNum == DEMO_FILE_READ);
+
+		bool success = mDemoBuffer.ReadNumBits(1, false) != 0;
+		if (!success)
+			return false;
+
+		ulong aLen = mDemoBuffer.ReadLong();
+
+		theBuffer->Clear();
+		for (int i = 0; i < (int) aLen; i++)
+			theBuffer->WriteByte(mDemoBuffer.ReadByte());
+
+		return true;
+	}
+	else
+	{
+		void* aData;
+		int aDataSize;
+		bool sexyCacheFound = mSexyCacheBuffers &&
+			gSexyCache.GetData(GetFullPath(theFileName), "Buffer", &aData, &aDataSize);
+
+		if (sexyCacheFound)
+		{
+			uchar* aCharData = (uchar*) aData;
+			if (*aCharData == 0) // cached "file doesn't exist"
+			{
+			    // TODO: FreeGetData is not called which is probably a memory leak but this is how it is in the original binary.
+			    return false;
+			}
+
+			theBuffer->Clear();
+			theBuffer->SetData(aCharData + 1, aDataSize - 1);
+			gSexyCache.FreeGetData(aData);
+			return true;
+		}
+
+		PFILE* aFP = p_fopen(theFileName.c_str(), "rb");
+
+		if (aFP == nullptr)
+		{
+			if ((mRecordingDemoBuffer) && (!dontWriteToDemo))
+			{
+				WriteDemoTimingBlock();
+				mDemoBuffer.WriteNumBits(0, 1);
+				mDemoBuffer.WriteNumBits(DEMO_FILE_READ, 5);
+				mDemoBuffer.WriteNumBits(0, 1); // failure
+			}
+
+			if ((mWriteToSexyCache) && (mSexyCacheBuffers))
+			{
+				uchar* aSetData = (uchar*) gSexyCache.AllocSetData(GetFullPath(theFileName), "Buffer", 1);
+				if (aSetData != nullptr)
+				{
+					*aSetData = 0;
+					gSexyCache.SetData(aSetData);
+					gSexyCache.FreeSetData(aSetData);
+					gSexyCache.SetFileDeps(GetFullPath(theFileName), "Buffer", GetFullPath(theFileName));
+				}
+			}
+
+			return false;
+		}
+
+		p_fseek(aFP, 0, SEEK_END);
+		int aFileSize = p_ftell(aFP);
+		p_fseek(aFP, 0, SEEK_SET);
+
+		uchar* aFileData = new uchar[aFileSize];
+
+		p_fread(aFileData, 1, aFileSize, aFP);
+		p_fclose(aFP);
+
+		theBuffer->Clear();
+		theBuffer->SetData(aFileData, aFileSize);
+
+		if ((mWriteToSexyCache) && (mSexyCacheBuffers))
+		{
+			uchar* aSetData = (uchar*) gSexyCache.AllocSetData(GetFullPath(theFileName), "Buffer", aFileSize + 1);
+			if (aSetData != nullptr)
+			{
+				*aSetData = 1;
+				memcpy(aSetData + 1, aFileData, aFileSize);
+				gSexyCache.SetData(aSetData);
+				gSexyCache.FreeSetData(aSetData);
+				gSexyCache.SetFileDeps(GetFullPath(theFileName), "Buffer", GetFullPath(theFileName));
+			}
+		}
+
+		if ((mRecordingDemoBuffer) && (!dontWriteToDemo))
+		{
+			WriteDemoTimingBlock();
+			mDemoBuffer.WriteNumBits(0, 1);
+			mDemoBuffer.WriteNumBits(DEMO_FILE_READ, 5);
+			mDemoBuffer.WriteNumBits(1, 1); // success
+			mDemoBuffer.WriteLong(aFileSize);
+			mDemoBuffer.WriteBytes(aFileData, aFileSize);
+		}
+
+		delete [] aFileData;
+
+		return true;
+	}
 }
 
 void SexyAppBase::SetInteger(const std::string &theId, int theValue)

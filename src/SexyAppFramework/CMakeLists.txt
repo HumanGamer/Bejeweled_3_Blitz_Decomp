@@ -63,6 +63,8 @@ target_sources(${PROJECT_NAME} PRIVATE
     XMLParser.h
     EncodingParser.cpp
     EncodingParser.h
+    SexyCache.cpp
+    SexyCache.h
     CfgMachine.cpp
     CfgMachine.h
     D3DTester.cpp

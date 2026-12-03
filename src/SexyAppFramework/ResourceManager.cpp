@@ -1,6 +1,8 @@
 #include "ResourceManager.h"
 
 #include "AutoCrit.h"
+#include "DDImage.h"
+#include "ImageLib.h"
 #include "PerfTimer.h"
 #include "SexyAppBase.h"
 #include "SoundManager.h"
@@ -20,6 +22,64 @@ AutoInitResourceGen2 Sexy::gAutoInitResourceGen2(
 void ResourceManager::ImageRes::DeleteResource()
 {
     // TODO: Implement
+}
+
+void ResourceManager::ImageRes::ApplyConfig()
+{
+	if (mResourceRef.HasResource())
+		return;
+
+	DDImage* aDDImage = (DDImage*) mImage;
+	if (aDDImage == nullptr)
+		return;
+
+	aDDImage->mImageFlags = ImageFlag_None;
+	if (mNoTriRep)
+		aDDImage->mImageFlags = ImageFlag_NoTriRep;
+
+	aDDImage->mNumRows = mRows;
+	aDDImage->mNumCols = mCols;
+
+	if (mDither16)
+		aDDImage->mDither16 = true;
+
+	if (mA4R4G4B4)
+		aDDImage->mImageFlags |= ImageFlag_UseA4R4G4B4;
+
+	if (mA8R8G8B8)
+		aDDImage->mImageFlags |= ImageFlag_UseA8R8G8B8;
+
+	if (mMinimizeSubdivisions)
+		aDDImage->mImageFlags |= ImageFlag_MinimizeNumSubdivisions;
+
+	if (mCubeMap)
+		aDDImage->mImageFlags |= ImageFlag_CubeMap;
+	else if (mVolumeMap)
+		aDDImage->mImageFlags |= ImageFlag_VolumeMap;
+
+	if (mAnimInfo.mAnimType != AnimType_None)
+		aDDImage->mAnimInfo = new AnimInfo(mAnimInfo);
+
+	aDDImage->CommitBits();
+	aDDImage->mPurgeBits = mPurgeBits;
+
+	if (mDDSurface)
+	{
+		SEXY_PERF_BEGIN("ResourceManager:DDSurface");
+
+		aDDImage->CommitBits();
+
+		if (!aDDImage->mHasAlpha)
+		{
+			aDDImage->mWantDDSurface = true;
+			aDDImage->mPurgeBits = true;
+		}
+
+		SEXY_PERF_END("ResourceManager:DDSurface");
+	}
+
+	if (aDDImage->mPurgeBits)
+		aDDImage->PurgeBits();
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -765,13 +825,146 @@ int	ResourceManager::GetNumResources(const std::string &theGroup, ResMap &theMap
 	return aCount;
 }
 
+ResourceManager::ResourceRef ResourceManager::GetImageRef(const std::string& theId)
+{
+	return GetResourceRef(ResType_Image, theId);
+}
+
+ResourceManager::ResourceRef ResourceManager::GetResourceRef(ResType type, const std::string& theId)
+{
+	BaseRes* aRes = GetBaseRes(type, theId);
+	if (aRes == nullptr)
+		return ResourceRef();
+
+	return GetResourceRef(aRes);
+}
+
+ResourceManager::ResourceRef ResourceManager::GetResourceRef(BaseRes* theBaseRes)
+{
+	ResourceRef aResourceRef;
+	aResourceRef.mBaseResP = theBaseRes;
+
+	if (theBaseRes->mRefCount == 0)
+	{
+		bool fromProgram = false;
+		DoLoadResource(theBaseRes, &fromProgram);
+	}
+
+	theBaseRes->mRefCount++;
+	return aResourceRef;
+}
+
+bool ResourceManager::LoadAlphaGridImage(ImageRes *theRes, DDImage *theImage)
+{
+	// TODO: Implement
+	return false;
+}
+
+bool ResourceManager::LoadAlphaImage(ImageRes *theRes, DDImage *theImage)
+{
+	// TODO: Implement
+	return false;
+}
+
 bool ResourceManager::DoLoadImage(ImageRes *theRes)
 {
-	AutoCrit autoCrit(mLoadCrit);
+	AutoCrit aCrit(mLoadCrit);
 
-	// TODO: Implement
+	std::string aPath = theRes->mPath;
 
-	return false;
+	// Art-resolution path remap: "images\<base>\foo" -> "images\<cur>\foo"
+	std::string aBaseArtDir = StrFormat("images\\%d\\", mBaseArtRes);
+	if (strnicmp(theRes->mPath.c_str(), aBaseArtDir.c_str(), aBaseArtDir.length()) == 0 &&
+		(!theRes->m2DBig || mApp->Is3DAccelerated()))
+	{
+		aPath = StrFormat("images\\%d\\%s", mCurArtRes, aPath.substr(aBaseArtDir.length()).c_str());
+	}
+
+	// Alias to another image resource
+	if (strncmp(aPath.c_str(), "!ref:", 5) == 0)
+	{
+		std::string aRefName = aPath.substr(5);
+		theRes->mResourceRef = GetImageRef(aRefName);
+		SharedImageRef aSharedImageRef = theRes->mResourceRef;
+		if (aSharedImageRef.operator->() == nullptr)
+			return Fail("Ref Image not found: " + aRefName);
+
+		theRes->mImage = aSharedImageRef;
+		return true;
+	}
+
+	SEXY_PERF_BEGIN("ResourceManager:GetImage");
+
+	// Try the already-loaded shared image, then the on-disk SexyCache
+	bool fromCache = false;
+	SharedImageRef aSharedImageRef = gSexyAppBase->CheckSharedImage(aPath, theRes->mVariant);
+	if ((DDImage*) aSharedImageRef != nullptr)
+	{
+		fromCache = true;
+	}
+	else
+	{
+		DDImage* aCachedImage = DDImage::ReadFromCache(GetFullPath(aPath), "ResMan");
+		if (aCachedImage != nullptr)
+		{
+			aSharedImageRef = gSexyAppBase->SetSharedImage(aPath, theRes->mVariant, aCachedImage, nullptr);
+			theRes->mImage = aSharedImageRef;
+			fromCache = true;
+		}
+	}
+
+	SEXY_PERF_END("ResourceManager:GetImage");
+
+	bool isNew = false;
+	ImageLib::gAlphaComposeColor = theRes->mAlphaColor;
+	bool aOldWriteToSexyCache = gSexyAppBase->mWriteToSexyCache;
+	gSexyAppBase->mWriteToSexyCache = false;
+	if (!fromCache)
+		aSharedImageRef = gSexyAppBase->GetSharedImage(aPath, theRes->mVariant, &isNew, true);
+	gSexyAppBase->mWriteToSexyCache = aOldWriteToSexyCache;
+	ImageLib::gAlphaComposeColor = 0xFFFFFF;
+
+	DDImage* aDDImage = (DDImage*) aSharedImageRef;
+
+	if (aDDImage == nullptr)
+		return Fail(StrFormat("Failed to load image: %s", aPath.c_str()));
+
+	if (isNew)
+	{
+		if (!theRes->mAlphaImage.empty())
+		{
+			if (!LoadAlphaImage(theRes, aSharedImageRef))
+				return false;
+		}
+
+		if (!theRes->mAlphaGridImage.empty())
+		{
+			if (!LoadAlphaGridImage(theRes, aSharedImageRef))
+				return false;
+		}
+	}
+
+	if (theRes->mPalletize && !fromCache)
+	{
+		SEXY_PERF_BEGIN("ResourceManager:Palletize");
+		if (aDDImage->mSurface == nullptr)
+			aDDImage->Palletize();
+		else
+			aDDImage->mWantPal = true;
+		SEXY_PERF_END("ResourceManager:Palletize");
+	}
+
+	theRes->mImage = aSharedImageRef;
+	theRes->ApplyConfig();
+
+	if (theRes->mGlobalPtr != nullptr)
+		*((void**) theRes->mGlobalPtr) = aDDImage;
+
+	if (!fromCache)
+		aDDImage->WriteToCache(GetFullPath(aPath), "ResMan");
+
+	ResourceLoadedHook(theRes);
+	return true;
 }
 
 bool ResourceManager::DoLoadSound(SoundRes* theRes)
@@ -878,6 +1071,8 @@ bool ResourceManager::LoadNextResource()
 
 	return false;
 }
+
+void ResourceManager::ResourceLoadedHook(BaseRes *theRes) {}
 
 void ResourceManager::StartLoadResources(const std::string &theGroup)
 {

@@ -68,5 +68,8 @@ namespace Sexy
         virtual void StretchBlt(Image* theImage, const Rect& theDestRect, const Rect& theSrcRect, const Rect& theClipRect, const Color& theColor, int theDrawMode, bool fastStretch);
 
         // TODO: Implement
+
+        static DDImage* ReadFromCache(const std::string& aPath, const std::string &aVariant);
+        virtual void WriteToCache(const std::string& aPath, const std::string &aVariant);
     };
 }

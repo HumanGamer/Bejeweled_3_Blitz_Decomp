@@ -20,13 +20,29 @@ namespace Sexy
 
         // TODO: Implement
 
+		void Clear();
+
+        // TODO: Implement
+
+    	void WriteByte(uchar theByte);
         void WriteNumBits(int theNum, int theBits);
         // TODO: Implement
-	    void WriteBoolean(bool theBool);
+    	void WriteBoolean(bool theBool);
+    	void WriteShort(short theShort);
+    	void WriteLong(long theLong);
+
+        // TODO: Implement
+
+    	void WriteBytes(const uchar* theByte, int theCount);
+    	void SetData(const ByteVector& theBuffer);
+    	void SetData(uchar* thePtr, int theCount);
 
         // TODO: Implement
 
         uchar ReadByte() const;
+	    int ReadNumBits(int theBits, bool isSigned) const;
         bool ReadBoolean() const;
+	    short ReadShort() const;
+	    long ReadLong() const;
     };
 }

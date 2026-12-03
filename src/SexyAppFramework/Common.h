@@ -150,6 +150,10 @@ namespace Sexy
 
     std::string RemoveTrailingSlash(const std::string& theDirectory);
 
+    std::string GetCurDir();
+    std::string GetFullPath(const std::string& theRelPath);
+    std::string GetPathFrom(const std::string& theRelPath, const std::string& theDir);
+
     std::string GetOSVersionString();
     void GetProcessorInfoStrings(std::vector<std::string>& strings);
 

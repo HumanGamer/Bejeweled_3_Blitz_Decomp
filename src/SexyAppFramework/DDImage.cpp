@@ -187,6 +187,17 @@ void DDImage::StretchBlt(Image *theImage, const Rect &theDestRect, const Rect &t
 	// TODO: Implement
 }
 
+DDImage *DDImage::ReadFromCache(const std::string &aPath, const std::string &aVariant)
+{
+	// TODO: Implement
+	return nullptr;
+}
+
+void DDImage::WriteToCache(const std::string &aPath, const std::string &aVariant)
+{
+	// TODO: Implement
+}
+
 IDXSurface *DDImage::GetSurface()
 {
 	//TODO: Log if generate surface fails

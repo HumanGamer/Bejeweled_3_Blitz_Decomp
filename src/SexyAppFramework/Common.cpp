@@ -1,5 +1,7 @@
 #include "Common.h"
 
+#include <direct.h>
+
 #include "Debug.h"
 #include "MTRand.h"
 
@@ -609,6 +611,121 @@ std::string Sexy::RemoveTrailingSlash(const std::string& theDirectory)
 		return theDirectory.substr(0, aLen - 1);
 	else
 		return theDirectory;
+}
+
+std::string Sexy::GetCurDir()
+{
+	// TODO: Copied from PopcapFramework v1.34, needs to be verified against decomp
+
+	char aDir[256];
+	return _getcwd(aDir, sizeof(aDir));
+}
+
+std::string Sexy::GetFullPath(const std::string& theRelPath)
+{
+	// TODO: Copied from PopcapFramework v1.34, needs to be verified against decomp
+
+	return GetPathFrom(theRelPath, GetCurDir());
+}
+
+std::string Sexy::GetPathFrom(const std::string& theRelPath, const std::string& theDir)
+{
+	// TODO: Copied from PopcapFramework v1.34, needs to be verified against decomp
+
+	std::string aDriveString;
+	std::string aNewPath = theDir;
+
+	if ((theRelPath.length() >= 2) && (theRelPath[1] == ':'))
+		return theRelPath;
+
+	char aSlashChar = '/';
+
+	if ((theRelPath.find('\\') != -1) || (theDir.find('\\') != -1))
+		aSlashChar = '\\';
+
+	if ((aNewPath.length() >= 2) && (aNewPath[1] == ':'))
+	{
+		aDriveString = aNewPath.substr(0, 2);
+		aNewPath.erase(aNewPath.begin(), aNewPath.begin()+2);
+	}
+
+	// Append a trailing slash if necessary
+	if ((aNewPath.length() > 0) && (aNewPath[aNewPath.length()-1] != '\\') && (aNewPath[aNewPath.length()-1] != '/'))
+		aNewPath += aSlashChar;
+
+	std::string aTempRelPath = theRelPath;
+
+	for (;;)
+	{
+		if (aNewPath.length() == 0)
+			break;
+
+		int aFirstSlash = aTempRelPath.find('\\');
+		int aFirstForwardSlash = aTempRelPath.find('/');
+
+		if ((aFirstSlash == -1) || ((aFirstForwardSlash != -1) && (aFirstForwardSlash < aFirstSlash)))
+			aFirstSlash = aFirstForwardSlash;
+
+		if (aFirstSlash == -1)
+			break;
+
+		std::string aChDir = aTempRelPath.substr(0, aFirstSlash);
+
+		aTempRelPath.erase(aTempRelPath.begin(), aTempRelPath.begin() + aFirstSlash + 1);
+
+		if (aChDir.compare("..") == 0)
+		{
+			int aLastDirStart = aNewPath.length() - 1;
+			while ((aLastDirStart > 0) && (aNewPath[aLastDirStart-1] != '\\') && (aNewPath[aLastDirStart-1] != '/'))
+				aLastDirStart--;
+
+			std::string aLastDir = aNewPath.substr(aLastDirStart, aNewPath.length() - aLastDirStart - 1);
+			if (aLastDir.compare("..") == 0)
+			{
+				aNewPath += "..";
+				aNewPath += aSlashChar;
+			}
+			else
+			{
+				aNewPath.erase(aNewPath.begin() + aLastDirStart, aNewPath.end());
+			}
+		}
+		else if (aChDir.compare("") == 0)
+		{
+			aNewPath = aSlashChar;
+			break;
+		}
+		else if (aChDir.compare(".") != 0)
+		{
+			aNewPath += aChDir + aSlashChar;
+			break;
+		}
+	}
+
+	aNewPath = aDriveString + aNewPath + aTempRelPath;
+
+	if (aSlashChar == '/')
+	{
+		for (;;)
+		{
+			int aSlashPos = aNewPath.find('\\');
+			if (aSlashPos == -1)
+				break;
+			aNewPath[aSlashPos] = '/';
+		}
+	}
+	else
+	{
+		for (;;)
+		{
+			int aSlashPos = aNewPath.find('/');
+			if (aSlashPos == -1)
+				break;
+			aNewPath[aSlashPos] = '\\';
+		}
+	}
+
+	return aNewPath;
 }
 
 std::string Sexy::XMLDecodeString(const std::string& theString)

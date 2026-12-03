@@ -25,3 +25,5 @@ void ImageLib::SetJ2KCodecKey(const std::string& theKey)
 {
     gJ2KCodecKey = theKey;
 }
+
+int ImageLib::gAlphaComposeColor = 0xFFFFFF;

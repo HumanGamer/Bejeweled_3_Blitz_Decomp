@@ -97,6 +97,7 @@ namespace Sexy
 
             ImageRes() { mType = ResType_Image; }
             void DeleteResource() override;
+            void ApplyConfig() override;
         };
 
         struct SoundRes : public BaseRes
@@ -193,6 +194,10 @@ namespace Sexy
 
         int GetNumResources(const std::string &theGroup, ResMap &theMap);
 
+        ResourceRef GetImageRef(const std::string& theId);
+        ResourceRef GetResourceRef(ResType type, const std::string& theId);
+        ResourceRef GetResourceRef(BaseRes* theBaseRes);
+
     public:
         int mBaseArtRes;
         int mCurArtRes;
@@ -214,6 +219,8 @@ namespace Sexy
 
         // TODO: Implement
 
+        bool LoadAlphaGridImage(ImageRes *theRes, DDImage *theImage);
+        bool LoadAlphaImage(ImageRes *theRes, DDImage *theImage);
         virtual bool DoLoadImage(ImageRes *theRes);
         virtual bool DoLoadFont(FontRes* theRes);
         virtual bool DoLoadSound(SoundRes* theRes);
@@ -224,6 +231,7 @@ namespace Sexy
         int GetNumResources(const std::string &theGroup);
 
         virtual bool LoadNextResource();
+	    virtual void ResourceLoadedHook(BaseRes *theRes);
 
         // TODO: Implement
 
