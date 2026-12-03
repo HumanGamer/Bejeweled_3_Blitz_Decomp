@@ -558,13 +558,57 @@ bool ResourceManager::ParseFontResource(XMLElement &theElement)
 
 bool ResourceManager::ParsePopAnimResource(XMLElement &theElement)
 {
-	// TODO: Implement
+	PopAnimRes *aRes = new PopAnimRes;
+	if (!ParseCommonResource(theElement, aRes, mResMaps[ResType_PopAnim]))
+	{
+		if (mHadAlreadyDefinedError && mAllowAlreadyDefinedResources)
+		{
+			mError = "";
+			mHasFailed = false;
+			PopAnimRes *oldRes = aRes;
+			aRes = (PopAnimRes*)mResMaps[ResType_PopAnim][oldRes->mId];
+			aRes->mPath = oldRes->mPath;
+			aRes->mXMLAttributes = oldRes->mXMLAttributes;
+			delete oldRes;
+		}
+		else
+		{
+			delete aRes;
+			return false;
+		}
+	}
+
+	aRes->ApplyConfig();
+	aRes->mReloadIdx = mReloadIdx;
+
 	return true;
 }
 
 bool ResourceManager::ParsePIEffectResource(XMLElement &theElement)
 {
-	// TODO: Implement
+	PIEffectRes *aRes = new PIEffectRes;
+	if (!ParseCommonResource(theElement, aRes, mResMaps[ResType_PIEffect]))
+	{
+		if (mHadAlreadyDefinedError && mAllowAlreadyDefinedResources)
+		{
+			mError = "";
+			mHasFailed = false;
+			PIEffectRes *oldRes = aRes;
+			aRes = (PIEffectRes*)mResMaps[ResType_PIEffect][oldRes->mId];
+			aRes->mPath = oldRes->mPath;
+			aRes->mXMLAttributes = oldRes->mXMLAttributes;
+			delete oldRes;
+		}
+		else
+		{
+			delete aRes;
+			return false;
+		}
+	}
+
+	aRes->ApplyConfig();
+	aRes->mReloadIdx = mReloadIdx;
+
 	return true;
 }
 
