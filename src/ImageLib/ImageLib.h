@@ -28,6 +28,8 @@ namespace ImageLib
     extern int gAlphaComposeColor;
     extern bool gAutoLoadAlpha;
     extern bool gIgnoreJPEG2000Alpha;  // I've noticed alpha in jpeg2000's that shouldn't have alpha so this defaults to true
+    extern std::string gColorFileName;
+    extern std::string gAlphaFileName;
 
     Image* GetImage(const std::string& theFileName, bool lookForAlphaImage = true, int searchOrder = -1);
 
