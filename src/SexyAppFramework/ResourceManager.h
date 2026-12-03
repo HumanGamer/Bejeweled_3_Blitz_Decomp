@@ -110,6 +110,7 @@ namespace Sexy
 
             SoundRes() { mType = ResType_Sound; }
             void DeleteResource() override;
+            void ApplyConfig() override;
         };
 
         struct FontRes : public BaseRes
@@ -129,6 +130,7 @@ namespace Sexy
 
             FontRes() { mType = ResType_Font; }
             void DeleteResource() override;
+            void ApplyConfig() override;
         };
 
         struct PopAnimRes : public BaseRes
