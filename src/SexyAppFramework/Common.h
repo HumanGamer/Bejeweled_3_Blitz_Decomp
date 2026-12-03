@@ -135,6 +135,11 @@ namespace Sexy
     std::string         ToString(const std::string& theString);
     std::string         ToString(const std::wstring& theString);
 
+    std::string			Upper(const std::string& theData);
+    std::wstring		Upper(const std::wstring& theData);
+    std::string			Lower(const std::string& theData);
+    std::wstring		Lower(const std::wstring& theData);
+
     bool StringToInt(const std::string theString, int* theIntVal);
     bool StringToDouble(const std::string theString, double* theDoubleVal);
     bool StringToInt(const std::wstring theString, int* theIntVal);

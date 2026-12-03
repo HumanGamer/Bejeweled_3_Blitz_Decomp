@@ -339,6 +339,34 @@ std::string Sexy::ToString(const std::wstring& theString)
 	return WStringToString(theString);
 }
 
+std::string Sexy::Upper(const std::string& _data)
+{
+	std::string s = _data;
+	std::transform(s.begin(), s.end(), s.begin(), toupper);
+	return s;
+}
+
+std::wstring Sexy::Upper(const std::wstring& _data)
+{
+	std::wstring s = _data;
+	std::transform(s.begin(), s.end(), s.begin(), towupper);
+	return s;
+}
+
+std::string Sexy::Lower(const std::string& _data)
+{
+	std::string s = _data;
+	std::transform(s.begin(), s.end(), s.begin(), tolower);
+	return s;
+}
+
+std::wstring Sexy::Lower(const std::wstring& _data)
+{
+	std::wstring s = _data;
+	std::transform(s.begin(), s.end(), s.begin(), towlower);
+	return s;
+}
+
 bool Sexy::StringToInt(const std::string theString, int* theIntVal)
 {
 	// TODO: Copied from PopcapFramework 1.3, needs to be verified against decomp

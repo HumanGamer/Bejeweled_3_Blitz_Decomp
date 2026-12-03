@@ -38,6 +38,7 @@ namespace Sexy
 
         // TODO: Implement
 
+    	std::wstring UTF8ToWideString() const;
         uchar ReadByte() const;
 	    int ReadNumBits(int theBits, bool isSigned) const;
         bool ReadBoolean() const;
@@ -46,6 +47,7 @@ namespace Sexy
 
     	// TODO: Implement
 
+    	const uchar* GetDataPtr() const;
     	int GetDataLen() const;
 
     	// TODO: Implement

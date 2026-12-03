@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Common.h"
+#include "SexyAppBase.h"
 
 namespace Sexy
 {
@@ -17,14 +18,18 @@ namespace Sexy
         bool mHasFailed;
 
     protected:
-        // TODO: Implement
+	    void Fail(const SexyString& theErrorText);
+
+        bool ParseSingleElement(SexyString* theString);
+        bool ParseStringArray(StringVector* theStringVector);
+        bool ParseProperties();
+	    bool DoParseProperties();
 
     public:
         PropertiesParser(SexyAppBase* theApp);
         virtual ~PropertiesParser();
 
-        // TODO: Implement
-
+        bool ParsePropertiesFile(const std::string& theFilename);
         bool ParsePropertiesBuffer(const Buffer& theBuffer);
         SexyString GetErrorText();
     };

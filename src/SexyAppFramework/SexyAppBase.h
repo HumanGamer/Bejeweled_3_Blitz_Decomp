@@ -486,7 +486,9 @@ namespace Sexy
 
         bool ReadBufferFromFile(const std::string& theFileName, Buffer* theBuffer, bool dontWriteToDemo = false);//UNICODE
 
+        void SetBoolean(const std::string& theId, bool theValue);
         void SetInteger(const std::string& theId, int theValue);
+	    void SetDouble(const std::string& theId, double theValue);
         void SetString(const std::string& theId, const std::wstring& theValue);
 
         bool GetBoolean(const std::string& theId);
