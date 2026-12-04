@@ -10,6 +10,11 @@ namespace Sexy
         // TODO: Implement
     };
 
+    class ListDataElement : public DataElement
+    {
+        // TODO: Implement
+    };
+
     typedef std::map<std::wstring, DataElement*> DataElementMap;
     class DescParser : public EncodingParser
     {
@@ -22,5 +27,7 @@ namespace Sexy
 
     public:
         // TODO: Implement
+
+	    bool LoadDescriptor(const std::string& theFileName);
     };
 }
