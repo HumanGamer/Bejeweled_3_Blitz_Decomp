@@ -35,6 +35,8 @@ namespace Sexy
 
         bool GetData(const std::string& thePath, const std::string& theName, void** theData, int* theDataSize);
         void FreeGetData(void* theData);
+
+        static bool Connected();
     };
 
     extern SexyCache gSexyCache;

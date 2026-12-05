@@ -35,5 +35,7 @@ namespace Sexy
         ~SexyMathHermite();
 
         float Evaluate(float x);
+
+        void Rebuild() { mIsBuilt = false; }
     };
 }

@@ -102,6 +102,8 @@ typedef std::map<std::wstring, std::wstring>	WStringWStringMap;
 typedef SexyString::value_type					SexyChar;
 #define HAS_SEXYCHAR
 
+#define SEXY_PI 3.14159265358979323846
+
 namespace Sexy
 {
     const ulong SEXY_RAND_MAX = 0x7FFFFFFF;

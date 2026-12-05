@@ -7,6 +7,8 @@ SexyCache Sexy::gSexyCache;
 SexyCache::SexyCache()
 {
     // TODO: Implement
+    mSexyCacheMessage = 0;
+    // TODO: Implement
 }
 
 SexyCache::~SexyCache() = default;
@@ -42,4 +44,9 @@ bool SexyCache::GetData(const std::string& thePath, const std::string& theName, 
 void SexyCache::FreeGetData(void* theData)
 {
     // TODO: Implement
+}
+
+bool SexyCache::Connected()
+{
+    return gSexyCache.mSexyCacheMessage != 0;
 }

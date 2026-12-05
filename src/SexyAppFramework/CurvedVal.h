@@ -3,6 +3,8 @@
 #include "Common.h"
 #include "SexyMath.h"
 
+#define CV_NUM_SPLINE_POINTS 8192
+
 namespace Sexy
 {
     class CurvedVal
@@ -21,7 +23,18 @@ namespace Sexy
             RAMP_SLOW_TO_FAST,
             RAMP_FAST_TO_SLOW,
             RAMP_SLOW_FAST_SLOW,
-            RAMP_FAST_SLOW_FAST
+            RAMP_FAST_SLOW_FAST,
+            RAMP_UNKNOWN_5,
+            RAMP_UNKNOWN_6,
+        };
+
+        enum
+        {
+            DFLAG_NOCLIP = 0x1,
+            DFLAG_SINGLETRIGGER = 0x2,
+            DFLAG_OUTPUTSYNC = 0x4,
+            DFLAG_HERMITE = 0x8,
+            DFLAG_AUTOINC = 0x10,
         };
 
         struct DataPoint
@@ -31,10 +44,12 @@ namespace Sexy
             float mAngleDeg;
         };
 
+        typedef std::vector<DataPoint> DataPointVector;
+
         class CurveCacheRecord
         {
         public:
-            float mTable[8192];
+            float mTable[CV_NUM_SPLINE_POINTS];
             SexyMathHermite mHermiteCurve;
             std::string mDataStr;
 
@@ -102,10 +117,10 @@ namespace Sexy
         bool IncInVal(double theInc);
         bool IncInVal();
 
-        void SetCurve(const std::string& theString, CurvedVal* theCurve);
-        void SetCurveMult(const std::string& theString, CurvedVal* theCurve);
+        void SetCurve(const std::string& theString, CurvedVal* linkedCurve);
+        void SetCurveMult(const std::string& theString, CurvedVal* linkedCurve);
 
-        void SetConstant(double theDouble);
+        void SetConstant(double num);
 
         bool IsInitialized();
 
@@ -114,5 +129,8 @@ namespace Sexy
         int GetLengthInUpdates();
         bool HasBeenTriggered();
         bool IsDoingCurve();
+
+        typedef std::map<std::string, CurveCacheRecord> CurveCacheMap;
+        static CurveCacheMap mCurveCacheMap;
     };
 }

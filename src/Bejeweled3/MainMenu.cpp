@@ -2,6 +2,8 @@
 
 #include "Background.h"
 #include "Bej3App.h"
+#include "CrystalBall.h"
+#include "SexyCache.h"
 #include "WidgetManager.h"
 
 namespace Sexy
@@ -19,24 +21,73 @@ MainMenu::MainMenu()
     mClip = false;
     mHasAlpha = true;
 
-    // TODO: Implement
+    mRotation.SetConstant(0.0);
+
+    mLeftButton = new CrystalBall(L"OPTIONS", 100, this);
+    AddWidget(mLeftButton);
+
+    mRightButton = new CrystalBall(L"RECORDS", 101, this);
+    AddWidget(mRightButton);
+
+    mPlayCrystalBall = new CrystalBall(L"PLAY", 2, this);
+    mPlayCrystalBall->SetVisible(false);
+    AddWidget(mPlayCrystalBall);
+
+    mUserButton = nullptr;
+    mUserNameFont = nullptr;
+#ifndef BEJ_BLITZ_109_7400
+    mBoostButton = nullptr;
+#endif
+    mFacebookButton = nullptr;
+    mLogoutButton = nullptr;
+    mHelpButton = nullptr;
+    mQuitButton = nullptr;
+    mRecordsScreen = nullptr;
+
+    if (!SexyCache::Connected())
+    {
+        mBkgBlackAlpha.SetConstant(0.0);
+        mForeBlackAlpha.SetCurve("b;0,1,0.00125,1,~### Q~###        O####", nullptr);
+        mBWPct.SetConstant(1.0);
+        mLogoAlpha.SetCurve("b;0,1,0.005,1,####         ~~###", nullptr);
+        mLoaderAlpha.SetCurve("b;0,1,0.005,1,####         ~~###", nullptr);
+        mTipTextAlpha.SetCurve("b;0,1,0.002,1,#### O####    R~###   }~###", nullptr);
+        mGeomGlowAlpha.SetConstant(1.0);
+        mCrystalAppearAlpha.SetConstant(0.0);
+        mTitleAlpha.SetConstant(0.0);
+        mOfflineUIAlpha.SetConstant(0.0);
+        mButtonRotationAdd.SetConstant(0.3);
+        mRotation.SetConstant(-1.0);
+
+        mLeftButton->SetVisible(false);
+        mRightButton->SetVisible(false);
+    }
+    else
+    {
+        mBkgBlackAlpha.SetConstant(1.0);
+        mCrystalAppearAlpha.SetConstant(1.0);
+        mTitleAlpha.SetConstant(1.0);
+        mOfflineUIAlpha.SetConstant(1.0);
+    }
 
     mLoaded = false;
     mSwitchedMusic = false;
     mDispLoadPct = 0.0f;
-
-    // TODO: Implement
-
+    mOptionsDialog = nullptr;
     mPlayBackground = nullptr;
     mFinishedLoadSequence = false;
     mWantsLoginScreen = false;
+#ifdef BEJ_BLITZ_109_7400
+    mBoostUIDialogLogin = false;
+#endif
     mWantsCloseBrowser = false;
     mFirstRotate = true;
     mFirstLoginRotate = true;
 
     SetupBackground();
 
-    // TODO: Implement
+    if (SexyCache::Connected())
+        Update();
 }
 
 MainMenu::~MainMenu()
@@ -65,6 +116,11 @@ void MainMenu::SetupBackground()
 
     mBackground->mZOrder = -1;
 
+    // TODO: Implement
+}
+
+void MainMenu::Update()
+{
     // TODO: Implement
 }
 

@@ -33,6 +33,10 @@ namespace Sexy
 
         // TODO: Implement
 
+	    virtual void SetVisible(bool isVisible);
+
+        // TODO: Implement
+
         virtual void ShowFinger(bool on);
 
         virtual void Resize(int theX, int theY, int theWidth, int theHeight);

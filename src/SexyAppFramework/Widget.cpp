@@ -59,6 +59,22 @@ void Widget::WidgetRemovedHelper()
     mWidgetManager = NULL;
 }
 
+void Widget::SetVisible(bool isVisible)
+{
+    if (mVisible == isVisible)
+        return;
+
+    mVisible = isVisible;
+
+    if (mVisible)
+        MarkDirty();
+    else
+        MarkDirtyFull();
+
+    if (mWidgetManager != nullptr)
+        mWidgetManager->RehupMouse();
+}
+
 void Widget::ShowFinger(bool on)
 {
     if (mWidgetManager == nullptr)

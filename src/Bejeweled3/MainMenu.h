@@ -75,6 +75,7 @@ namespace Sexy
 
         void SetupBackground();
 
+        void Update() override;
         void Draw(Graphics *g) override;
 
         // TODO: Implement
