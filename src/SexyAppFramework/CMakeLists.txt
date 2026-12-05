@@ -43,6 +43,8 @@ target_sources(${PROJECT_NAME} PRIVATE
     WidgetContainer.h
     WidgetManager.cpp
     WidgetManager.h
+    SexyMath.cpp
+    SexyMath.h
     ResourceManager.cpp
     ResourceManager.h
     ImageFont.cpp
