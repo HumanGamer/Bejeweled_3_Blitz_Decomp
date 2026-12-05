@@ -18,12 +18,22 @@ target_sources(${PROJECT_NAME} PRIVATE
     FacebookWidget.h
     MainMenu.cpp
     MainMenu.h
+    Menu.cpp
+    Menu.h
     HighScores.cpp
     HighScores.h
     Profile.cpp
     Profile.h
+    Bej3Button.cpp
+    Bej3Button.h
     Bej3ButtonListener.cpp
     Bej3ButtonListener.h
+    OptionsDialog.cpp
+    OptionsDialog.h
+    RecordsScreen.cpp
+    RecordsScreen.h
+    CrystalBall.cpp
+    CrystalBall.h
     WebBrowserWidget.cpp
     WebBrowserWidget.h
     GraphicsRecorder.cpp

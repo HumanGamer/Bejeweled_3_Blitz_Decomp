@@ -43,6 +43,10 @@ target_sources(${PROJECT_NAME} PRIVATE
     WidgetContainer.h
     WidgetManager.cpp
     WidgetManager.h
+    ButtonWidget.cpp
+    ButtonWidget.h
+    CurvedVal.cpp
+    CurvedVal.h
     SexyMath.cpp
     SexyMath.h
     ResourceManager.cpp

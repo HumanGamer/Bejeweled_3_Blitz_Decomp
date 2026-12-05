@@ -156,6 +156,17 @@ namespace Sexy
         HRenderContext mRenderContext;
 
     public:
+        class Camera
+        {
+            // TODO: Implement
+        };
+
+        class PerspectiveCamera : public Camera
+        {
+            // TODO: Implement
+        };
+
+    public:
         Graphics3D(Graphics* theGraphics, RenderDevice3D* theRenderDevice, const HRenderContext& theContext);
 
         // TODO: Implement
