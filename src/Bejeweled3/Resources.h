@@ -3,6 +3,8 @@
 #include <Common.h>
 #include <CritSect.h>
 
+#include "Point.h"
+
 namespace Sexy
 {
     class RenderEffectDefinition;
@@ -11,6 +13,8 @@ namespace Sexy
     class Image;
     class CritSect;
     class ResourceManager;
+
+    extern Point gImgOffsets[809];
 
     extern CritSect gVarToIdMapCrit;
     extern std::map<int, int> gVarToIdMap;
@@ -84,6 +88,8 @@ namespace Sexy
 
     // Loading Thread Resources
     bool ExtractLoadingThreadResources(ResourceManager *theMgr);
+
+    void InitResourceManager(ResourceManager* theManager);
 
 #ifndef BEJ_BLITZ_109_7400
     enum ResourceId

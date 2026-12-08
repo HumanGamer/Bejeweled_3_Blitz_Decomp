@@ -259,8 +259,6 @@ namespace Sexy
         void InitResourceGen2(const std::string& resGen2ExePath, const std::string& resPropsUsed, int resGen2Version);
     };
 
-    void InitResourceManager(ResourceManager* theManager);
-
     ///////////////////////////////////////////////////////////////////////////////
     ///////////////////////////////////////////////////////////////////////////////
     struct ResourceManagerException : public std::exception

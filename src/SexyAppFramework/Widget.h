@@ -67,10 +67,16 @@ namespace Sexy
         virtual void MouseWheel(int theDelta);
 	    virtual bool IsPointVisible(int x, int y);
 
+        //////// Helper functions
+
+        virtual Rect WriteCenteredLine(Graphics* g, int anOffset, const SexyString& theLine);
+        virtual Rect WriteCenteredLine(Graphics* g, int anOffset, const SexyString& theLine, Color theColor1, Color theColor2, const Point& theShadowOffset = Point(1,2));
+
         // TODO: Implement
 
         virtual bool Contains(int theX, int theY);
         virtual Rect GetInsetRect();
+        void DeferOverlay(int thePriority = 0);
 
         void KeyMessageRaw(HWND hwnd, uint message, unsigned __int64 wparam, __int64 lparam);
     };

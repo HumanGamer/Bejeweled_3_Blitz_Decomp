@@ -1,5 +1,7 @@
 #include "Widget.h"
 
+#include "Font.h"
+#include "Graphics.h"
 #include "SexyAppBase.h"
 #include "WidgetManager.h"
 
@@ -208,6 +210,37 @@ bool Widget::IsPointVisible(int x, int y)
     return true;
 }
 
+Rect Widget::WriteCenteredLine(Graphics *g, int anOffset, const SexyString &theLine)
+{
+    Font* aFont = g->GetFont();
+    int aWidth = aFont->StringWidth(theLine);
+    int aX = (mWidth - aWidth) / 2;
+
+    g->DrawString(theLine, aX, anOffset);
+
+    return Rect(aX, anOffset - aFont->GetAscent(), aWidth, aFont->GetHeight());
+}
+
+Rect Widget::WriteCenteredLine(Graphics *g, int anOffset, const SexyString &theLine, Color theColor1, Color theColor2, const Point &theShadowOffset)
+{
+    Font* aFont = g->GetFont();
+    int aWidth = aFont->StringWidth(theLine);
+    int aX = (mWidth - aWidth) / 2;
+
+    g->SetColor(theColor2);
+    g->DrawString(theLine, (mWidth - aWidth)/2 + theShadowOffset.mX, anOffset + theShadowOffset.mY);
+
+    g->SetColor(theColor1);
+    g->DrawString(theLine, (mWidth - aWidth)/2, anOffset);
+
+    // account for shadow in position and size
+    return Rect(
+        aX + min(0,theShadowOffset.mX),
+        anOffset - aFont->GetAscent() + min(0,theShadowOffset.mY),
+        aWidth + abs(theShadowOffset.mX),
+        aFont->GetHeight() + abs(theShadowOffset.mY));
+}
+
 bool Widget::Contains(int theX, int theY)
 {
     return ((theX >= mX) && (theX < mX + mWidth) &&
@@ -219,6 +252,11 @@ Rect Widget::GetInsetRect()
     return Rect(mX + mMouseInsets.mLeft, mY + mMouseInsets.mTop,
                          mWidth - mMouseInsets.mLeft - mMouseInsets.mRight,
                          mHeight - mMouseInsets.mTop - mMouseInsets.mBottom);
+}
+
+void Widget::DeferOverlay(int thePriority)
+{
+    // TODO: Implement
 }
 
 void Widget::KeyMessageRaw(HWND hwnd, uint message, unsigned long long wparam, long long lparam)

@@ -220,6 +220,18 @@ void CurvedVal::ParseDataString(const std::string& theDataString)
 	mCurveCacheRecord->mHermiteCurve.Rebuild();
 }
 
+double CurvedVal::GetOutVal(double theDouble)
+{
+	// TODO: Implement
+	return 0.0;
+}
+
+double CurvedVal::GetOutVal()
+{
+	// TODO: Implement
+	return 0.0;
+}
+
 void CurvedVal::SetCurve(const std::string &theString, CurvedVal *linkedCurve)
 {
     mDataP = nullptr;

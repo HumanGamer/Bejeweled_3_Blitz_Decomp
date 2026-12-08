@@ -8,6 +8,8 @@
 
 using namespace Sexy;
 
+Point Sexy::gImgOffsets[809];
+
 CritSect Sexy::gVarToIdMapCrit;
 std::map<int, int> Sexy::gVarToIdMap;
 
@@ -374,4 +376,9 @@ bool Sexy::ExtractLoadingThreadResources(ResourceManager *theMgr)
 		return false;
 	}
 	return true;
+}
+
+void Sexy::InitResourceManager(ResourceManager *theManager)
+{
+	// TODO: Implement
 }

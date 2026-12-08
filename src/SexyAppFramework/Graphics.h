@@ -111,6 +111,9 @@ namespace Sexy
 
         // TODO: Implement
 
+        void SetColorizeImages(bool colorizeImages);
+        bool GetColorizeImages();
+
         void SetFastStretch(bool fastStretch);
         bool GetFastStretch();
 

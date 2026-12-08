@@ -221,6 +221,16 @@ const Color &Graphics::GetColor()
     return mColor;
 }
 
+void Graphics::SetColorizeImages(bool colorizeImages)
+{
+	mColorizeImages = colorizeImages;
+}
+
+bool Graphics::GetColorizeImages()
+{
+	return mColorizeImages;
+}
+
 void Graphics::SetFastStretch(bool fastStretch)
 {
     mFastStretch = fastStretch;

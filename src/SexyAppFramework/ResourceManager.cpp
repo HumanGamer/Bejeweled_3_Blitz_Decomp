@@ -1360,11 +1360,6 @@ void ResourceManager::InitResourceGen2(const std::string &resGen2ExePath, const 
     mResPropsUsed = resPropsUsed;
 }
 
-void Sexy::InitResourceManager(ResourceManager *theManager)
-{
-    // TODO: Implement
-}
-
 AutoInitResourceGen2::AutoInitResourceGen2(const std::string& theResourceXML, const std::string& theExePath, const std::string& theResPropsUsed, int theVersion)
 {
     if (gResourceManagerInfo == nullptr)
