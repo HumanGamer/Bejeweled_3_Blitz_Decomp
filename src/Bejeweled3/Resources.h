@@ -14,7 +14,7 @@ namespace Sexy
     class CritSect;
     class ResourceManager;
 
-    extern Point gImgOffsets[809];
+    extern Point* gImgOffsets[809];
 
     extern CritSect gVarToIdMapCrit;
     extern std::map<int, int> gVarToIdMap;

@@ -8,7 +8,7 @@
 
 using namespace Sexy;
 
-Point Sexy::gImgOffsets[809];
+Point* Sexy::gImgOffsets[809];
 
 CritSect Sexy::gVarToIdMapCrit;
 std::map<int, int> Sexy::gVarToIdMap;

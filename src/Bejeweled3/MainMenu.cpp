@@ -221,28 +221,28 @@ void MainMenu::Draw(Graphics* g)
 		int aVal = (int)(255 - max(aGeomAlpha * 160.0, 0.0));
 		g->SetColor(Color(aVal, aVal, aVal, 255));
 		g->DrawImage(IMAGE_2DONLY_MAINMENU_FOREGROUND, (int)(-600.0 - mRotation.GetOutVal() * 600.0),
-			gImgOffsets[IMAGE_2DONLY_MAINMENU_FOREGROUND_ID].mX ? gImgOffsets[IMAGE_2DONLY_MAINMENU_FOREGROUND_ID].mY : 0);
+			gImgOffsets[IMAGE_2DONLY_MAINMENU_FOREGROUND_ID] ? gImgOffsets[IMAGE_2DONLY_MAINMENU_FOREGROUND_ID]->mY : 0); // TODO: Inlined Sexy::ImgYOfs
 	}
 
-	/*if ((mTitleAlpha.GetOutVal() > 0) && mLoaded)
+	if ((mTitleAlpha.GetOutVal() > 0) && mLoaded)
 	{
 		g->PushState();
 		g->SetColorizeImages(true);
 		g->SetColor(Color(255, 255, 255, (int)(mTitleAlpha.GetOutVal() * 255)));
-		int aOfsX = gImgOffsets[IMAGE_MAIN_MENU_BEJEWELED_ID] ? gImgOffsets[IMAGE_MAIN_MENU_BEJEWELED_ID]->mX : 0;
-		int aOfsY = gImgOffsets[IMAGE_MAIN_MENU_BEJEWELED_ID] ? gImgOffsets[IMAGE_MAIN_MENU_BEJEWELED_ID]->mY : 0;
+		int aOfsX = gImgOffsets[IMAGE_MAIN_MENU_BEJEWELED_ID] ? gImgOffsets[IMAGE_MAIN_MENU_BEJEWELED_ID]->mX : 0; // TODO: Inlined Sexy::ImgXOfs
+		int aOfsY = gImgOffsets[IMAGE_MAIN_MENU_BEJEWELED_ID] ? gImgOffsets[IMAGE_MAIN_MENU_BEJEWELED_ID]->mY : 0; // TODO: Inlined Sexy::ImgYOfs
 		g->DrawImage(IMAGE_MAIN_MENU_BEJEWELED, gApp->mArtRes * aOfsX / 1200, gApp->mArtRes * aOfsY / 1200);
 		g->PopState();
 	}
 
-	if ((mOfflineUIAlpha.GetOutVal() > 0) && mLoaded)
+	/*if ((mOfflineUIAlpha.GetOutVal() > 0) && mLoaded)
 	{
 		g->PushState();
 		g->SetColorizeImages(true);
 		g->SetColor(Color(255, 255, 255, (int)(mUnderLoginUIAlpha.GetOutVal() * (mOfflineUIAlpha.GetOutVal() * 255))));
 		g->PushColorMult();
-		int aOfsX = gImgOffsets[IMAGE_MAIN_MENU_MINI_BOOST_BAR_ID] ? gImgOffsets[IMAGE_MAIN_MENU_MINI_BOOST_BAR_ID]->mX : 0;
-		int aOfsY = gImgOffsets[IMAGE_MAIN_MENU_MINI_BOOST_BAR_ID] ? gImgOffsets[IMAGE_MAIN_MENU_MINI_BOOST_BAR_ID]->mY : 0;
+		int aOfsX = gImgOffsets[IMAGE_MAIN_MENU_MINI_BOOST_BAR_ID] ? gImgOffsets[IMAGE_MAIN_MENU_MINI_BOOST_BAR_ID]->mX : 0; // TODO: Inlined Sexy::ImgXOfs
+		int aOfsY = gImgOffsets[IMAGE_MAIN_MENU_MINI_BOOST_BAR_ID] ? gImgOffsets[IMAGE_MAIN_MENU_MINI_BOOST_BAR_ID]->mY : 0; // TODO: Inlined Sexy::ImgYOfs
 		g->DrawImage(IMAGE_MAIN_MENU_MINI_BOOST_BAR, gApp->mArtRes * aOfsX / 1200, gApp->mArtRes * aOfsY / 1200);
 		gApp->DrawMoney(g, gApp->mProfile->mStats[19], 880 * gApp->mArtRes / 1200, 994 * gApp->mArtRes / 1200, true);
 		g->PopColorMult();
@@ -259,8 +259,8 @@ void MainMenu::Draw(Graphics* g)
 		g->WriteString(L"Click here to change user", 960 * gApp->mArtRes / 1200, 880 * gApp->mArtRes / 1200, -1, 0);
 
 		g->SetColor(Color(255, 255, 255, g->mColor.mAlpha));
-		aOfsX = gImgOffsets[IMAGE_MAIN_MENU_LOGIN_TEXT_ID] ? gImgOffsets[IMAGE_MAIN_MENU_LOGIN_TEXT_ID]->mX : 0;
-		aOfsY = gImgOffsets[IMAGE_MAIN_MENU_LOGIN_TEXT_ID] ? gImgOffsets[IMAGE_MAIN_MENU_LOGIN_TEXT_ID]->mY : 0;
+		aOfsX = gImgOffsets[IMAGE_MAIN_MENU_LOGIN_TEXT_ID] ? gImgOffsets[IMAGE_MAIN_MENU_LOGIN_TEXT_ID]->mX : 0; // TODO: Inlined Sexy::ImgXOfs
+		aOfsY = gImgOffsets[IMAGE_MAIN_MENU_LOGIN_TEXT_ID] ? gImgOffsets[IMAGE_MAIN_MENU_LOGIN_TEXT_ID]->mY : 0; // TODO: Inlined Sexy::ImgYOfs
 		g->DrawImage(IMAGE_MAIN_MENU_LOGIN_TEXT, gApp->mArtRes * aOfsX / 1200, gApp->mArtRes * aOfsY / 1200);
 		g->PopState();
 	}*/
