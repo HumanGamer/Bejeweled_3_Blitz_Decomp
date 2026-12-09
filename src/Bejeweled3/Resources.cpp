@@ -386,6 +386,12 @@ bool Sexy::Extract2DOnlyResources(ResourceManager *theMgr)
 	return true;
 }
 
+// Loading Thread Resources
+// TODO: Implement
+int Sexy::SOUND_VOICE_WELCOMEBACK;
+int Sexy::SOUND_VOICE_WELCOMETOBEJEWELED;
+// TODO: Implement
+
 bool Sexy::ExtractLoadingThreadResources(ResourceManager *theMgr)
 {
 	InitResourceManager(theMgr);

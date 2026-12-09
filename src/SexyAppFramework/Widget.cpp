@@ -77,6 +77,23 @@ void Widget::SetVisible(bool isVisible)
         mWidgetManager->RehupMouse();
 }
 
+void Widget::SetDisabled(bool isDisabled)
+{
+    if (mDisabled == isDisabled)
+        return;
+
+    mDisabled = isDisabled;
+
+    if ((isDisabled) && (mWidgetManager != nullptr))
+        mWidgetManager->DisableWidget(this);
+
+    MarkDirty();
+
+    // Incase a widget is enabled right under our cursor
+    if ((!isDisabled) && (mWidgetManager != nullptr) && (Contains(mWidgetManager->mLastMouseX, mWidgetManager->mLastMouseY)))
+        mWidgetManager->MousePosition(mWidgetManager->mLastMouseX, mWidgetManager->mLastMouseY);
+}
+
 void Widget::ShowFinger(bool on)
 {
     if (mWidgetManager == nullptr)
@@ -113,6 +130,11 @@ void Widget::Resize(int theX, int theY, int theWidth, int theHeight)
 void Widget::Resize(const Rect &theRect)
 {
 	Resize(theRect.mX, theRect.mY, theRect.mWidth, theRect.mHeight);
+}
+
+void Widget::Move(int theNewX, int theNewY)
+{
+	Resize(theNewX, theNewY, mWidth, mHeight);
 }
 
 bool Widget::WantsFocus()

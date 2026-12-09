@@ -2675,6 +2675,18 @@ void SexyAppBase::StartLoadingThread()
     }
 }
 
+double SexyAppBase::GetLoadingThreadProgress()
+{
+    if (mLoaded)
+        return 1.0;
+    if (!mLoadingThreadStarted)
+        return 0.0;
+    if (mNumLoadingThreadTasks == 0)
+        return 0.0;
+
+    return min(mCompletedLoadingThreadTasks / (double) mNumLoadingThreadTasks, 1.0);
+}
+
 ///////////////////////////// FPS Stuff
 static void CalculateFPS(bool showHistory)
 {

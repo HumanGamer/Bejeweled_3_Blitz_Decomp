@@ -49,6 +49,12 @@ target_sources(${PROJECT_NAME} PRIVATE
     CurvedVal.h
     SexyMath.cpp
     SexyMath.h
+    Dialog.cpp
+    Dialog.h
+    SliderListener.cpp
+    SliderListener.h
+    CheckboxListener.cpp
+    CheckboxListener.h
     ResourceManager.cpp
     ResourceManager.h
     ImageFont.cpp

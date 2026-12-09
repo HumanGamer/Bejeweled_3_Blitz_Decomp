@@ -347,3 +347,13 @@ void Bej3App::MakeShrunkenGems()
 {
     // TODO: Implement
 }
+
+void Bej3App::DoNewBlitzGame(int theMinutes)
+{
+    // TODO: Implement
+}
+
+void Bej3App::PlayVoice(int theSoundId, int theInterruptId, double theVolume, int thePan)
+{
+    // TODO: Implement
+}

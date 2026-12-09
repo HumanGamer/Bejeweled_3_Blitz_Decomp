@@ -2,10 +2,21 @@
 
 #include <Common.h>
 
+#include "Bej3Dialog.h"
+#include "CheckboxListener.h"
+#include "SliderListener.h"
+
 namespace Sexy
 {
-    class OptionsDialog // TODO: Implement base classes
+    class OptionsDialog : public Bej3Dialog, SliderListener, CheckboxListener
     {
+    public:
+        // TODO: Implement
+
+    public:
+        OptionsDialog(bool buttons);
+        ~OptionsDialog() override;
+
         // TODO: Implement
     };
 }

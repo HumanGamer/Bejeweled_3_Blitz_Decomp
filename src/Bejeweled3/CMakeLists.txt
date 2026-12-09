@@ -20,6 +20,12 @@ target_sources(${PROJECT_NAME} PRIVATE
     MainMenu.h
     Menu.cpp
     Menu.h
+    BoostWidget.cpp
+    BoostWidget.h
+    Tooltip.cpp
+    Tooltip.h
+    Bej3Dialog.cpp
+    Bej3Dialog.h
     HighScores.cpp
     HighScores.h
     Profile.cpp

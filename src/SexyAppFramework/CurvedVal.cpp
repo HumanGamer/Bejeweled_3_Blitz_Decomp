@@ -393,6 +393,13 @@ void CurvedVal::SetCurve(const std::string &theString, CurvedVal *linkedCurve)
     mInVal = mInMin;
 }
 
+void CurvedVal::SetCurveMult(const std::string &theString, CurvedVal *linkedCurve)
+{
+	double outVal = GetOutVal();
+	SetCurve(theString, linkedCurve);
+	mOutMax *= outVal;
+}
+
 void CurvedVal::SetConstant(double num)
 {
     mInVal = 0.0;
@@ -403,4 +410,30 @@ void CurvedVal::SetConstant(double num)
     mRamp = RAMP_LINEAR;
     mOutMax = num;
     mOutMin = num;
+}
+
+bool CurvedVal::IsInitialized()
+{
+	return mRamp != RAMP_NONE;
+}
+
+bool CurvedVal::HasBeenTriggered()
+{
+	if (mAutoInc)
+	{
+		if (GetInVal() == mInMax)
+		{
+			mTriggered = true;
+			return true;
+		}
+
+		mTriggered = false;
+	}
+
+	return mTriggered;
+}
+
+bool CurvedVal::IsDoingCurve()
+{
+	return GetInVal() != mInMax && IsInitialized();
 }

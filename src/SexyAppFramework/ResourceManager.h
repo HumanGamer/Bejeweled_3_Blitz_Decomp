@@ -251,6 +251,10 @@ namespace Sexy
 
         // TODO: Implement
 
+        virtual void DeleteResources(const std::string &theGroup);
+
+        // TODO: Implement
+
         ResourceRef GetImageRef(const std::string& theId);
         ResourceRef GetFontRef(const std::string& theId);
         ResourceRef GetResourceRef(ResType type, const std::string& theId);

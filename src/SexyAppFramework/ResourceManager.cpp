@@ -887,6 +887,11 @@ int	ResourceManager::GetNumResources(const std::string &theGroup, ResMap &theMap
 	return aCount;
 }
 
+void ResourceManager::DeleteResources(const std::string &theGroup)
+{
+	// TODO: Implement
+}
+
 ResourceManager::ResourceRef ResourceManager::GetImageRef(const std::string& theId)
 {
 	return GetResourceRef(ResType_Image, theId);

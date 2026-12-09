@@ -137,6 +137,10 @@ namespace Sexy
         void UpdateDebugViewHooks();
 
         void MakeShrunkenGems();
+
+        void DoNewBlitzGame(int theMinutes);
+
+        void PlayVoice(int theSoundId, int theInterruptId, double theVolume, int thePan);
     };
 
     extern Bej3App* gApp;

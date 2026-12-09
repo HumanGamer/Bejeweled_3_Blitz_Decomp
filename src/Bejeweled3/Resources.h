@@ -91,6 +91,10 @@ namespace Sexy
 
     // Loading Thread Resources
     bool ExtractLoadingThreadResources(ResourceManager *theMgr);
+    // TODO: Implement
+    extern int SOUND_VOICE_WELCOMEBACK;
+    extern int SOUND_VOICE_WELCOMETOBEJEWELED;
+    // TODO: Implement
 
 #ifndef BEJ_BLITZ_109_7400
     enum ResourceId

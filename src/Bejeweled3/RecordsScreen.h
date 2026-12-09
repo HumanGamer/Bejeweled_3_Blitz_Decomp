@@ -7,7 +7,7 @@
 
 namespace Sexy
 {
-    class RecordsScreen : Widget, Bej3ButtonListener
+    class RecordsScreen : public Widget, Bej3ButtonListener
     {
         // TODO: Implement
     };

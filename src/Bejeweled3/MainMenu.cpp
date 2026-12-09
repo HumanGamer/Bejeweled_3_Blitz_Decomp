@@ -2,12 +2,22 @@
 
 #include "Background.h"
 #include "Bej3App.h"
+#include "Bej3Button.h"
+#include "BoostWidget.h"
 #include "CrystalBall.h"
+#include "DDInterface.h"
+#include "Debug.h"
+#include "FacebookWidget.h"
 #include "Image.h"
 #include "ImageFont.h"
+#include "OptionsDialog.h"
+#include "PopAnim.h"
 #include "Profile.h"
+#include "RecordsScreen.h"
+#include "ResourceManager.h"
 #include "Resources.h"
 #include "SexyCache.h"
+#include "Tooltip.h"
 #include "WidgetManager.h"
 
 namespace Sexy
@@ -128,11 +138,344 @@ void MainMenu::SetupBackground()
 
 void MainMenu::Update()
 {
-    // TODO: Implement
+	Widget::Update();
+	if (!mVisible)
+		return;
+
+	bool isLoggedIn = gApp->mFacebookWidget->mLoggedIn;
+
+	//////////////////////////////////////////////////////////////////////////
+	/// Board Transitions ///
+	//////////////////////////////////////////////////////////////////////////
+
+	if (gApp->mBoard != nullptr)
+	{
+		// TODO: Implement
+	}
+
+	//////////////////////////////////////////////////////////////////////////
+	/// Facebook login / browser ///
+	//////////////////////////////////////////////////////////////////////////
+	if (mWantsLoginScreen && gApp->mFacebookWidget->mLogoutTimer == 0 &&
+		mRotation.GetOutVal() == 0.0 && gApp->mDialogList.empty())
+	{
+		// TODO: Implement
+	}
+
+	if (mWantsCloseBrowser)
+	{
+		// TODO: Implement
+	}
+
+	//////////////////////////////////////////////////////////////////////////
+	/// Loading ///
+	//////////////////////////////////////////////////////////////////////////
+
+	float aLoadPct = gApp->GetLoadingThreadProgress();
+	mDispLoadPct += (aLoadPct - mDispLoadPct) * 0.02f;
+
+	if (aLoadPct >= 1.0f && !mLoaded && mDispLoadPct >= 0.995f)
+	{
+		mDispLoadPct = 1.0f;
+
+		if (!SexyCache::Connected())
+		{
+			mTipTextAlpha.SetCurveMult("b;0,1,0.005,1,~###   R~###      N####", nullptr);
+			mBWPct.SetCurve("b;0,1,0.0025,1,~###b~###         ?####", nullptr);
+			mLogoAlpha.SetCurve("b;0,1,0.006667,1,~###         ~####", nullptr);
+			mRotation.SetCurve("b;-1,0,0.00303,1,####o####         2~###", nullptr);
+			mButtonRotationAdd.SetCurveMult("b;0,1,0.00303,1,~###         ~####", nullptr);
+			mGeomGlowAlpha.SetCurve("b;0,1,0.005,1,~###         ~####", nullptr);
+			mLoaderAlpha.SetCurve("b;0,1,0.01,1,~###         ~####", nullptr);
+			mCrystalAppearAlpha.SetCurve("b;0,1,0.006667,1,####         ~~###", nullptr);
+			mTitleAlpha.SetCurve("b;0,1,0.003333,1,####   >####      c~###", nullptr);
+
+			if (!gApp->mProfile->mProfileName.empty())
+				mOfflineUIAlpha.SetCurve("b;0,1,0.003333,1,####   >####      c~###", nullptr);
+
+			mUnderLoginUIAlpha.SetConstant(gApp->mProfile->mFacebookAutoLogin ? 0.0 : 1.0);
+
+			mLeftButton->SetVisible(true);
+			mRightButton->SetVisible(true);
+		}
+
+		/*if (!mSwitchedMusic)
+		{
+			mSwitchedMusic = true;
+			gApp->mCustomBassMusicInterface->QueueEvent(L"Switch", L"", false);
+		}*/
+
+		mPlayCrystalBall->SetVisible(true);
+		mLoaded = true;
+
+		// Invisible hot-spot over the user name
+		mUserButton = new ButtonWidget(4, this);
+		mUserButton->mBtnNoDraw = true;
+		mUserButton->mDoFinger = true;
+		mUserButton->Resize(mWidth / 2 - (250 * gApp->mArtRes / 1200), (795 * gApp->mArtRes / 1200), (500 * gApp->mArtRes / 1200), (90 * gApp->mArtRes / 1200));
+		AddWidget(mUserButton);
+
+		/*mBoostButton = NewButton(IMAGE_MAIN_MENU_BOOST_BUTTON, 5, this);
+		mBoostButton->mIconImage = IMAGE_MAIN_MENU_BOOSTS_TEXT;
+		mBoostButton->Resize(Rect((ImgXOfs(IMAGE_MAIN_MENU_BOOST_BUTTON) * gApp->mArtRes / 1200), (ImgYOfs(IMAGE_MAIN_MENU_BOOST_BUTTON) * gApp->mArtRes / 1200),
+			IMAGE_MAIN_MENU_BOOST_BUTTON->GetCelWidth(), IMAGE_MAIN_MENU_BOOST_BUTTON->GetCelHeight()));
+		mBoostButton->mAlpha = 0;
+		PutInfront(mBoostButton, mBackground);
+		AddWidget(mBoostButton);
+
+		mFacebookButton = NewButton(IMAGE_MAIN_MENU_LOGIN_BUTTON, 0, this);
+		mFacebookButton->Resize(Rect((ImgXOfs(IMAGE_MAIN_MENU_LOGIN_BUTTON) * gApp->mArtRes / 1200), (ImgYOfs(IMAGE_MAIN_MENU_LOGIN_BUTTON) * gApp->mArtRes / 1200),
+			IMAGE_MAIN_MENU_LOGIN_BUTTON->GetCelWidth(), IMAGE_MAIN_MENU_LOGIN_BUTTON->GetCelHeight()));
+		mFacebookButton->mAlpha = 0;
+		PutInfront(mFacebookButton, mBackground);
+		AddWidget(mFacebookButton);
+
+		mLogoutButton = NewButton(IMAGE_MAIN_MENU_LOGOUT_BUTTON, 6, this);
+		mLogoutButton->Resize(Rect((ImgXOfs(IMAGE_MAIN_MENU_LOGOUT_BUTTON) * gApp->mArtRes / 1200), (ImgYOfs(IMAGE_MAIN_MENU_LOGOUT_BUTTON) * gApp->mArtRes / 1200),
+			IMAGE_MAIN_MENU_LOGOUT_BUTTON->GetCelWidth(), IMAGE_MAIN_MENU_LOGOUT_BUTTON->GetCelHeight()));
+		mLogoutButton->mAlpha = 0;
+		PutInfront(mLogoutButton, mBackground);
+		AddWidget(mLogoutButton);
+
+		mHelpButton = new Bej3ButtonWidget(7, this);
+		mHelpButton->Resize(Rect((ImgXOfs(IMAGE_MAIN_MENU_HELP_BUTTON) * gApp->mArtRes / 1200), (ImgYOfs(IMAGE_MAIN_MENU_HELP_BUTTON) * gApp->mArtRes / 1200),
+			IMAGE_MAIN_MENU_HELP_BUTTON->GetCelWidth(), IMAGE_MAIN_MENU_HELP_BUTTON->GetCelHeight()));
+		mHelpButton->mButtonImage = IMAGE_MAIN_MENU_HELP_BUTTON;
+		mHelpButton->mNormalRect = IMAGE_MAIN_MENU_HELP_BUTTON->GetCelRect(1);
+		mHelpButton->mOverRect = IMAGE_MAIN_MENU_HELP_BUTTON->GetCelRect(0);
+		mHelpButton->mDownRect = IMAGE_MAIN_MENU_HELP_BUTTON->GetCelRect(0);
+		mHelpButton->mOverAlphaSpeed = 0.1;
+		mHelpButton->mOverAlphaFadeInSpeed = 0.2;
+		mHelpButton->mFrameNoDraw = true;
+		mHelpButton->mDoFinger = true;
+		PutInfront(mHelpButton, mBackground);
+		AddWidget(mHelpButton);
+
+		mQuitButton = new Bej3ButtonWidget(3, this);
+		mQuitButton->Resize(Rect((ImgXOfs(IMAGE_MAIN_MENU_QUIT_BUTTON) * gApp->mArtRes / 1200), (ImgYOfs(IMAGE_MAIN_MENU_QUIT_BUTTON) * gApp->mArtRes / 1200),
+			IMAGE_MAIN_MENU_QUIT_BUTTON->GetCelWidth(), IMAGE_MAIN_MENU_QUIT_BUTTON->GetCelHeight()));
+		mQuitButton->mButtonImage = IMAGE_MAIN_MENU_QUIT_BUTTON;
+		mQuitButton->mNormalRect = IMAGE_MAIN_MENU_QUIT_BUTTON->GetCelRect(1);
+		mQuitButton->mOverRect = IMAGE_MAIN_MENU_QUIT_BUTTON->GetCelRect(0);
+		mQuitButton->mDownRect = IMAGE_MAIN_MENU_QUIT_BUTTON->GetCelRect(0);
+		mQuitButton->mOverAlphaSpeed = 0.1;
+		mQuitButton->mOverAlphaFadeInSpeed = 0.2;
+		mQuitButton->mFrameNoDraw = true;
+		mQuitButton->mDoFinger = true;
+		PutInfront(mQuitButton, mBackground);
+		AddWidget(mQuitButton);*/
+
+		ResizeButtons();
+
+		if (gApp->mJumpToBlitz)
+			gApp->DoNewBlitzGame(0); // TODO: it seems the argument got optimized out, figure out what it should be
+	}
+
+	if (mLogoAlpha.GetOutVal() == 0.0 && mDispLoadPct == 1.0f && mLoaderAlpha.GetOutVal() == 0 && mLoaded && IMAGE_LOADER_POPCAP != nullptr)
+		gApp->mResourceManager->DeleteResources("Loader");
+
+	//////////////////////////////////////////////////////////////////////////
+	/// Background ///
+	//////////////////////////////////////////////////////////////////////////
+
+	/*PopAnim* aPopAnim = mBackground->GetPopAnim(SexyCache::Connected());
+	if (aPopAnim != nullptr && aPopAnim->mClip)
+	{
+		aPopAnim->mClip = false;
+		aPopAnim->mDrawScale *= 2;
+	}*/
+
+	if (mBackground->mParent == nullptr && (aLoadPct >= 0.2f || !gIs3D || SexyCache::Connected()))
+	{
+		mBackground->mClip = false;
+		gApp->mWidgetManager->AddWidget(mBackground);
+		if (!SexyCache::Connected())
+			mBkgBlackAlpha.SetCurve("b;0,1,0.005,1,####         ~~###", nullptr);
+	}
+
+	mBackground->Update();
+
+	if (mRotation.HasBeenTriggered())
+		ResizeButtons();
+
+	if (mRotation.IsInitialized())
+		mBackground->Resize((int)((-1120.0 - mRotation.GetOutVal() * 960.0) * gApp->mArtRes / 1200.0), 0, 1920 * gApp->mArtRes / 1200, 1200 * gApp->mArtRes / 1200);
+
+	//////////////////////////////////////////////////////////////////////////
+	/// 3D Cameras ///
+	//////////////////////////////////////////////////////////////////////////
+
+	// TODO: Implement
+
+	//////////////////////////////////////////////////////////////////////////
+	/// Crystal Balls (projected from 3D) ///
+	//////////////////////////////////////////////////////////////////////////
+
+	// TODO: Implement
+
+	//////////////////////////////////////////////////////////////////////////
+	/// Side Screens ///
+	//////////////////////////////////////////////////////////////////////////
+
+	if (mLoaded && mRotation.GetOutVal() == 0 && !mFinishedLoadSequence)
+	{
+		mFinishedLoadSequence = true;
+
+		mOptionsDialog = new OptionsDialog(false);
+		mOptionsDialog->SetVisible(false);
+		AddWidget(mOptionsDialog);
+
+		mRecordsScreen = new RecordsScreen();
+		mRecordsScreen->SetVisible(false);
+		AddWidget(mRecordsScreen);
+
+		gApp->PlayVoice((!gApp->mProfile->mProfileName.empty()) ? SOUND_VOICE_WELCOMEBACK : SOUND_VOICE_WELCOMETOBEJEWELED, -1, 1.0, 0);
+	}
+
+	if (mOptionsDialog != nullptr)
+	{
+		bool aVisible = false;
+		if (mRotation.GetOutVal() < -0.001)
+		{
+			mOptionsDialog->Move((int)(mRotation.GetOutVal() * (-1920.0 * gApp->mArtRes / 1200) - (1450.0 * gApp->mArtRes / 1200)), 280 * gApp->mArtRes / 1200);
+			aVisible = true;
+		}
+		mOptionsDialog->SetVisible(aVisible);
+	}
+
+	if (mRecordsScreen != nullptr)
+	{
+		bool aVisible = false;
+		if (mRotation.GetOutVal() > 0.001)
+		{
+			mRecordsScreen->Resize((int)(mRotation.GetOutVal() * (-1920.0 * gApp->mArtRes / 1200) + (2080.0 * gApp->mArtRes / 1200)), 0, 1600 * gApp->mArtRes / 1200, 1200 * gApp->mArtRes / 1200);
+			aVisible = true;
+		}
+		mRecordsScreen->SetVisible(aVisible);
+	}
+
+	//////////////////////////////////////////////////////////////////////////
+	/// Profile <-> Facebook account matching ///
+	//////////////////////////////////////////////////////////////////////////
+
+	if (gApp->mFacebookWidget->mMyUserName != gApp->mProfile->mProfileName &&
+		!gApp->mFacebookWidget->mMyUserName.empty() && gApp->mCreatingFBUser)
+	{
+		std::wstring aLastName = gApp->mProfile->mProfileName;
+		std::wstring aNewName = gApp->mFacebookWidget->mMyUserName;
+		gApp->mProfile->CreateProfile(aNewName, false);
+		OutputDebugStrF("CreateProfile: %s\n", ToString(aNewName).c_str());
+		gApp->mProfile->mFacebookAutoLogin = true;
+		gApp->mProfile->mNeedMoveProfileFiles = true;
+	}
+
+	// TODO: Implement
+
+	//////////////////////////////////////////////////////////////////////////
+	/// UI fades ///
+	//////////////////////////////////////////////////////////////////////////
+
+	if ((isLoggedIn) || (gApp->mProfile->mProfileName.empty()))
+	{
+		if ((!mOfflineUIAlpha.IsDoingCurve()) && (mOfflineUIAlpha.GetOutVal() > 0))
+			mOfflineUIAlpha.SetCurveMult("b;0,1,0.025,1,~###         ~####", nullptr);
+	}
+	else if ((!mOfflineUIAlpha.IsDoingCurve()) && (mOfflineUIAlpha.GetOutVal() == 0) &&
+			 (mRotation.GetOutVal() == 0) && (!mRotation.IsDoingCurve()))
+	{
+		mOfflineUIAlpha.SetCurve("b;0,1,0.025,1,####         ~~###", nullptr);
+	}
+
+	if ((mRotation.GetOutVal() == 0) && (!mUnderLoginUIAlpha.IsDoingCurve()) && (mUnderLoginUIAlpha.GetOutVal() == 0) &&
+		(!mWantsLoginScreen) && (!mRotation.IsDoingCurve()) && (mOfflineUIAlpha.GetOutVal() == 1.0))
+	{
+		if ((gApp->mFacebookWidget->mState == FacebookWidget::STATE_IDLE) && (!gApp->mFacebookWidget->mLoggedIn))
+			mUnderLoginUIAlpha.SetCurve("b;0.5,1,0.04,1,####         ~~###", nullptr);
+	}
+
+	if (gApp->mQuitCountdown > 0)
+		gApp->mFacebookWidget->mWebBrowserWidgets[0]->SetDisabled(true);
+
+	if (mFacebookButton != nullptr)
+	{
+		mFacebookButton->mAlpha = (float)(mOfflineUIAlpha.GetOutVal() * mUnderLoginUIAlpha.GetOutVal());
+		mFacebookButton->mMouseVisible = (mFacebookButton->mAlpha == 1.0f) && (gApp->mQuitCountdown == 0);
+	}
+
+	if (mBoostButton != nullptr)
+	{
+		mBoostButton->mAlpha = (float)(mOfflineUIAlpha.GetOutVal() * mUnderLoginUIAlpha.GetOutVal());
+		mBoostButton->mMouseVisible = (mBoostButton->mAlpha == 1.0f) && (gApp->mQuitCountdown == 0);
+	}
+
+	if (mUserButton != nullptr)
+	{
+		mUserButton->mDisabled = (mOfflineUIAlpha.GetOutVal() * mUnderLoginUIAlpha.GetOutVal() != 1.0);
+		mUserButton->mMouseVisible = (gApp->mQuitCountdown == 0);
+	}
+
+	if (mLogoutButton != nullptr)
+	{
+		if (gApp->mFacebookWidget->mLoggedIn)
+		{
+			float aWantAlpha = (float)max(0.0, 1.0 - fabs(mRotation.GetOutVal()) * 5.0);
+			aWantAlpha *= (float)(1.0 - mOfflineUIAlpha.GetOutVal() * mUnderLoginUIAlpha.GetOutVal());
+			if (aWantAlpha <= mLogoutButton->mAlpha)
+				mLogoutButton->mAlpha = aWantAlpha;
+			else
+				mLogoutButton->mAlpha = min(mLogoutButton->mAlpha + 0.01f, aWantAlpha);
+		}
+		else
+		{
+			mLogoutButton->mAlpha = 0;
+		}
+		mLogoutButton->mMouseVisible = (mLogoutButton->mAlpha == 1.0f) && (gApp->mQuitCountdown == 0);
+	}
+
+	if (mQuitButton != nullptr)
+	{
+		mQuitButton->mAlpha = (float)max(0.0, 1.0 - fabs(mRotation.GetOutVal()) * 5.0);
+		mQuitButton->mMouseVisible = (gApp->mQuitCountdown == 0) && (mRotation.GetOutVal() == 0);
+	}
+
+	if (mHelpButton != nullptr)
+	{
+		mHelpButton->mAlpha = (float)max(0.0, 1.0 - fabs(mRotation.GetOutVal()) * 5.0);
+		mHelpButton->mMouseVisible = (gApp->mQuitCountdown == 0) && (mRotation.GetOutVal() == 0);
+	}
+
+	if (gApp->mFacebookWidget->mState == FacebookWidget::STATE_LOGIN)
+	{
+		if ((mOfflineUIAlpha.GetOutVal() == 1.0) && (!mOfflineUIAlpha.IsDoingCurve()))
+			mOfflineUIAlpha.SetCurve("b;0.5,1,0.04,1,~###         ~####", nullptr);
+	}
+	else if (!gApp->mFacebookWidget->mLoggedIn)
+	{
+		if ((mOfflineUIAlpha.GetOutVal() != 1.0) && (mOfflineUIAlpha.GetOutVal() > 0) && (!mOfflineUIAlpha.IsDoingCurve()))
+			mOfflineUIAlpha.SetCurve("b;0.5,1,0.04,1,####         ~~###", nullptr);
+	}
+
+	if ((mTitleAlpha.GetOutVal() == 0) && (mRotation.GetOutVal() == 0) && (!mTitleAlpha.IsDoingCurve()))
+	{
+		if ((gApp->mBoostWidget == nullptr) || (gApp->mBoostWidget->mAlpha.GetOutVal() == 0))
+			mTitleAlpha.SetCurve("b;0,1,0.033333,1,####  d####       =~###", nullptr);
+	}
+
+	if ((mBoostButton != nullptr) && (mBoostButton->mIsOver))
+	{
+		gApp->mTooltipManager->RequestTooltip(this, L"BOOSTS",
+			L"^FFAACC^Use Coins to buy Boosts to enhance your game play!",
+			Point(mBoostButton->mX + mBoostButton->mWidth / 2 - 160 * gApp->mArtRes / 1200, 50 * gApp->mArtRes / 1200 + mBoostButton->mY),
+			370 * gApp->mArtRes / 1200, 0, 100);
+	}
+
+	MarkDirty();
+	mBackground->MarkDirty();
 }
 
 void MainMenu::Draw(Graphics* g)
 {
+	// TODO: Only checked for 1.0.6.7260, there are probably differences in 1.0.9.7400
 	if (mUpdateCnt == 0)
 		Update();
 

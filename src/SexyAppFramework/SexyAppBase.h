@@ -469,6 +469,7 @@ namespace Sexy
         static void				LoadingThreadProcStub(void *theArg);
 
         void StartLoadingThread();
+	    virtual double GetLoadingThreadProgress();
 
         virtual bool KeyDown(KeyCode key);
 
