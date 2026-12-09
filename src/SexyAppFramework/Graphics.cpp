@@ -415,6 +415,17 @@ void Graphics::TranslateF(float theTransX, float theTransY)
     mTransY += theTransY;
 }
 
+int Graphics::WriteString(const SexyString &theString, int theX, int theY, int theWidth, int theJustification, bool drawString, int theOffset, int theLength, int theOldColor)
+{
+    // TODO: Implement
+    return 0;
+}
+
+Graphics3D *Graphics::Get3D()
+{
+    return mGraphics3D;
+}
+
 Graphics3D::Graphics3D(Graphics *theGraphics, RenderDevice3D *theRenderDevice, const HRenderContext &theContext)
 {
     mGraphics = theGraphics;

@@ -19,13 +19,13 @@ namespace Sexy
 
         enum
         {
+            RAMP_NONE,
             RAMP_LINEAR,
             RAMP_SLOW_TO_FAST,
             RAMP_FAST_TO_SLOW,
             RAMP_SLOW_FAST_SLOW,
             RAMP_FAST_SLOW_FAST,
-            RAMP_UNKNOWN_5,
-            RAMP_UNKNOWN_6,
+            RAMP_CURVEDATA
         };
 
         enum
@@ -108,7 +108,7 @@ namespace Sexy
         void SetOutRange(double theMin, double theMax);
         void SetInRange(double theMin, double theMax);
 
-        double GetOutVal(double theDouble);
+        double GetOutVal(double theInVal);
         double GetOutVal();
 
         double GetInVal();

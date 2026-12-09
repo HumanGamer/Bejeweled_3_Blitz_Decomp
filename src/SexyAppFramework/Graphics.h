@@ -148,7 +148,12 @@ namespace Sexy
 
         // TODO: Implement
 
+        int WriteString(const SexyString& theString, int theX, int theY, int theWidth = -1, int theJustification = 0, bool drawString = true, int theOffset = 0, int theLength = -1, int theOldColor = -1);
+
+        // TODO: Implement
+
 	    bool Is3D() { return mIs3D; }
+        Graphics3D* Get3D();
     };
 
     class Graphics3D
@@ -159,6 +164,18 @@ namespace Sexy
         HRenderContext mRenderContext;
 
     public:
+        enum ECompareFunc
+        {
+            COMPARE_NEVER = 0x1,
+            COMPARE_LESS = 0x2,
+            COMPARE_EQUAL = 0x3,
+            COMPARE_LESSEQUAL = 0x4,
+            COMPARE_GREATER = 0x5,
+            COMPARE_NOTEQUAL = 0x6,
+            COMPARE_GREATEREQUAL = 0x7,
+            COMPARE_ALWAYS = 0x8,
+        };
+
         class Camera
         {
             // TODO: Implement

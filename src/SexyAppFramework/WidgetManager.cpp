@@ -200,6 +200,13 @@ void WidgetManager::DoMouseUps()
     }
 }
 
+void WidgetManager::DeferOverlay(Widget *theWidget, int thePriority)
+{
+    mDeferredOverlayWidgets.emplace_back(theWidget, thePriority);
+    if (thePriority < mMinDeferredOverlayPriority)
+        mMinDeferredOverlayPriority = thePriority;
+}
+
 void WidgetManager::FlushDeferredOverlayWidgets(int theMaxPriority)
 {
     if (mCurG == nullptr)

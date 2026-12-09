@@ -103,6 +103,7 @@ typedef SexyString::value_type					SexyChar;
 #define HAS_SEXYCHAR
 
 #define SEXY_PI 3.14159265358979323846
+#define SEXY_PI_SHORT 3.14159
 
 namespace Sexy
 {

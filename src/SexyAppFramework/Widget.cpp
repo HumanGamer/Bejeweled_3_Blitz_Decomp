@@ -256,7 +256,7 @@ Rect Widget::GetInsetRect()
 
 void Widget::DeferOverlay(int thePriority)
 {
-    // TODO: Implement
+    mWidgetManager->DeferOverlay(this, thePriority);
 }
 
 void Widget::KeyMessageRaw(HWND hwnd, uint message, unsigned long long wparam, long long lparam)

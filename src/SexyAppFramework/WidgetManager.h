@@ -95,9 +95,7 @@ namespace Sexy
 	    void DrawWidgetsTo(Graphics* g);
         void DoMouseUps(Widget* theWidget, ulong theDownCode);
         void DoMouseUps();
-
-        // TODO: Implement
-
+        void DeferOverlay(Widget* theWidget, int thePriority);
         void FlushDeferredOverlayWidgets(int theMaxPriority);
 
         bool DrawScreen();

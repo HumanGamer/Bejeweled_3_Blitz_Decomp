@@ -400,6 +400,16 @@ void ImageFont::Prepare()
     // TODO: Implement
 }
 
+void ImageFont::PushLayerColor(const std::string &theLayerName, const Color &theColor)
+{
+    // TODO: Implement
+}
+
+void ImageFont::PopLayerColor(const std::string &theLayerName)
+{
+    // TODO: Implement
+}
+
 ImageFont* ImageFont::ReadFromCache(const std::string& aPath, const std::string &aVariant)
 {
     // TODO: Implement

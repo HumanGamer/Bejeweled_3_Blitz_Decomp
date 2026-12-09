@@ -143,7 +143,7 @@ void MainMenu::Draw(Graphics* g)
 	aNightAlpha -= aBlackPct * 0.4f;
 	float aGeomAlpha = min(1.9 - mDispLoadPct * 2.1f, 1.0);
 
-	if ((aGeomAlpha > 0) && (aNightAlpha > 0) && gApp->Is3DAccelerated())
+	if (aGeomAlpha > 0 && aNightAlpha > 0 && gApp->Is3DAccelerated())
 	{
 		float aBright = min(mDispLoadPct * 3.0, 1.0);
 		g->PushState();
@@ -153,13 +153,12 @@ void MainMenu::Draw(Graphics* g)
 		g->PopState();
 	}
 
-	Graphics3D* g3D = nullptr;//g->Get3D();
+	Graphics3D* g3D = g->Get3D();
 	if (g3D != nullptr)
 	{
 		/*g->PushState();
 		g3D->ClearMask();
 		g3D->SetBackfaceCulling(false, true);
-		// Graphics3D::COMPARE_ALWAYS 8
 		g3D->SetDepthState(Graphics3D::COMPARE_ALWAYS, false);
 		g3D->Set3DTransformState(SexyCoords3(), mCamera);
 		g3D->SetTextureLinearFilter(0, true);
@@ -224,7 +223,7 @@ void MainMenu::Draw(Graphics* g)
 			ImgYOfs(IMAGE_2DONLY_MAINMENU_FOREGROUND_ID));
 	}
 
-	if ((mTitleAlpha.GetOutVal() > 0) && mLoaded)
+	if (mTitleAlpha.GetOutVal() > 0 && mLoaded)
 	{
 		g->PushState();
 		g->SetColorizeImages(true);
@@ -235,7 +234,7 @@ void MainMenu::Draw(Graphics* g)
 		g->PopState();
 	}
 
-	/*if ((mOfflineUIAlpha.GetOutVal() > 0) && mLoaded)
+	/*if (mOfflineUIAlpha.GetOutVal() > 0 && mLoaded)
 	{
 		g->PushState();
 		g->SetColorizeImages(true);
@@ -265,7 +264,7 @@ void MainMenu::Draw(Graphics* g)
 		g->PopState();
 	}*/
 
-	if ((aGeomAlpha > 0) && gApp->Is3DAccelerated())
+	if (aGeomAlpha > 0 && gApp->Is3DAccelerated())
 	{
 		float aBright = min(mDispLoadPct * 3.0, 1.0);
 		g->PushState();
@@ -300,7 +299,7 @@ void MainMenu::Draw(Graphics* g)
 		WriteCenteredLine(g, 600 * gApp->mArtRes / 1200, L"Loading...");
 	}
 
-	/*if ((g3D != nullptr) && (mLoaderAlpha.GetOutVal() > 0))
+	/*if (g3D != nullptr && mLoaderAlpha.GetOutVal() > 0)
 	{
 		SexyVertex2D aVertices[100];
 
@@ -348,9 +347,9 @@ void MainMenu::Draw(Graphics* g)
 		// 0x1C4 XYZRHW|DIFFUSE|SPECULAR|TEX1
 		g3D->DrawPrimitiveEx(0x1C4, Graphics3D::PT_TriangleStrip, (SexyVertex*)aVertices, 98,
 			Color(255, 255, 128, (int)(aPulse * 255)), 1, 0.0f, 0.0f);
-	}
+	}*/
 
-	if ((gApp->mTips.size() != 0) && (gApp->mTipIdx > 0))
+	if (!gApp->mTips.empty() && gApp->mTipIdx > 0)
 	{
 		double aAlpha = max(min(mDispLoadPct + mDispLoadPct - 0.15, 1.0), 0.0);
 		g->SetColor(Color(255, 255, 255, (int)(mTipTextAlpha.GetOutVal() * 255 * aAlpha)));
@@ -358,7 +357,7 @@ void MainMenu::Draw(Graphics* g)
 		((ImageFont*)g->mFont)->PushLayerColor("GLOW", Color(64, 0, 32, 128));
 		g->WriteString(gApp->mTips[(gApp->mTipIdx - 1) % gApp->mTips.size()], mWidth / 2, 1165 * gApp->mArtRes / 1200, -1, 0);
 		((ImageFont*)g->mFont)->PopLayerColor("GLOW");
-	}*/
+	}
 
 	if (mLoaded)
 		mHighestVirtFPS = max(mHighestVirtFPS, (float)gApp->mCurVFPS);

@@ -185,6 +185,9 @@ namespace Sexy
 
         virtual void Prepare();
 
+        void PushLayerColor(const std::string& theLayerName, const Color& theColor);
+        void PopLayerColor(const std::string& theLayerName);
+
         static ImageFont* ReadFromCache(const std::string& aPath, const std::string &aVariant);
         virtual void WriteToCache(const std::string& aPath, const std::string &aVariant);
     };
