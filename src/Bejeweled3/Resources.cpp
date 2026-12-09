@@ -13,6 +13,29 @@ Point* Sexy::gImgOffsets[809];
 CritSect Sexy::gVarToIdMapCrit;
 std::map<int, int> Sexy::gVarToIdMap;
 
+void Sexy::InitResourceManager(ResourceManager *theManager)
+{
+	// TODO: Implement
+}
+
+int Sexy::ImgXOfs(int theId)
+{
+	Point* p = gImgOffsets[theId];
+	if (p == nullptr)
+		return 0;
+
+	return p->mX;
+}
+
+int Sexy::ImgYOfs(int theId)
+{
+	Point* p = gImgOffsets[theId];
+	if (p == nullptr)
+		return 0;
+
+	return p->mY;
+}
+
 // Helper functions
 static Image* GetImageThrow(ResourceManager* theManager, const char* theStringId, int theId, bool optional = false)
 {
@@ -376,9 +399,4 @@ bool Sexy::ExtractLoadingThreadResources(ResourceManager *theMgr)
 		return false;
 	}
 	return true;
-}
-
-void Sexy::InitResourceManager(ResourceManager *theManager)
-{
-	// TODO: Implement
 }
