@@ -30,6 +30,11 @@ constexpr int ONLINE_BOOST_COSTS[NUM_BOOSTS]
     5000, 7500, 5500, 2500, 3500
 };
 
+int Sexy::S(int theNum)
+{
+    return theNum * gApp->mArtRes / 1200;
+}
+
 Bej3App::Bej3App()
 {
     mLogDebugViewToFile = false;

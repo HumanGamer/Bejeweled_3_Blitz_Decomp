@@ -117,8 +117,8 @@ namespace Sexy
         bool IncInVal(double theInc);
         bool IncInVal();
 
-        void SetCurve(const std::string& theString, CurvedVal* linkedCurve);
-        void SetCurveMult(const std::string& theString, CurvedVal* linkedCurve);
+        void SetCurve(const std::string& theString, CurvedVal* linkedCurve = nullptr);
+        void SetCurveMult(const std::string& theString, CurvedVal* linkedCurve = nullptr);
 
         void SetConstant(double num);
 

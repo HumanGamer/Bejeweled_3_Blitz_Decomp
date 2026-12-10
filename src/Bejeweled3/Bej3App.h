@@ -9,6 +9,8 @@ class PopDRMComm;
 
 namespace Sexy
 {
+    int S(int theNum);
+
     class SoundInstance;
     class Board;
     class ButtonWidget;
