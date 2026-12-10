@@ -116,6 +116,7 @@ void MainMenu::ResizeButtons()
 
 void MainMenu::SetupBackground()
 {
+	// TODO: Only checked for 1.0.6.7260, there are probably differences in 1.0.9.7400
     if (gApp->Is3DAccelerated())
     {
         mBackground = new Background(_S("images\\1200\\backgrounds\\main_menu\\main_menu.pam"), false, true);
@@ -138,6 +139,7 @@ void MainMenu::SetupBackground()
 
 void MainMenu::Update()
 {
+	// TODO: Only checked for 1.0.6.7260, there are probably differences in 1.0.9.7400
 	Widget::Update();
 	if (!mVisible)
 		return;
