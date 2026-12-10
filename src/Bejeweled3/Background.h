@@ -4,6 +4,8 @@
 #include <Widget.h>
 #include <PopAnimListener.h>
 
+#include "SharedImage.h"
+
 namespace Sexy
 {
     class Background : public Widget, PopAnimListener
@@ -20,8 +22,10 @@ namespace Sexy
         // TODO: Implement
 
     public:
-        Background(const SexyString& thePath, bool wantFlatImage, bool wantAnim);
+        Background(const SexyString& thePath, bool keepFlatImage = false, bool wantAnim = true);
         virtual ~Background();
+
+        SharedImageRef GetBackgroundImage(bool wait = true);
 
     };
 }

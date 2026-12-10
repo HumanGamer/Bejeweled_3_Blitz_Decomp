@@ -271,7 +271,7 @@ void Bej3App::Init()
     mFacebookWidget->mZOrder = 2;
     mWidgetManager->AddWidget(mFacebookWidget);
 
-    mBlitzBackground = new Background(_S("images\\1200\\backgrounds\\blitz\\blitz.pam"), false, true);
+    mBlitzBackground = new Background(_S("images\\1200\\backgrounds\\blitz\\blitz.pam"));
     mBlitzBackground->mZOrder = -1;
     mBlitzBackground->Resize(
         -160 * mArtRes / 1200,
@@ -280,7 +280,7 @@ void Bej3App::Init()
         1200 * mArtRes / 1200);
     mBlitzBackground->mKeepFlatImage = true;
 
-    mBlitzBackgroundLo = new Background(_S("images\\1200\\backgrounds\\blitz_lo\\blitz_lo.pam"), false, true);
+    mBlitzBackgroundLo = new Background(_S("images\\1200\\backgrounds\\blitz_lo\\blitz_lo.pam"));
     mBlitzBackgroundLo->mZOrder = -1;
     mBlitzBackgroundLo->Resize(
         -160 * mArtRes / 1200,
@@ -289,7 +289,7 @@ void Bej3App::Init()
         1200 * mArtRes / 1200);
     mBlitzBackgroundLo->mKeepFlatImage = true;
 
-    mBlitzBackgroundReplay = new Background(_S("images\\1200\\backgrounds\\blitz_lo\\blitz_lo.pam"), false, true);
+    mBlitzBackgroundReplay = new Background(_S("images\\1200\\backgrounds\\blitz_lo\\blitz_lo.pam"));
     mBlitzBackgroundReplay->mZOrder = -1;
     mBlitzBackgroundReplay->Resize(
         -160 * mArtRes / 1200,

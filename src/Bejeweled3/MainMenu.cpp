@@ -116,15 +116,14 @@ void MainMenu::ResizeButtons()
 
 void MainMenu::SetupBackground()
 {
-	// TODO: Only checked for 1.0.6.7260, there are probably differences in 1.0.9.7400
     if (gApp->Is3DAccelerated())
     {
-        mBackground = new Background(_S("images\\1200\\backgrounds\\main_menu\\main_menu.pam"), false, true);
+        mBackground = new Background(_S("images\\1200\\backgrounds\\main_menu\\main_menu.pam"));
         mBackground->mExtraImgScale = 0.5;
     }
     else
     {
-        mBackground = new Background(_S("images\\NonResize\\2donly\\mainmenu\\background"), false, true);
+        mBackground = new Background(_S("images\\NonResize\\2donly\\mainmenu\\background"));
         mBackground->mClip = false;
         gApp->mWidgetManager->AddWidget(mBackground);
     }
@@ -134,7 +133,7 @@ void MainMenu::SetupBackground()
     double val = mRotation.GetOutVal(1920 * gApp->mArtRes);
     mBackground->Resize((int)((-1120.0 - val * 960.0) * (double)gApp->mArtRes / 1200.0), 0, 1920 * gApp->mArtRes / 1200, 1200 * gApp->mArtRes / 1200);
 
-    // TODO: Implement
+	mPlayCrystalBall->mImage = gApp->mBlitzBackground->GetBackgroundImage();
 }
 
 void MainMenu::Update()

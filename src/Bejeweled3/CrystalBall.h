@@ -3,6 +3,8 @@
 #include <Common.h>
 #include <ButtonWidget.h>
 
+#include "SharedImage.h"
+
 namespace Sexy
 {
     class ButtonListener;
@@ -10,6 +12,7 @@ namespace Sexy
     class CrystalBall : public ButtonWidget
     {
     public:
+        SharedImageRef mImage;
         // TODO: Implement
 
     public:
