@@ -1265,6 +1265,40 @@ bool ResourceManager::LoadResources(const std::string &theGroup)
 		return false;
 }
 
+void ResourceManager::DeleteImage(const std::string &theName)
+{
+	// TODO: Implement
+}
+
+SharedImageRef ResourceManager::LoadImage(const std::string &theName)
+{
+	// TODO: Implement
+	return {};
+}
+
+void ResourceManager::DeleteSound(const std::string &theName)
+{
+	// TODO: Implement
+}
+
+int ResourceManager::LoadSound(const std::string &theName)
+{
+	// TODO: Implement
+	return -1;
+}
+
+SharedImageRef ResourceManager::GetImage(const std::string &theId)
+{
+	// TODO: Implement
+	return {};
+}
+
+int ResourceManager::GetSound(const std::string &theId)
+{
+	// TODO: Implement
+	return 0;
+}
+
 ResourceManager::BaseRes* ResourceManager::GetBaseRes(int theType, const std::string &theId)
 {
     ResMap::iterator anItr = mResMaps[theType].find(theId);
@@ -1356,6 +1390,12 @@ PopAnim *ResourceManager::GetPopAnimThrow(const std::string &theId)
 
     Fail(StrFormat("PopAnim resource not found: %s", theId.c_str()));
     throw ResourceManagerException(GetErrorText());
+}
+
+std::string ResourceManager::GetIdByPath(const std::string &thePath)
+{
+	// TODO: Implement
+	return "";
 }
 
 void ResourceManager::InitResourceGen2(const std::string &resGen2ExePath, const std::string &resPropsUsed, int resGen2Version)

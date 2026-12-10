@@ -221,6 +221,16 @@ const Color &Graphics::GetColor()
     return mColor;
 }
 
+void Graphics::SetDrawMode(int theDrawMode)
+{
+    mDrawMode = theDrawMode;
+}
+
+int Graphics::GetDrawMode()
+{
+    return mDrawMode;
+}
+
 void Graphics::SetColorizeImages(bool colorizeImages)
 {
 	mColorizeImages = colorizeImages;

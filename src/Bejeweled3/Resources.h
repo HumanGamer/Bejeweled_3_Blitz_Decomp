@@ -92,6 +92,10 @@ namespace Sexy
     // Loading Thread Resources
     bool ExtractLoadingThreadResources(ResourceManager *theMgr);
     // TODO: Implement
+    extern int SOUND_BACKGROUND_CHANGE;
+    // TODO: Implement
+    extern int SOUND_BADMOVE;
+    // TODO: Implement
     extern int SOUND_VOICE_WELCOMEBACK;
     extern int SOUND_VOICE_WELCOMETOBEJEWELED;
     // TODO: Implement

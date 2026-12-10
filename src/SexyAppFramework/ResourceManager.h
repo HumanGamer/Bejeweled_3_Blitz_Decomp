@@ -233,10 +233,23 @@ namespace Sexy
         virtual bool LoadNextResource();
 	    virtual void ResourceLoadedHook(BaseRes *theRes);
 
-        // TODO: Implement
-
         virtual void StartLoadResources(const std::string &theGroup);
 	    virtual bool LoadResources(const std::string &theGroup);
+
+        // TODO: Implement
+
+        void DeleteImage(const std::string &theName);
+        SharedImageRef LoadImage(const std::string &theName);
+
+        // TODO: Implement
+
+        void DeleteSound(const std::string &theName);
+        int LoadSound(const std::string &theName);
+
+        // TODO: Implement
+
+        SharedImageRef GetImage(const std::string &theId);
+        int GetSound(const std::string &theId);
 
         // TODO: Implement
 
@@ -248,6 +261,8 @@ namespace Sexy
         virtual Font* GetFontThrow(const std::string &theId);
         virtual PIEffect* GetPIEffectThrow(const std::string &theId);
         virtual PopAnim* GetPopAnimThrow(const std::string &theId);
+
+        std::string GetIdByPath(const std::string &thePath);
 
         // TODO: Implement
 

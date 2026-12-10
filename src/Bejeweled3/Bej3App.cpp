@@ -358,6 +358,11 @@ void Bej3App::DoNewBlitzGame(int theMinutes)
     // TODO: Implement
 }
 
+void Bej3App::PlaySample(int theSoundId, int thePan, double theVolume, double theNumSteps)
+{
+    // TODO: Implement
+}
+
 void Bej3App::PlayVoice(int theSoundId, int theInterruptId, double theVolume, int thePan)
 {
     // TODO: Implement

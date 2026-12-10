@@ -83,6 +83,8 @@ target_sources(${PROJECT_NAME} PRIVATE
     SexyCache.h
     CfgMachine.cpp
     CfgMachine.h
+    SoundInstance.cpp
+    SoundInstance.h
     D3DTester.cpp
     D3DTester.h
     RenderDevice.cpp

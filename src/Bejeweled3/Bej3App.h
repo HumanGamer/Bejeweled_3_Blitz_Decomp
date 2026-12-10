@@ -142,6 +142,8 @@ namespace Sexy
 
         void DoNewBlitzGame(int theMinutes);
 
+        void PlaySample(int theSoundId, int thePan, double theVolume, double theNumSteps);
+
         void PlayVoice(int theSoundId, int theInterruptId, double theVolume, int thePan);
     };
 

@@ -109,7 +109,8 @@ namespace Sexy
         void SetColor(const Color& theColor);
         const Color& GetColor();
 
-        // TODO: Implement
+        void SetDrawMode(int theDrawMode);
+        int GetDrawMode();
 
         void SetColorizeImages(bool colorizeImages);
         bool GetColorizeImages();

@@ -388,6 +388,10 @@ bool Sexy::Extract2DOnlyResources(ResourceManager *theMgr)
 
 // Loading Thread Resources
 // TODO: Implement
+int Sexy::SOUND_BACKGROUND_CHANGE;
+// TODO: Implement
+int Sexy::SOUND_BADMOVE;
+// TODO: Implement
 int Sexy::SOUND_VOICE_WELCOMEBACK;
 int Sexy::SOUND_VOICE_WELCOMETOBEJEWELED;
 // TODO: Implement

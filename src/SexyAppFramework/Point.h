@@ -33,4 +33,5 @@ namespace Sexy
 
     typedef TPoint<int> Point;
     typedef TPoint<float> FPoint;
+    typedef TPoint<double> DPoint;
 }

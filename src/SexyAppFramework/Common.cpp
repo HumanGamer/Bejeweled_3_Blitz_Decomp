@@ -407,6 +407,36 @@ std::wstring Sexy::Lower(const std::wstring& _data)
 	return s;
 }
 
+std::string Sexy::Trim(const std::string& theString)
+{
+	// TODO: Copied from PopcapFramework 1.3, needs to be verified against decomp
+
+	int aStartPos = 0;
+	while ( aStartPos < (int) theString.length() && isspace((unsigned char)theString[aStartPos]) )
+		aStartPos++;
+
+	int anEndPos = theString.length() - 1;
+	while ( anEndPos >= 0 && isspace((unsigned char)theString[anEndPos]) )
+		anEndPos--;
+
+	return theString.substr(aStartPos, anEndPos - aStartPos + 1);
+}
+
+std::wstring Sexy::Trim(const std::wstring& theString)
+{
+	// TODO: Copied from PopcapFramework 1.3, needs to be verified against decomp
+
+	int aStartPos = 0;
+	while ( aStartPos < (int) theString.length() && iswspace(theString[aStartPos]) )
+		aStartPos++;
+
+	int anEndPos = theString.length() - 1;
+	while ( anEndPos >= 0 && iswspace(theString[anEndPos]) )
+		anEndPos--;
+
+	return theString.substr(aStartPos, anEndPos - aStartPos + 1);
+}
+
 bool Sexy::StringToInt(const std::string theString, int* theIntVal)
 {
 	// TODO: Copied from PopcapFramework 1.3, needs to be verified against decomp
