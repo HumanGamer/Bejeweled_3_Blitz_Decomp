@@ -262,6 +262,9 @@ namespace Sexy
         virtual PIEffect* GetPIEffectThrow(const std::string &theId);
         virtual PopAnim* GetPopAnimThrow(const std::string &theId);
 
+        void RegisterGlobalPtr(const std::string& theId, void* theGlobalPtr);
+        Point& GetImageOffset(const std::string& theId);
+
         std::string GetIdByPath(const std::string &thePath);
 
         // TODO: Implement

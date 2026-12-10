@@ -279,12 +279,12 @@ void MainMenu::Update()
 	/// Background ///
 	//////////////////////////////////////////////////////////////////////////
 
-	/*PopAnim* aPopAnim = mBackground->GetPopAnim(SexyCache::Connected());
+	PopAnim* aPopAnim = mBackground->GetPopAnim(SexyCache::Connected());
 	if (aPopAnim != nullptr && aPopAnim->mClip)
 	{
 		aPopAnim->mClip = false;
 		aPopAnim->mDrawScale *= 2;
-	}*/
+	}
 
 	if (mBackground->mParent == nullptr && (aLoadPct >= 0.2f || !gIs3D || SexyCache::Connected()))
 	{
@@ -574,7 +574,7 @@ void MainMenu::Draw(Graphics* g)
 		g->SetColor(Color(255, 255, 255, (int)(mTitleAlpha.GetOutVal() * 255)));
 		int aOfsX = ImgXOfs(IMAGE_MAIN_MENU_BEJEWELED_ID);
 		int aOfsY = ImgYOfs(IMAGE_MAIN_MENU_BEJEWELED_ID);
-		g->DrawImage(IMAGE_MAIN_MENU_BEJEWELED, gApp->mArtRes * aOfsX / 1200, gApp->mArtRes * aOfsY / 1200);
+		g->DrawImage(IMAGE_MAIN_MENU_BEJEWELED, S(aOfsX), S(aOfsY));
 		g->PopState();
 	}
 

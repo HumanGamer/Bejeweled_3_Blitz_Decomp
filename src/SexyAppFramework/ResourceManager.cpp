@@ -1420,6 +1420,30 @@ PopAnim *ResourceManager::GetPopAnimThrow(const std::string &theId)
     throw ResourceManagerException(GetErrorText());
 }
 
+void ResourceManager::RegisterGlobalPtr(const std::string& theId, void* theGlobalPtr)
+{
+	for (int aResType = 0; aResType < Num_ResTypes; aResType++)
+	{
+		BaseRes* aRes = GetBaseRes(aResType, theId);
+		if (aRes != nullptr)
+		{
+			aRes->mGlobalPtr = theGlobalPtr;
+			mGlobalPtrToResMap[theGlobalPtr] = aRes;
+		}
+	}
+}
+
+Point& ResourceManager::GetImageOffset(const std::string& theId)
+{
+	static Point aEmptyPoint(0, 0);
+
+	ImageRes* aRes = (ImageRes*)GetBaseRes(ResType_Image, theId);
+	if (aRes == nullptr)
+		return aEmptyPoint;
+
+	return aRes->mOffset;
+}
+
 std::string ResourceManager::GetIdByPath(const std::string &thePath)
 {
 	std::string aPath = Upper(thePath);
