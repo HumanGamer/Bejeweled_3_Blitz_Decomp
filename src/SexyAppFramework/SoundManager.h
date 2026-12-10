@@ -26,6 +26,7 @@ namespace Sexy
         // TODO: Implement
 
         virtual void StopAllSounds() = 0;
+        virtual int GetFreeSoundId() = 0;
 
         // TODO: Implement
     };

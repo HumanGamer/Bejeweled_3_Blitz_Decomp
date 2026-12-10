@@ -23,6 +23,7 @@ namespace Sexy
         SoundInstance *GetSoundInstance(unsigned int theSfxID) override;
 
         void StopAllSounds() override;
+        int GetFreeSoundId() override;
 
         // TODO: Implement
     };

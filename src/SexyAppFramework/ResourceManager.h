@@ -275,6 +275,7 @@ namespace Sexy
 
         ResourceRef GetImageRef(const std::string& theId);
         ResourceRef GetFontRef(const std::string& theId);
+        ResourceRef GetSoundRef(const std::string& theId);
         ResourceRef GetResourceRef(ResType type, const std::string& theId);
         ResourceRef GetResourceRef(BaseRes* theBaseRes);
 

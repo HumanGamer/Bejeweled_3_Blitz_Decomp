@@ -15,7 +15,7 @@ DSoundManager::~DSoundManager()
 bool DSoundManager::LoadSound(unsigned int theSfxID, const std::string &theFilename)
 {
     // TODO: Implement
-    return false;
+    return true;
 }
 
 int DSoundManager::LoadSound(const std::string &theFilename)
@@ -38,4 +38,10 @@ SoundInstance *DSoundManager::GetSoundInstance(unsigned int theSfxID)
 void DSoundManager::StopAllSounds()
 {
     // TODO: Implement
+}
+
+int DSoundManager::GetFreeSoundId()
+{
+    // TODO: Implement
+    return 0;
 }

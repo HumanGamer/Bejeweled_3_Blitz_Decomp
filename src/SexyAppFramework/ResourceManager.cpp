@@ -902,6 +902,11 @@ ResourceManager::ResourceRef ResourceManager::GetFontRef(const std::string& theI
 	return GetResourceRef(ResType_Font, theId);
 }
 
+ResourceManager::ResourceRef ResourceManager::GetSoundRef(const std::string& theId)
+{
+	return GetResourceRef(ResType_Sound, theId);
+}
+
 ResourceManager::ResourceRef ResourceManager::GetResourceRef(ResType type, const std::string& theId)
 {
 	BaseRes* aRes = GetBaseRes(type, theId);
@@ -1041,11 +1046,35 @@ bool ResourceManager::DoLoadImage(ImageRes *theRes)
 
 bool ResourceManager::DoLoadSound(SoundRes* theRes)
 {
-	AutoCrit autoCrit(mLoadCrit);
+	AutoCrit anAutoCrit(mLoadCrit);
 
-	// TODO: Implement
+	if (strncmp(theRes->mPath.c_str(), "!ref:", 5) == 0)
+	{
+		std::string aRefName = theRes->mPath.substr(5);
+		theRes->mResourceRef = GetSoundRef(aRefName);
 
-	return false;
+		int aSoundId = theRes->mResourceRef;
+		if (aSoundId == -1)
+			return Fail("Ref sound not found: " + aRefName);
+
+		theRes->mSoundId = aSoundId;
+		return true;
+	}
+
+	int aSoundId = mApp->mSoundManager->GetFreeSoundId();
+	if (aSoundId < 0)
+		return Fail("Out of free sound ids");
+
+	if (!mApp->mSoundManager->LoadSound(aSoundId, theRes->mPath))
+		return Fail(StrFormat("Failed to load sound: %s", theRes->mPath.c_str()));
+
+	theRes->mSoundId = aSoundId;
+	if (theRes->mGlobalPtr != nullptr)
+		*(int*)theRes->mGlobalPtr = aSoundId;
+
+	theRes->ApplyConfig();
+	ResourceLoadedHook(theRes);
+	return true;
 }
 
 bool ResourceManager::DoLoadFont(FontRes* theRes)
