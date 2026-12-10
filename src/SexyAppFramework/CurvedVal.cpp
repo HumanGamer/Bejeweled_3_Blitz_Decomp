@@ -1,5 +1,6 @@
 #include "CurvedVal.h"
 
+#include "BSpline.h"
 #include "SexyAppBase.h"
 
 using namespace Sexy;
@@ -9,20 +10,16 @@ CurvedVal::CurveCacheMap CurvedVal::mCurveCacheMap;
 //////////////////////////////////////////////////////////////////////
 //////////////////////////////////////////////////////////////////////
 
-CurvedVal::CurveCacheRecord::CurveCacheRecord()
-{
-	// TODO: Implement
-}
+CurvedVal::CurveCacheRecord::CurveCacheRecord() = default;
 
 CurvedVal::CurveCacheRecord::CurveCacheRecord(const CurveCacheRecord &theOther)
+	: mHermiteCurve(theOther.mHermiteCurve),
+      mDataStr(theOther.mDataStr)
 {
-	// TODO: Implement
+	memcpy(mTable, theOther.mTable, sizeof(mTable));
 }
 
-CurvedVal::CurveCacheRecord::~CurveCacheRecord()
-{
-	// TODO: Implement
-}
+CurvedVal::CurveCacheRecord::~CurveCacheRecord() = default;
 
 //////////////////////////////////////////////////////////////////////
 /////////////////////////////////////////////////////////////////////////
@@ -64,6 +61,31 @@ void CurvedVal::InitVarDefaults()
     mPrevOutVal = 0.0;
 }
 
+bool CurvedVal::CheckClamping()
+{
+	CheckCurveChange();
+	if (mMode == MODE_CLAMP)
+	{
+		if (mInMin > mInVal)
+		{
+			mInVal = mInMin;
+			return false;
+		}
+
+		if (mInMax < mInVal)
+		{
+			mInVal = mInMax;
+			return false;
+		}
+	}
+	else if ((mMode == MODE_REPEAT || mMode == MODE_PING_PONG) && (mInMax < mInVal || mInMin > mInVal))
+	{
+		mInVal = fmod(mInVal - mInMin + (mInMax - mInMin), mInMax - mInMin) + mInMin;
+	}
+
+	return true;
+}
+
 bool CurvedVal::CheckCurveChange()
 {
 	if (mDataP == nullptr)
@@ -77,9 +99,64 @@ bool CurvedVal::CheckCurveChange()
 	return true;
 }
 
-void CurvedVal::GenerateTable(std::vector<DataPoint> *points, float *theFloatPtr, int theInt)
+void CurvedVal::GenerateTable(std::vector<DataPoint>* theDataPointVector, float* theBuffer, int theSize)
 {
-	// TODO: Implement
+	BSpline aSpline;
+
+	for (int i = 0; i < (int)theDataPointVector->size(); i++)
+		aSpline.AddPoint((*theDataPointVector)[i].mX, (*theDataPointVector)[i].mY);
+	aSpline.CalculateSpline(/* constant folded */);
+
+	bool aFirst = true;
+	int aLastX = 0;
+	float aLastY;
+
+	for (int i = 1; i < (int)theDataPointVector->size(); i++)
+	{
+		int aStartX = (int)((*theDataPointVector)[i - 1].mX * (theSize - 1) + 0.5);
+		int aEndX   = (int)((*theDataPointVector)[i].mX     * (theSize - 1) + 0.5);
+
+		for (int j = aStartX; j <= aEndX; j++)
+		{
+			float t = (float)(j - aStartX) / (float)(aEndX - aStartX) + (float)(i - 1);
+			float aY = aSpline.GetYPoint(t);
+			int aX = (int)(aSpline.GetXPoint(t) * (theSize - 1) + 0.5);
+
+			if ((aX >= aLastX) && (aX <= aEndX))
+			{
+				if (!aFirst)
+				{
+					if (aX - aLastX > 1)
+					{
+						// Linear fill of the gap between the previous sample and this one
+						for (int k = aLastX; k <= aX; k++)
+						{
+							float aFrac = (float)(k - aLastX) / (float)(aX - aLastX);
+							float aVal = aFrac * aY + (1.0f - aFrac) * aLastY;
+							if (!mNoClip)
+								aVal = min(max(aVal, 0.0f), 1.0f);
+							theBuffer[k] = aVal;
+						}
+					}
+					else
+					{
+						float aVal = aY;
+						if (!mNoClip)
+							aVal = min(max(aVal, 0.0f), 1.0f);
+						theBuffer[aX] = aVal;
+					}
+				}
+
+				aLastX = aX;
+				aLastY = aY;
+				aFirst = false;
+			}
+		}
+	}
+
+	// The control points themselves are written last, exactly and without clipping
+	for (int i = 0; i < (int)theDataPointVector->size(); i++)
+		theBuffer[(int)((*theDataPointVector)[i].mX * (theSize - 1) + 0.5)] = (*theDataPointVector)[i].mY;
 }
 
 static int CharToInt(char theChar) // base-90 digit; '\\' is skipped
@@ -233,6 +310,28 @@ void CurvedVal::ParseDataString(const std::string& theDataString)
 	mCurveCacheRecord->mHermiteCurve.Rebuild();
 }
 
+void CurvedVal::SetMode(int theMode)
+{
+	mMode = theMode;
+}
+
+void CurvedVal::SetRamp(int theRamp)
+{
+	mRamp = theRamp;
+}
+
+void CurvedVal::SetOutRange(double theMin, double theMax)
+{
+	mOutMin = theMin;
+	mOutMax = theMax;
+}
+
+void CurvedVal::SetInRange(double theMin, double theMax)
+{
+	mInMin = theMin;
+	mInMax = theMax;
+}
+
 double CurvedVal::GetOutVal(double theInVal)
 {
 	switch (mRamp)
@@ -376,6 +475,53 @@ double CurvedVal::GetInVal()
 	return result;
 }
 
+double CurvedVal::GetInValAtUpdate(int theInt)
+{
+	return (double)theInt * mIncRate + mInMin;
+}
+
+bool CurvedVal::SetInVal(double theVal)
+{
+	mPrevOutVal = GetOutVal();
+	mPrevInVal = theVal;
+	mTriggered = false;
+	mInVal = theVal;
+
+	if (CheckClamping())
+		return true;
+
+	if (mTriggered)
+		return mSingleTrigger;
+
+	mTriggered = true;
+	return false;
+}
+
+bool CurvedVal::IncInVal(double theInc)
+{
+	mPrevOutVal = GetOutVal();
+	mPrevInVal = mInVal;
+	mInVal += theInc;
+
+	if (CheckClamping())
+		return true;
+
+	if (mTriggered)
+		return mSingleTrigger;
+
+	mTriggered = true;
+
+	return false;
+}
+
+bool CurvedVal::IncInVal()
+{
+	if (mIncRate == 0.0)
+		return false;
+	else
+		return IncInVal(mIncRate);
+}
+
 void CurvedVal::SetCurve(const std::string &theString, CurvedVal *linkedCurve)
 {
     mDataP = nullptr;
@@ -415,6 +561,35 @@ void CurvedVal::SetConstant(double num)
 bool CurvedVal::IsInitialized()
 {
 	return mRamp != RAMP_NONE;
+}
+
+bool CurvedVal::CheckInThreshold(double threshold)
+{
+	double inVal = mInVal;
+	double prevInVal = mPrevInVal;
+
+	if (mAutoInc)
+	{
+		inVal = GetInVal();
+		prevInVal = inVal - mIncRate * 1.5;
+	}
+
+	return threshold > prevInVal && threshold <= inVal;
+}
+
+bool CurvedVal::CheckUpdatesFromEndThreshold(int updatesFromEnd)
+{
+	int length = GetLengthInUpdates();
+	double val = GetInValAtUpdate(length - updatesFromEnd);
+	return CheckInThreshold(val);
+}
+
+int CurvedVal::GetLengthInUpdates()
+{
+	if (mIncRate == 0.0)
+		return -1;
+	else
+		return (int)ceil((mInMax - mInMin) / mIncRate);
 }
 
 bool CurvedVal::HasBeenTriggered()

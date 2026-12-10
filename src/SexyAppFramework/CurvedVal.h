@@ -124,8 +124,8 @@ namespace Sexy
 
         bool IsInitialized();
 
-        bool CheckInThreshold(double theDouble);
-        bool CheckUpdatesFromEndThreshold(int theInt);
+        bool CheckInThreshold(double threshold);
+        bool CheckUpdatesFromEndThreshold(int updatesFromEnd = 1);
         int GetLengthInUpdates();
         bool HasBeenTriggered();
         bool IsDoingCurve();
