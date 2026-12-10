@@ -1267,13 +1267,38 @@ bool ResourceManager::LoadResources(const std::string &theGroup)
 
 void ResourceManager::DeleteImage(const std::string &theName)
 {
-	// TODO: Implement
+	BaseRes* aRes = GetBaseRes(ResType_Image, theName);
+	if ((aRes != nullptr) && (aRes->mDirectLoaded))
+	{
+		aRes->mDirectLoaded = false;
+		Deref(aRes);
+	}
 }
 
 SharedImageRef ResourceManager::LoadImage(const std::string &theName)
 {
-	// TODO: Implement
-	return {};
+	AutoCrit anAutoCrit(mLoadCrit);
+
+	ImageRes* aRes = (ImageRes*)GetBaseRes(ResType_Image, theName);
+	if (aRes == nullptr)
+		return nullptr;
+
+	if (!aRes->mDirectLoaded)
+	{
+		aRes->mRefCount++;
+		aRes->mDirectLoaded = true;
+	}
+
+	if ((DDImage*)aRes->mImage != nullptr)
+		return aRes->mImage;
+
+	if (aRes->mFromProgram)
+		return nullptr;
+
+	if (!DoLoadImage(aRes))
+		return nullptr;
+
+	return aRes->mImage;
 }
 
 void ResourceManager::DeleteSound(const std::string &theName)
@@ -1289,8 +1314,11 @@ int ResourceManager::LoadSound(const std::string &theName)
 
 SharedImageRef ResourceManager::GetImage(const std::string &theId)
 {
-	// TODO: Implement
-	return {};
+	ImageRes* aRes = (ImageRes*)GetBaseRes(ResType_Image, theId);
+	if (aRes == nullptr)
+		return nullptr;
+
+	return aRes->mImage;
 }
 
 int ResourceManager::GetSound(const std::string &theId)
@@ -1394,7 +1422,24 @@ PopAnim *ResourceManager::GetPopAnimThrow(const std::string &theId)
 
 std::string ResourceManager::GetIdByPath(const std::string &thePath)
 {
-	// TODO: Implement
+	std::string aPath = Upper(thePath);
+	for (int i = 0; i < (int)aPath.length(); i++)
+	{
+		if (aPath[i] == '/')
+			aPath[i] = '\\';
+	}
+
+	for (int aResType = 0; aResType < Num_ResTypes; aResType++)
+	{
+		ResMap::iterator anItr = mResMaps[aResType].begin();
+		while (anItr != mResMaps[aResType].end())
+		{
+			if (Upper(anItr->second->mPath) == aPath)
+				return anItr->second->mId;
+			++anItr;
+		}
+	}
+
 	return "";
 }
 
