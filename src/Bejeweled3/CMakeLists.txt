@@ -46,6 +46,8 @@ target_sources(${PROJECT_NAME} PRIVATE
     GraphicsRecorder.h
     UnderDialogWidget.cpp
     UnderDialogWidget.h
+    WorkerThread.cpp
+    WorkerThread.h
     PopDRMComm.cpp
     PopDRMComm.h
 )
