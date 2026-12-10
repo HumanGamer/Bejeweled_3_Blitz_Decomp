@@ -2,6 +2,11 @@
 
 using namespace Sexy;
 
+PopAnim::PopAnim(int theId, PopAnimListener *theListener)
+{
+    // TODO: Implement
+}
+
 bool PopAnim::LoadFile(const std::string &fileName, bool unknownFolded)
 {
     // TODO: Implement

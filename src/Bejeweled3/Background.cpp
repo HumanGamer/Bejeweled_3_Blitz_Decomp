@@ -343,8 +343,9 @@ void Background::LoadAnimProcStatic(void *theThis)
 }
 
 BkgPopAnim::BkgPopAnim(int theId, PopAnimListener *theListener, Background *theBackground)
+    : PopAnim(theId, theListener)
 {
-    // TODO: Implement
+    mBackground = theBackground;
 }
 
 SharedImageRef BkgPopAnim::Load_GetImageHook(const std::string &theFileDir, const std::string &theOrigName, const std::string &theRemappedName)

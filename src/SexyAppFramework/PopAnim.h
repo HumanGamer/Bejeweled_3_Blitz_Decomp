@@ -148,6 +148,8 @@ namespace Sexy
         bool mColorizeType;
 
     public:
+        PopAnim(int theId, PopAnimListener* theListener);
+
         // TODO: Implement
 
         bool LoadFile(const std::string& fileName, bool unknownFolded = false); // TODO: Figure out folded bool
