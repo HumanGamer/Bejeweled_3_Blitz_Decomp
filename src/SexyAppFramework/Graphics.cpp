@@ -386,6 +386,16 @@ void Graphics::DrawImageF(Image* theImage, float theX, float theY, const Rect& t
     mRenderDevice->BltF(theImage, theX, theY, theSrcRect, mClipRect, imageColor, mDrawMode);
 }
 
+void Graphics::DrawImageTransformF(Image *theImage, const Transform &theTransform, float x, float y)
+{
+    // TODO: Implement
+}
+
+void Graphics::DrawImageTransformF(Image *theImage, const Transform &theTransform, const Rect &theSrcRect, float x, float y)
+{
+    // TODO: Implement
+}
+
 void Graphics::ClearClipRect()
 {
     mClipRect = Rect(0, 0, mDestImage->GetWidth(), mDestImage->GetHeight());
@@ -425,6 +435,14 @@ void Graphics::TranslateF(float theTransX, float theTransY)
     mTransY += theTransY;
 }
 
+void Graphics::SetScale(float theScaleX, float theScaleY, float theOrigX, float theOrigY)
+{
+    mScaleX = theScaleX;
+    mScaleY = theScaleY;
+    mScaleOrigX = theOrigX + mTransX;
+    mScaleOrigY = theOrigY + mTransY;
+}
+
 int Graphics::WriteString(const SexyString &theString, int theX, int theY, int theWidth, int theJustification, bool drawString, int theOffset, int theLength, int theOldColor)
 {
     // TODO: Implement
@@ -441,4 +459,25 @@ Graphics3D::Graphics3D(Graphics *theGraphics, RenderDevice3D *theRenderDevice, c
     mGraphics = theGraphics;
     mRenderDevice = theRenderDevice;
     mRenderContext = theContext;
+}
+
+void Graphics3D::PushTransform(const SexyMatrix3 &transform, bool constantFolded)
+{
+    // TODO: Implement
+}
+
+void Graphics3D::PopTransform()
+{
+    // TODO: Implement
+}
+
+bool Graphics3D::SetTexture(int id, Image *theImage)
+{
+    // TODO: Implement
+    return false;
+}
+
+void Graphics3D::DrawPrimitiveEx(ulong unk1, EPrimitiveType type, const SexyVertex *vertices, int unk2, const Color &color, int unk3, float unk4, float unk5, bool constantFolded)
+{
+    // TODO: Implement
 }

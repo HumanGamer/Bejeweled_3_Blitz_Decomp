@@ -40,6 +40,16 @@ int Image::GetHeight()
     return mHeight;
 }
 
+int Image::GetCelWidth()
+{
+	return mWidth / mNumCols;
+}
+
+int Image::GetCelHeight()
+{
+	return mHeight / mNumRows;
+}
+
 AnimInfo::AnimInfo()
 {
     mAnimType = AnimType_None;

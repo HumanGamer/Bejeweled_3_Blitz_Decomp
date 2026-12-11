@@ -78,6 +78,8 @@ namespace Sexy
 
         int GetWidth();
         int GetHeight();
+        int GetCelWidth();  // returns the width of just 1 cel in a strip of images
+        int GetCelHeight(); // like above but for vertical strips
 
         virtual MemoryImage* AsMemoryImage() { return nullptr; }
 

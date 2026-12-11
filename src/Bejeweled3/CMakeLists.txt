@@ -48,6 +48,8 @@ target_sources(${PROJECT_NAME} PRIVATE
     UnderDialogWidget.h
     WorkerThread.cpp
     WorkerThread.h
+    Utils.cpp
+    Utils.h
     PopDRMComm.cpp
     PopDRMComm.h
 )

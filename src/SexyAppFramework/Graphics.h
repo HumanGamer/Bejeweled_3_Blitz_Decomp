@@ -6,6 +6,7 @@
 
 namespace Sexy
 {
+    class SexyVertex;
     class RenderDevice3D;
     class Color;
     class Image;
@@ -139,6 +140,11 @@ namespace Sexy
 
         // TODO: Implement
 
+        void DrawImageTransformF(Image* theImage, const Transform &theTransform, float x = 0, float y = 0);
+        void DrawImageTransformF(Image* theImage, const Transform &theTransform, const Rect &theSrcRect, float x = 0, float y = 0);
+
+        // TODO: Implement
+
         void ClearClipRect();
         void SetClipRect(int theX, int theY, int theWidth, int theHeight);
         void SetClipRect(const Rect& theRect);
@@ -146,6 +152,8 @@ namespace Sexy
         void ClipRect(const Rect& theRect);
         void Translate(int theTransX, int theTransY);
         void TranslateF(float theTransX, float theTransY);
+
+        void SetScale(float theScaleX, float theScaleY, float theOrigX, float theOrigY);
 
         // TODO: Implement
 
@@ -177,6 +185,16 @@ namespace Sexy
             COMPARE_ALWAYS = 0x8,
         };
 
+        enum EPrimitiveType
+        {
+            PT_PointList = 0x1,
+            PT_LineList = 0x2,
+            PT_LineStrip = 0x3,
+            PT_TriangleList = 0x4,
+            PT_TriangleStrip = 0x5,
+            PT_TriangleFan = 0x6,
+        };
+
         class Camera
         {
             // TODO: Implement
@@ -191,5 +209,12 @@ namespace Sexy
         Graphics3D(Graphics* theGraphics, RenderDevice3D* theRenderDevice, const HRenderContext& theContext);
 
         // TODO: Implement
+
+        void PushTransform(const SexyMatrix3& transform, bool concatenate = true);
+        void PopTransform();
+
+        bool SetTexture(int id, Image* theImage);
+
+        void DrawPrimitiveEx(ulong unk1, EPrimitiveType type, const SexyVertex* vertices, int unk2, const Color& color, int unk3, float unk4, float unk5, bool constantFolded = true); // TODO: Figure out folded bool
     };
 }

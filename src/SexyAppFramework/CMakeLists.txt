@@ -49,8 +49,12 @@ target_sources(${PROJECT_NAME} PRIVATE
     CurvedVal.h
     SexyMath.cpp
     SexyMath.h
+    SexyMatrix.cpp
+    SexyMatrix.h
     BSpline.cpp
     BSpline.h
+    SexyVector.cpp
+    SexyVector.h
     Dialog.cpp
     Dialog.h
     SliderListener.cpp
