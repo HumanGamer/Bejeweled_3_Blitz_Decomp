@@ -32,6 +32,11 @@ namespace Sexy
         PIEffect();
         PIEffect(const PIEffect& thePIEffect);
         ~PIEffect();
+
+        // TODO: Implement
+
+        PIEffect* Duplicate();
+
         // TODO: Implement
 
         void Update();

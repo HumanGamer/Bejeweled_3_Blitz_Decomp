@@ -38,7 +38,11 @@ namespace Sexy
         CrystalBall(const std::wstring& theLabel, int theId, ButtonListener* theListener);
         ~CrystalBall() override;
 
+        void Resize(int theX, int theY, int theWidth, int theHeight) override;
+
         void Update() override;
         void Draw(Graphics *g) override;
+
+        void MouseEnter() override;
     };
 }

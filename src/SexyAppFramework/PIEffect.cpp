@@ -17,6 +17,11 @@ PIEffect::~PIEffect()
     // TODO: Implement
 }
 
+PIEffect *PIEffect::Duplicate()
+{
+    return new PIEffect(*this);
+}
+
 void PIEffect::Update()
 {
     // TODO: Implement

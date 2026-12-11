@@ -18,12 +18,54 @@ using namespace Sexy;
 CrystalBall::CrystalBall(const std::wstring &theLabel, int theId, ButtonListener *theListener)
     : ButtonWidget(theId, theListener)
 {
-    // TODO: Implement
+	mScale.SetConstant(0.17f);
+	mZ = 0;
+	mClip = false;
+	mLabel = theLabel;
+	mTextAlpha = 1.0f;
+	mMouseOverPct = 0;
+	mDoFinger = !theLabel.empty();
+
+	mGlowEffect = PIEFFECT_CRYSTALBALL->Duplicate();
+	mGlowEffect->mEmitAfterTimeline = true;
+	mRayEffect = PIEFFECT_CRYSTALRAYS->Duplicate();
+	mRayEffect->mEmitAfterTimeline = true;
+
+	if (gIs3D)
+	{
+		mXBob.SetCurve("b;-3,3,0.003333,1,####     $~###    }####");
+		mXBob.SetMode(1);
+		mXBob.mInitAppUpdateCount = Rand() % 100;
+
+		mYBob.SetCurve("b;-3,3,0.005,1,####     $~###    }####");
+		mYBob.SetMode(1);
+		mYBob.mInitAppUpdateCount = Rand() % 100;
+	}
 }
 
 CrystalBall::~CrystalBall()
 {
-    // TODO: Implement
+	delete mGlowEffect;
+	delete mRayEffect;
+}
+
+void CrystalBall::Resize(int theX, int theY, int theWidth, int theHeight)
+{
+	Widget::Resize(theX, theY, theWidth, theHeight);
+
+	SexyTransform2D aTrans;
+	aTrans.LoadIdentity();
+
+	float aScale = mScale.GetOutVal();
+	if (mZ > 0)
+		aScale = 0.00195f / mZ * aScale;
+
+	double aSize = aScale * 5.3f;
+	aTrans.Scale(((float)mFullPct.GetOutVal() * 0.5 + 1.0) * aSize,
+		((float)mFullPct.GetOutVal() * 0.2f + 1.0) * aSize);
+
+	mGlowEffect->mDrawTransform = aTrans;
+	mRayEffect->mDrawTransform = aTrans;
 }
 
 void CrystalBall::Update()
@@ -234,4 +276,9 @@ void CrystalBall::Draw(Graphics* g)
 
 		Utils::PopScale(g);
 	}
+}
+
+void CrystalBall::MouseEnter()
+{
+	ButtonWidget::MouseEnter();
 }
