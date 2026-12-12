@@ -14,6 +14,7 @@
 #include "Resources.h"
 #include "SWTri.h"
 #include "UnderDialogWidget.h"
+#include "Utils.h"
 #include "WidgetManager.h"
 
 using namespace Sexy;
@@ -366,4 +367,31 @@ void Bej3App::PlayVoice(int theSoundId, int theInterruptId, double theVolume, in
 void Bej3App::DoUserSelectionDialog()
 {
     // TODO: Implement
+}
+
+// TODO: useDefaultFont was constant-folded, try to figure out what the original source may have done
+void Bej3App::DrawMoney(Graphics *g, long theMoney, int theX, int theY, bool useDefaultFont, bool forceOfflineDraw)
+{
+    Image* aCoinImage;
+    if ((gApp->mFacebookWidget->mLoggedIn) && (!forceOfflineDraw))
+    {
+        aCoinImage = IMAGE_DIALOG_GOLD_COIN;
+        g->SetColor(Color(255, 255, 0));
+    }
+    else
+    {
+        aCoinImage = IMAGE_DIALOG_SILVER_COIN;
+        g->SetColor(Color::White);
+    }
+
+    g->SetFont(FONT_SCORE);
+    Utils::SetFontLayerColor((ImageFont*)FONT_SCORE, "GLOW", Color::Black);
+
+    std::wstring aString = CommaSeperate(theMoney);
+    int aWidth = g->GetFont()->StringWidth(aString);
+    g->DrawString(aString, theX + S(28) / 2 - aWidth / 2, theY);
+    g->DrawImage(aCoinImage, theX - aWidth / 2 - S(28), theY - S(32));
+
+    FONT_SCORE->GetAscent();
+    FONT_SCORE->GetLineSpacing();
 }

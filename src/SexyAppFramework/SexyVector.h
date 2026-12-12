@@ -61,6 +61,7 @@ namespace Sexy
 
     public:
         SexyVertex2D();
+        SexyVertex2D(float x, float y, float u, float v);
         SexyVertex2D(float x, float y, float u, float v, uint color);
 
         // TODO: Implement

@@ -20,6 +20,7 @@
 #include "SexyCache.h"
 #include "SexyVector.h"
 #include "Tooltip.h"
+#include "Utils.h"
 #include "WidgetManager.h"
 
 namespace Sexy
@@ -697,7 +698,7 @@ void MainMenu::Draw(Graphics* g)
 		g->PopState();
 	}
 
-	/*if (mOfflineUIAlpha.GetOutVal() > 0 && mLoaded)
+	if (mOfflineUIAlpha.GetOutVal() > 0 && mLoaded)
 	{
 		g->PushState();
 		g->SetColorizeImages(true);
@@ -706,7 +707,7 @@ void MainMenu::Draw(Graphics* g)
 		int aOfsX = ImgXOfs(IMAGE_MAIN_MENU_MINI_BOOST_BAR_ID);
 		int aOfsY = ImgYOfs(IMAGE_MAIN_MENU_MINI_BOOST_BAR_ID);
 		g->DrawImage(IMAGE_MAIN_MENU_MINI_BOOST_BAR, S(aOfsX), S(aOfsY));
-		gApp->DrawMoney(g, gApp->mProfile->mStats[19], S(880), S(994), true);
+		gApp->DrawMoney(g, gApp->mProfile->mStats[19], S(880), S(994), true, true);
 		g->PopColorMult();
 
 		g->SetFont(FONT_DIALOG_HEADER);
@@ -725,7 +726,7 @@ void MainMenu::Draw(Graphics* g)
 		aOfsY = ImgYOfs(IMAGE_MAIN_MENU_LOGIN_TEXT_ID);
 		g->DrawImage(IMAGE_MAIN_MENU_LOGIN_TEXT, S(aOfsX), S(aOfsY));
 		g->PopState();
-	}*/
+	}
 
 	if (aGeomAlpha > 0 && gApp->Is3DAccelerated())
 	{
@@ -762,7 +763,7 @@ void MainMenu::Draw(Graphics* g)
 		WriteCenteredLine(g, S(600), L"Loading...");
 	}
 
-	/*if (g3D != nullptr && mLoaderAlpha.GetOutVal() > 0)
+	if (g3D != nullptr && mLoaderAlpha.GetOutVal() > 0)
 	{
 		SexyVertex2D aVertices[100];
 
@@ -807,10 +808,9 @@ void MainMenu::Draw(Graphics* g)
 		g3D->SetTexture(0, IMAGE_LOADER_WHITEDOT);
 		float aPulse = sin(mUpdateCnt * 0.03f);
 		aPulse = mLoaderAlpha.GetOutVal() * (aPulse * 0.5 * 0.5 * 0.5 + 0.75);
-		// 0x1C4 XYZRHW|DIFFUSE|SPECULAR|TEX1
-		g3D->DrawPrimitiveEx(0x1C4, Graphics3D::PT_TriangleStrip, (SexyVertex*)aVertices, 98,
+		g3D->DrawPrimitiveEx(SexyVF_XYZRHW | SexyVF_Diffuse | SexyVF_Specular | SexyVF_Tex1, Graphics3D::PT_TriangleStrip, (SexyVertex*)aVertices, 98,
 			Color(255, 255, 128, (int)(aPulse * 255)), 1, 0.0f, 0.0f);
-	}*/
+	}
 
 	if (!gApp->mTips.empty() && gApp->mTipIdx > 0)
 	{

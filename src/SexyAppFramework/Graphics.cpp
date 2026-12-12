@@ -449,6 +449,19 @@ int Graphics::WriteString(const SexyString &theString, int theX, int theY, int t
     return 0;
 }
 
+void Graphics::PushColorMult()
+{
+    mPushedColorVector.push_back(mFinalColor);
+    CalcFinalColor();
+}
+
+void Graphics::PopColorMult()
+{
+    if (!mPushedColorVector.empty())
+        mPushedColorVector.pop_back();
+    CalcFinalColor();
+}
+
 Graphics3D *Graphics::Get3D()
 {
     return mGraphics3D;

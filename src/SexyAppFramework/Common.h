@@ -155,6 +155,8 @@ namespace Sexy
     bool StringToInt(const std::wstring theString, int* theIntVal);
     bool StringToDouble(const std::wstring theString, double* theDoubleVal);
 
+    SexyString CommaSeperate(int theValue);
+
     std::string XMLDecodeString(const std::string& theString);
     std::string XMLEncodeString(const std::string& theString);
     std::wstring XMLDecodeString(const std::wstring& theString);

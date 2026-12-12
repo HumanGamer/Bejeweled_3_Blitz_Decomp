@@ -164,9 +164,31 @@ namespace Sexy
 
         // TODO: Implement
 
+        void PushColorMult();
+        void PopColorMult();
+
+        // TODO: Implement
+
 	    bool Is3D() { return mIs3D; }
         Graphics3D* Get3D();
     };
+
+    enum SexyVF
+    {
+        SexyVF_XYZ = 0x2,
+        SexyVF_XYZRHW = 0x4,
+        SexyVF_Normal = 0x10,
+        SexyVF_Diffuse = 0x40,
+        SexyVF_Specular = 0x80,
+        SexyVF_Tex1 = 0x100,
+        SexyVF_Tex2 = 0x200,
+        SexyVF_Tex3 = 0x300,
+        SexyVF_Tex4 = 0x400,
+        SexyVF_Tex5 = 0x500,
+        SexyVF_Tex6 = 0x600,
+        SexyVF_Tex7 = 0x700,
+        SexyVF_Tex8 = 0x800,
+      };
 
     class Graphics3D
     {

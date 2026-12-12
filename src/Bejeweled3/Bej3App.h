@@ -9,6 +9,7 @@ class PopDRMComm;
 
 namespace Sexy
 {
+    class Graphics;
     class SoundInstance;
     class Board;
     class ButtonWidget;
@@ -145,6 +146,8 @@ namespace Sexy
         void PlayVoice(int theSoundId, int theInterruptId, double theVolume, int thePan);
 
         void DoUserSelectionDialog();
+
+        void DrawMoney(Graphics* g, long theMoney, int theX, int theY, bool useDefaultFont, bool forceOfflineDraw);
     };
 
     extern Bej3App* gApp;

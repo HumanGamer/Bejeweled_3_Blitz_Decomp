@@ -826,6 +826,29 @@ std::string Sexy::GetPathFrom(const std::string& theRelPath, const std::string& 
 	return aNewPath;
 }
 
+SexyString Sexy::CommaSeperate(int theValue)
+{
+	// TODO: Copied from PopcapFramework v1.34, needs to be verified against decomp
+	if (theValue == 0)
+		return _S("0");
+
+	SexyString aCurString;
+
+	int aPlace = 0;
+	int aCurValue = theValue;
+
+	while (aCurValue > 0)
+	{
+		if ((aPlace != 0) && (aPlace % 3 == 0))
+			aCurString = _S(',') + aCurString;
+		aCurString = (SexyChar) (_S('0') + (aCurValue % 10)) + aCurString;
+		aCurValue /= 10;
+		aPlace++;
+	}
+
+	return aCurString;
+}
+
 std::string Sexy::XMLDecodeString(const std::string& theString)
 {
 	// TODO: Copied from PopcapFramework v1.34, needs to be verified against decomp

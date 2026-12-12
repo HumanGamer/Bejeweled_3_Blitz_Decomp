@@ -202,7 +202,7 @@ void CrystalBall::Draw(Graphics* g)
 			if (g3D != nullptr)
 			{
 				g3D->SetTexture(0, mImage);
-				g3D->DrawPrimitiveEx(452, Graphics3D::PT_TriangleStrip, aTriStrip, 60, Color::White,
+				g3D->DrawPrimitiveEx(SexyVF_XYZRHW | SexyVF_Diffuse | SexyVF_Specular | SexyVF_Tex1, Graphics3D::PT_TriangleStrip, aTriStrip, 60, Color::White,
 					Graphics::DRAWMODE_NORMAL, 0, 0);
 			}
 		}
