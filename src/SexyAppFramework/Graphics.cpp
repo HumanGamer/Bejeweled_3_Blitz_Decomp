@@ -445,8 +445,98 @@ void Graphics::SetScale(float theScaleX, float theScaleY, float theOrigX, float 
 
 int Graphics::WriteString(const SexyString &theString, int theX, int theY, int theWidth, int theJustification, bool drawString, int theOffset, int theLength, int theOldColor)
 {
-    // TODO: Implement
-    return 0;
+	if (theOldColor==-1)
+	{
+	    const Color& aColor = (!mPushedColorVector.empty()) ? mFinalColor : mColor;
+	    theOldColor = aColor.ToInt();
+	}
+    
+    // TODO: Copied from PopcapFramework 1.34, needs to be verified against decomp
+
+	if (drawString)
+	{
+		switch (theJustification)
+		{
+		case 0:
+			theX += (theWidth - WriteString(theString, theX, theY, theWidth, -1, false, theOffset, theLength, theOldColor))/2;
+			break;
+		case 1:
+			theX += theWidth - WriteString(theString, theX, theY, theWidth, -1, false, theOffset, theLength, theOldColor);
+			break;
+		}
+	}
+
+	if(theLength<0 || theOffset+theLength>(int)theString.length())
+		theLength = (int)theString.length();
+	else
+		theLength = theOffset + theLength;
+
+
+	SexyString aString;
+	int aXOffset = 0;
+
+	for (int i = theOffset; i < theLength; i++)
+	{
+		if ((theString[i] == '^') && mWriteColoredString)
+		{
+			if (i+1<theLength && theString[i+1] == '^') // literal '^'
+			{
+				aString += _S('^');
+				i++;
+			}
+			else if (i>theLength-8) // badly formatted color specification
+				break;
+			else // change color instruction
+			{
+				DWORD aColor = 0;
+				if (theString[i+1]==_S('o'))
+				{
+					if (sexystrncmp(theString.c_str()+i+1, _S("oldclr"), 6) == 0)
+						aColor = theOldColor;
+				}
+				else
+				{
+					for (int aDigitNum = 0; aDigitNum < 6; aDigitNum++)
+					{
+						SexyChar aChar = theString[i+aDigitNum+1];
+						int aVal = 0;
+
+						if ((aChar >= _S('0')) && (aChar <= _S('9')))
+							aVal = aChar - _S('0');
+						else if ((aChar >= _S('A')) && (aChar <= _S('F')))
+							aVal = (aChar - _S('A')) + 10;
+						else if ((aChar >= _S('a')) && (aChar <= _S('f')))
+							aVal = (aChar - _S('a')) + 10;
+
+						aColor += (aVal << ((5 - aDigitNum) * 4));
+					}
+				}
+
+				if (drawString)
+				{
+					DrawString(aString, theX + aXOffset, theY);
+					SetColor(Color((aColor >> 16) & 0xFF, (aColor >> 8) & 0xFF, (aColor) & 0xFF, GetColor().mAlpha));
+				}
+
+				i += 7;
+
+				aXOffset += GetFont()->StringWidth(aString);
+
+				aString = _S("");
+			}
+		}
+		else
+			aString += theString[i];
+	}
+
+	if (drawString)
+	{
+		DrawString(aString, theX + aXOffset, theY);
+	}
+
+	aXOffset += GetFont()->StringWidth(aString);
+
+	return aXOffset;
 }
 
 void Graphics::PushColorMult()
