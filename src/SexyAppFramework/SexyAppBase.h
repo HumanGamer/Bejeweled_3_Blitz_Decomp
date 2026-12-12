@@ -521,6 +521,13 @@ namespace Sexy
         virtual void SwitchScreenMode(bool wantWindowed);
         virtual void SwitchScreenMode(bool wantWindowed, bool is3d, bool force = false);
 
+        // Dialogs
+        virtual Dialog* DoDialog(int theDialogId, bool isModal, const SexyString& theDialogHeader, const SexyString& theDialogLines, const SexyString& theDialogFooter, int theButtonMode);
+        virtual Dialog* GetDialog(int theDialogId);
+        // TODO: Implement
+        virtual int GetDialogCount();
+        // TODO: Implement
+
         virtual bool IsAltKeyUsed(WPARAM wParam);
         virtual bool DebugKeyDown(int theKey);
         virtual bool DebugKeyDownAsync(int theKey, bool ctrlDown, bool altDown);

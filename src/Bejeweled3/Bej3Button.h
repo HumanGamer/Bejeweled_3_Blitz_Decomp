@@ -13,6 +13,7 @@ namespace Sexy
         float mAlpha;
 
     public:
+        Bej3ButtonWidget(int theId, ButtonListener* listener);
         // TODO: Implement
     };
 }

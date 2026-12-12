@@ -55,6 +55,9 @@ namespace Sexy
 
         virtual void MarkAllDirty();
 
+        // TODO: Implement
+
+        virtual void PutInfront(Widget* theWidget, Widget* theRefWidget);
         virtual Point GetAbsPos(); // relative to top level
 
         virtual void MarkDirty();

@@ -50,6 +50,26 @@ int Image::GetCelHeight()
 	return mHeight / mNumRows;
 }
 
+Rect Image::GetCelRect(int theCel)
+{
+    int h = GetCelHeight();
+    int w = GetCelWidth();
+    int x = (theCel % mNumCols) * w;
+    int y = (theCel / mNumCols) * h;
+
+    return Rect(x, y, w, h);
+}
+
+Rect Image::GetCelRect(int theCol, int theRow)
+{
+    int h = GetCelHeight();
+    int w = GetCelWidth();
+    int x = theCol * w;
+    int y = theRow * h;
+
+    return Rect(x, y, w, h);
+}
+
 AnimInfo::AnimInfo()
 {
     mAnimType = AnimType_None;

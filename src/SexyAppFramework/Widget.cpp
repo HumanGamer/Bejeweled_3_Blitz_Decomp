@@ -61,6 +61,8 @@ void Widget::WidgetRemovedHelper()
     mWidgetManager = NULL;
 }
 
+void Widget::OrderInManagerChanged() {}
+
 void Widget::SetVisible(bool isVisible)
 {
     if (mVisible == isVisible)

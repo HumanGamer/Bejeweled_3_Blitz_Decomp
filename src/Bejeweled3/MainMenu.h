@@ -78,6 +78,8 @@ namespace Sexy
         void Update() override;
         void Draw(Graphics *g) override;
 
+        Bej3ButtonWidget* NewButton(Image* theImage, int theId, ButtonListener* theListener);
+
         // TODO: Implement
     };
 }

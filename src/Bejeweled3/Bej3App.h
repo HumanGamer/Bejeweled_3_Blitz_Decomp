@@ -9,8 +9,6 @@ class PopDRMComm;
 
 namespace Sexy
 {
-    int S(int theNum);
-
     class SoundInstance;
     class Board;
     class ButtonWidget;
@@ -145,7 +143,17 @@ namespace Sexy
         void PlaySample(int theSoundId, int thePan, double theVolume, double theNumSteps);
 
         void PlayVoice(int theSoundId, int theInterruptId, double theVolume, int thePan);
+
+        void DoUserSelectionDialog();
     };
 
     extern Bej3App* gApp;
+
+    // Originally this was just int and wasn't inlined (in most cases).
+    // But this is a better way of doing it.
+    template<typename T>
+    T S(T theNum)
+    {
+        return theNum * static_cast<T>(gApp->mArtRes) / static_cast<T>(1200);
+    }
 }

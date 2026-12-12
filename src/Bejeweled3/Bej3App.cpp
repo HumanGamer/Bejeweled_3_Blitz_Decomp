@@ -30,11 +30,6 @@ constexpr int ONLINE_BOOST_COSTS[NUM_BOOSTS]
     5000, 7500, 5500, 2500, 3500
 };
 
-int Sexy::S(int theNum)
-{
-    return theNum * gApp->mArtRes / 1200;
-}
-
 Bej3App::Bej3App()
 {
     mLogDebugViewToFile = false;
@@ -279,36 +274,36 @@ void Bej3App::Init()
     mBlitzBackground = new Background(_S("images\\1200\\backgrounds\\blitz\\blitz.pam"));
     mBlitzBackground->mZOrder = -1;
     mBlitzBackground->Resize(
-        -160 * mArtRes / 1200,
+        S(-160),
         0,
-        1920 * mArtRes / 1200,
-        1200 * mArtRes / 1200);
+        S(1920),
+        S(1200));
     mBlitzBackground->mKeepFlatImage = true;
 
     mBlitzBackgroundLo = new Background(_S("images\\1200\\backgrounds\\blitz_lo\\blitz_lo.pam"));
     mBlitzBackgroundLo->mZOrder = -1;
     mBlitzBackgroundLo->Resize(
-        -160 * mArtRes / 1200,
+        S(-160),
         0,
-        1920 * mArtRes / 1200,
-        1200 * mArtRes / 1200);
+        S(1920),
+        S(1200));
     mBlitzBackgroundLo->mKeepFlatImage = true;
 
     mBlitzBackgroundReplay = new Background(_S("images\\1200\\backgrounds\\blitz_lo\\blitz_lo.pam"));
     mBlitzBackgroundReplay->mZOrder = -1;
     mBlitzBackgroundReplay->Resize(
-        -160 * mArtRes / 1200,
+        S(-160),
         0,
-        1920 * mArtRes / 1200,
-        1200 * mArtRes / 1200);
+        S(1920),
+        S(1200));
     mBlitzBackgroundReplay->mKeepFlatImage = true;
 
     mMainMenu = new MainMenu();
     mMainMenu->Resize(Rect(
-        -160 * mArtRes / 1200,
+        S(-160),
         0,
-        1920 * mArtRes / 1200,
-        1200 * mArtRes / 1200));
+        S(1920),
+        S(1200)));
     mMainMenu->ResizeButtons();
 
     mWidgetManager->AddWidget(mMainMenu);
@@ -364,6 +359,11 @@ void Bej3App::PlaySample(int theSoundId, int thePan, double theVolume, double th
 }
 
 void Bej3App::PlayVoice(int theSoundId, int theInterruptId, double theVolume, int thePan)
+{
+    // TODO: Implement
+}
+
+void Bej3App::DoUserSelectionDialog()
 {
     // TODO: Implement
 }

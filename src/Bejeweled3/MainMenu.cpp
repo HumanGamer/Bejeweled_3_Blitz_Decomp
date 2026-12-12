@@ -12,6 +12,7 @@
 #include "ImageFont.h"
 #include "OptionsDialog.h"
 #include "PopAnim.h"
+#include "PopDRMComm.h"
 #include "Profile.h"
 #include "RecordsScreen.h"
 #include "ResourceManager.h"
@@ -111,7 +112,65 @@ MainMenu::~MainMenu()
 
 void MainMenu::ResizeButtons()
 {
-    // TODO: Implement
+	// TODO: Only checked for 1.0.6.7260, there are probably differences in 1.0.9.7400
+
+	if (!mLoaded)
+		return;
+
+	if (mRotation.GetOutVal() != 0)
+	{
+		if ((mLeftButton->mDisabled) && (mRotation.GetOutVal() == -1.0))
+		{
+			mLeftButton->SetDisabled(false);
+			mLeftButton->mRightArrowPct.SetCurve("b;0,1,0.02,1,#28b         ~~###");
+		}
+		else if ((mRightButton->mDisabled) && (mRotation.GetOutVal() == 1.0))
+		{
+			mRightButton->SetDisabled(false);
+			mRightButton->mLeftArrowPct.SetCurve("b;0,1,0.02,1,#28b         ~~###");
+		}
+		return;
+	}
+
+	if (mFirstRotate)
+	{
+		if (gApp->mProfile->mProfileList.size() > 1)
+			gApp->DoUserSelectionDialog();
+		mFirstRotate = false;
+
+		if (gApp->mDRMComm->mConnected && gApp->mIsRegistered && !gApp->mRegCodeNotNeeded)
+		{
+			bool aShown = false;
+			gApp->RegistryReadBoolean("RegisteredDialogShown", &aShown);
+			if (!aShown)
+				gApp->mWaitingForRegUpdateTicks = 500;
+		}
+	}
+
+	// TODO: Figure out what dialog '5' is supposed to be and use an enum
+	if (mFirstLoginRotate && gApp->mProfile->mFacebookAutoLogin && gApp->GetDialog(5) == nullptr)
+		mWantsLoginScreen = true;
+
+	mLeftButton->SetDisabled(false);
+	mRightButton->SetDisabled(false);
+	mHelpButton->SetDisabled(false);
+	mQuitButton->SetDisabled(false);
+	mPlayCrystalBall->SetDisabled(false);
+
+	if (mFacebookButton != nullptr)
+		mFacebookButton->Resize(Rect(S(ImgXOfs(IMAGE_MAIN_MENU_LOGIN_BUTTON_ID)), S(ImgYOfs(IMAGE_MAIN_MENU_LOGIN_BUTTON_ID)),
+			IMAGE_MAIN_MENU_LOGIN_BUTTON->GetCelWidth(), IMAGE_MAIN_MENU_LOGIN_BUTTON->GetCelHeight()));
+
+	if (mBoostButton != nullptr)
+		mBoostButton->Resize(Rect(S(ImgXOfs(IMAGE_MAIN_MENU_BOOST_BUTTON_ID)), S(ImgYOfs(IMAGE_MAIN_MENU_BOOST_BUTTON_ID)),
+			IMAGE_MAIN_MENU_BOOST_BUTTON->GetCelWidth(), IMAGE_MAIN_MENU_BOOST_BUTTON->GetCelHeight()));
+
+	if (mLogoutButton != nullptr)
+		mLogoutButton->Resize(Rect(S(ImgXOfs(IMAGE_MAIN_MENU_LOGOUT_BUTTON_ID)), S(ImgYOfs(IMAGE_MAIN_MENU_LOGOUT_BUTTON_ID)),
+			IMAGE_MAIN_MENU_LOGOUT_BUTTON->GetCelWidth(), IMAGE_MAIN_MENU_LOGOUT_BUTTON->GetCelHeight()));
+
+	if (gApp->mBoostWidget != nullptr)
+		gApp->mBoostWidget->SetVisible(true);
 }
 
 void MainMenu::SetupBackground()
@@ -131,7 +190,7 @@ void MainMenu::SetupBackground()
     mBackground->mZOrder = -1;
 
     double val = mRotation.GetOutVal(1920 * gApp->mArtRes);
-    mBackground->Resize((int)((-1120.0 - val * 960.0) * (double)gApp->mArtRes / 1200.0), 0, 1920 * gApp->mArtRes / 1200, 1200 * gApp->mArtRes / 1200);
+    mBackground->Resize(S(-1120.0 - val * 960.0), 0, S(1920), S(1200));
 
 	mPlayCrystalBall->mImage = gApp->mBlitzBackground->GetBackgroundImage();
 }
@@ -213,33 +272,33 @@ void MainMenu::Update()
 		mUserButton = new ButtonWidget(4, this);
 		mUserButton->mBtnNoDraw = true;
 		mUserButton->mDoFinger = true;
-		mUserButton->Resize(mWidth / 2 - (250 * gApp->mArtRes / 1200), (795 * gApp->mArtRes / 1200), (500 * gApp->mArtRes / 1200), (90 * gApp->mArtRes / 1200));
+		mUserButton->Resize(mWidth / 2 - S(250), S(795), S(500), S(90));
 		AddWidget(mUserButton);
 
-		/*mBoostButton = NewButton(IMAGE_MAIN_MENU_BOOST_BUTTON, 5, this);
+		mBoostButton = NewButton(IMAGE_MAIN_MENU_BOOST_BUTTON, 5, this);
 		mBoostButton->mIconImage = IMAGE_MAIN_MENU_BOOSTS_TEXT;
-		mBoostButton->Resize(Rect((ImgXOfs(IMAGE_MAIN_MENU_BOOST_BUTTON) * gApp->mArtRes / 1200), (ImgYOfs(IMAGE_MAIN_MENU_BOOST_BUTTON) * gApp->mArtRes / 1200),
+		mBoostButton->Resize(Rect(S(ImgXOfs(IMAGE_MAIN_MENU_BOOST_BUTTON_ID)), S(ImgYOfs(IMAGE_MAIN_MENU_BOOST_BUTTON_ID)),
 			IMAGE_MAIN_MENU_BOOST_BUTTON->GetCelWidth(), IMAGE_MAIN_MENU_BOOST_BUTTON->GetCelHeight()));
 		mBoostButton->mAlpha = 0;
 		PutInfront(mBoostButton, mBackground);
 		AddWidget(mBoostButton);
 
 		mFacebookButton = NewButton(IMAGE_MAIN_MENU_LOGIN_BUTTON, 0, this);
-		mFacebookButton->Resize(Rect((ImgXOfs(IMAGE_MAIN_MENU_LOGIN_BUTTON) * gApp->mArtRes / 1200), (ImgYOfs(IMAGE_MAIN_MENU_LOGIN_BUTTON) * gApp->mArtRes / 1200),
+		mFacebookButton->Resize(Rect(S(ImgXOfs(IMAGE_MAIN_MENU_LOGIN_BUTTON_ID)), S(ImgYOfs(IMAGE_MAIN_MENU_LOGIN_BUTTON_ID)),
 			IMAGE_MAIN_MENU_LOGIN_BUTTON->GetCelWidth(), IMAGE_MAIN_MENU_LOGIN_BUTTON->GetCelHeight()));
 		mFacebookButton->mAlpha = 0;
 		PutInfront(mFacebookButton, mBackground);
 		AddWidget(mFacebookButton);
 
 		mLogoutButton = NewButton(IMAGE_MAIN_MENU_LOGOUT_BUTTON, 6, this);
-		mLogoutButton->Resize(Rect((ImgXOfs(IMAGE_MAIN_MENU_LOGOUT_BUTTON) * gApp->mArtRes / 1200), (ImgYOfs(IMAGE_MAIN_MENU_LOGOUT_BUTTON) * gApp->mArtRes / 1200),
+		mLogoutButton->Resize(Rect(S(ImgXOfs(IMAGE_MAIN_MENU_LOGOUT_BUTTON_ID)), S(ImgYOfs(IMAGE_MAIN_MENU_LOGOUT_BUTTON_ID)),
 			IMAGE_MAIN_MENU_LOGOUT_BUTTON->GetCelWidth(), IMAGE_MAIN_MENU_LOGOUT_BUTTON->GetCelHeight()));
 		mLogoutButton->mAlpha = 0;
 		PutInfront(mLogoutButton, mBackground);
 		AddWidget(mLogoutButton);
 
 		mHelpButton = new Bej3ButtonWidget(7, this);
-		mHelpButton->Resize(Rect((ImgXOfs(IMAGE_MAIN_MENU_HELP_BUTTON) * gApp->mArtRes / 1200), (ImgYOfs(IMAGE_MAIN_MENU_HELP_BUTTON) * gApp->mArtRes / 1200),
+		mHelpButton->Resize(Rect(S(ImgXOfs(IMAGE_MAIN_MENU_HELP_BUTTON_ID)), S(ImgYOfs(IMAGE_MAIN_MENU_HELP_BUTTON_ID)),
 			IMAGE_MAIN_MENU_HELP_BUTTON->GetCelWidth(), IMAGE_MAIN_MENU_HELP_BUTTON->GetCelHeight()));
 		mHelpButton->mButtonImage = IMAGE_MAIN_MENU_HELP_BUTTON;
 		mHelpButton->mNormalRect = IMAGE_MAIN_MENU_HELP_BUTTON->GetCelRect(1);
@@ -253,7 +312,7 @@ void MainMenu::Update()
 		AddWidget(mHelpButton);
 
 		mQuitButton = new Bej3ButtonWidget(3, this);
-		mQuitButton->Resize(Rect((ImgXOfs(IMAGE_MAIN_MENU_QUIT_BUTTON) * gApp->mArtRes / 1200), (ImgYOfs(IMAGE_MAIN_MENU_QUIT_BUTTON) * gApp->mArtRes / 1200),
+		mQuitButton->Resize(Rect(S(ImgXOfs(IMAGE_MAIN_MENU_QUIT_BUTTON_ID)), S(ImgYOfs(IMAGE_MAIN_MENU_QUIT_BUTTON_ID)),
 			IMAGE_MAIN_MENU_QUIT_BUTTON->GetCelWidth(), IMAGE_MAIN_MENU_QUIT_BUTTON->GetCelHeight()));
 		mQuitButton->mButtonImage = IMAGE_MAIN_MENU_QUIT_BUTTON;
 		mQuitButton->mNormalRect = IMAGE_MAIN_MENU_QUIT_BUTTON->GetCelRect(1);
@@ -264,7 +323,7 @@ void MainMenu::Update()
 		mQuitButton->mFrameNoDraw = true;
 		mQuitButton->mDoFinger = true;
 		PutInfront(mQuitButton, mBackground);
-		AddWidget(mQuitButton);*/
+		AddWidget(mQuitButton);
 
 		ResizeButtons();
 
@@ -300,7 +359,7 @@ void MainMenu::Update()
 		ResizeButtons();
 
 	if (mRotation.IsInitialized())
-		mBackground->Resize((int)((-1120.0 - mRotation.GetOutVal() * 960.0) * gApp->mArtRes / 1200.0), 0, 1920 * gApp->mArtRes / 1200, 1200 * gApp->mArtRes / 1200);
+		mBackground->Resize((S(-1120.0 - mRotation.GetOutVal() * 960.0)), 0, S(1920), S(1200));
 
 	//////////////////////////////////////////////////////////////////////////
 	/// 3D Cameras ///
@@ -338,7 +397,7 @@ void MainMenu::Update()
 		bool aVisible = false;
 		if (mRotation.GetOutVal() < -0.001)
 		{
-			mOptionsDialog->Move((int)(mRotation.GetOutVal() * (-1920.0 * gApp->mArtRes / 1200) - (1450.0 * gApp->mArtRes / 1200)), 280 * gApp->mArtRes / 1200);
+			mOptionsDialog->Move((int)(mRotation.GetOutVal() * S(-1920.0) - S(1450.0)), S(280));
 			aVisible = true;
 		}
 		mOptionsDialog->SetVisible(aVisible);
@@ -349,7 +408,7 @@ void MainMenu::Update()
 		bool aVisible = false;
 		if (mRotation.GetOutVal() > 0.001)
 		{
-			mRecordsScreen->Resize((int)(mRotation.GetOutVal() * (-1920.0 * gApp->mArtRes / 1200) + (2080.0 * gApp->mArtRes / 1200)), 0, 1600 * gApp->mArtRes / 1200, 1200 * gApp->mArtRes / 1200);
+			mRecordsScreen->Resize((int)(mRotation.GetOutVal() * S(-1920.0) + S(2080.0)), 0, S(1600), S(1200));
 			aVisible = true;
 		}
 		mRecordsScreen->SetVisible(aVisible);
@@ -466,8 +525,8 @@ void MainMenu::Update()
 	{
 		gApp->mTooltipManager->RequestTooltip(this, L"BOOSTS",
 			L"^FFAACC^Use Coins to buy Boosts to enhance your game play!",
-			Point(mBoostButton->mX + mBoostButton->mWidth / 2 - 160 * gApp->mArtRes / 1200, 50 * gApp->mArtRes / 1200 + mBoostButton->mY),
-			370 * gApp->mArtRes / 1200, 0, 100);
+			Point(mBoostButton->mX + mBoostButton->mWidth / 2 - S(160), S(50) + mBoostButton->mY),
+			S(370), 0, 100);
 	}
 
 	MarkDirty();
@@ -521,7 +580,7 @@ void MainMenu::Draw(Graphics* g)
 			float aX, aY;
 
 			aPos = mButtonCamera.EyeToScreen(SexyVector3(-1.0f, 2.15f, 0.0f).Enter(mButtonCamera.mCoords));
-			aX = gApp->mScreenBounds.mX + 160 * gApp->mArtRes / 1200 + aPos.x * gApp->mScreenBounds.mWidth;
+			aX = gApp->mScreenBounds.mX + S(160) + aPos.x * gApp->mScreenBounds.mWidth;
 			aY = aPos.y * gApp->mScreenBounds.mHeight;
 			aTrans.RotateDeg(mUpdateCnt * 0.3f);
 			aTrans.Scale(1.4f, 0.2f);
@@ -532,7 +591,7 @@ void MainMenu::Draw(Graphics* g)
 			g->DrawImageTransform(IMAGE_CRYSTAL_SHADOW, aTrans, aX, aY);
 
 			aPos = mButtonCamera.EyeToScreen(SexyVector3(0.6f, 2.15f, 0.0f).Enter(mButtonCamera.mCoords));
-			aX = gApp->mScreenBounds.mX + 160 * gApp->mArtRes / 1200 + aPos.x * gApp->mScreenBounds.mWidth;
+			aX = gApp->mScreenBounds.mX + S(160) + aPos.x * gApp->mScreenBounds.mWidth;
 			aY = aPos.y * gApp->mScreenBounds.mHeight;
 			aTrans.Reset();
 			aTrans.RotateDeg(mUpdateCnt * 0.3f + 90.0f);
@@ -544,7 +603,7 @@ void MainMenu::Draw(Graphics* g)
 			g->DrawImageTransform(IMAGE_CRYSTAL_SHADOW, aTrans, aX, aY);
 
 			aPos = mButtonCamera.EyeToScreen(SexyVector3(-0.2f, 2.15f, 0.0f).Enter(mButtonCamera.mCoords));
-			aX = gApp->mScreenBounds.mX + 160 * gApp->mArtRes / 1200 + aPos.x * gApp->mScreenBounds.mWidth;
+			aX = gApp->mScreenBounds.mX + S(160) + aPos.x * gApp->mScreenBounds.mWidth;
 			aY = aPos.y * gApp->mScreenBounds.mHeight;
 			aTrans.Reset();
 			aTrans.RotateDeg(mUpdateCnt * 0.3f + 180.0f);
@@ -586,25 +645,25 @@ void MainMenu::Draw(Graphics* g)
 		g->PushColorMult();
 		int aOfsX = ImgXOfs(IMAGE_MAIN_MENU_MINI_BOOST_BAR_ID);
 		int aOfsY = ImgYOfs(IMAGE_MAIN_MENU_MINI_BOOST_BAR_ID);
-		g->DrawImage(IMAGE_MAIN_MENU_MINI_BOOST_BAR, gApp->mArtRes * aOfsX / 1200, gApp->mArtRes * aOfsY / 1200);
-		gApp->DrawMoney(g, gApp->mProfile->mStats[19], 880 * gApp->mArtRes / 1200, 994 * gApp->mArtRes / 1200, true);
+		g->DrawImage(IMAGE_MAIN_MENU_MINI_BOOST_BAR, S(aOfsX), S(aOfsY));
+		gApp->DrawMoney(g, gApp->mProfile->mStats[19], S(880), S(994), true);
 		g->PopColorMult();
 
 		g->SetFont(FONT_DIALOG_HEADER);
 		g->SetColor(Color(255, 255, 255, (int)(mUnderLoginUIAlpha.GetOutVal() * (mOfflineUIAlpha.GetOutVal() * 255))));
 		Utils::SetFontLayerColor((ImageFont*)FONT_DIALOG_HEADER, "OUTLINE", Color(64, 0, 32));
 		Utils::SetFontLayerColor((ImageFont*)FONT_DIALOG_HEADER, "GLOW", Color(224, 64, 160));
-		g->WriteString(gApp->mProfile->mProfileName, 960 * gApp->mArtRes / 1200, 840 * gApp->mArtRes / 1200, -1, 0);
+		g->WriteString(gApp->mProfile->mProfileName, S(960), S(840), -1, 0);
 
 		g->SetFont(FONT_LINK);
 		g->SetColor(mUserButton->mIsOver ? Color(255, 200, 255) : Color::White);
 		g->mColor.mAlpha = (int)(mUnderLoginUIAlpha.GetOutVal() * (mOfflineUIAlpha.GetOutVal() * 255));
-		g->WriteString(L"Click here to change user", 960 * gApp->mArtRes / 1200, 880 * gApp->mArtRes / 1200, -1, 0);
+		g->WriteString(L"Click here to change user", S(960), S(880), -1, 0);
 
 		g->SetColor(Color(255, 255, 255, g->mColor.mAlpha));
 		aOfsX = ImgXOfs(IMAGE_MAIN_MENU_LOGIN_TEXT_ID);
 		aOfsY = ImgYOfs(IMAGE_MAIN_MENU_LOGIN_TEXT_ID);
-		g->DrawImage(IMAGE_MAIN_MENU_LOGIN_TEXT, gApp->mArtRes * aOfsX / 1200, gApp->mArtRes * aOfsY / 1200);
+		g->DrawImage(IMAGE_MAIN_MENU_LOGIN_TEXT, S(aOfsX), S(aOfsY));
 		g->PopState();
 	}*/
 
@@ -614,7 +673,7 @@ void MainMenu::Draw(Graphics* g)
 		g->PushState();
 		g->SetColorizeImages(true);
 		g->SetColor(Color((int)(aBright * 255), (int)(aBright * 255), (int)(aBright * 255), (int)(255 * aGeomAlpha)));
-		g->DrawImage(IMAGE_LOADER_GEOM_GLOW, (int)((-1.0 - mRotation.GetOutVal()) * (1200 * gApp->mArtRes / 1200)), 0);
+		g->DrawImage(IMAGE_LOADER_GEOM_GLOW, (int)((-1.0 - mRotation.GetOutVal()) * S(1200)), 0);
 		g->PopState();
 	}
 
@@ -622,7 +681,7 @@ void MainMenu::Draw(Graphics* g)
 	{
 		g->SetColorizeImages(true);
 		g->SetColor(Color(255, 255, 255, (int)(mLogoAlpha.GetOutVal() * 255)));
-		g->DrawImage(IMAGE_LOADER_POPCAP, mWidth / 2 - IMAGE_LOADER_POPCAP->mWidth / 2, 300 * gApp->mArtRes / 1200);
+		g->DrawImage(IMAGE_LOADER_POPCAP, mWidth / 2 - IMAGE_LOADER_POPCAP->mWidth / 2, S(300));
 	}
 
 	if (!SexyCache::Connected() || mLoaded)
@@ -633,14 +692,14 @@ void MainMenu::Draw(Graphics* g)
 			aPulse = mLoaderAlpha.GetOutVal() * (aPulse * 0.5 * 0.5 * 0.5 + 0.75);
 			g->SetColor(Color(255, 255, 255, (int)(aPulse * 255)));
 			g->SetFont(FONT_MULTIPLIER);
-			WriteCenteredLine(g, 850 * gApp->mArtRes / 1200, L"Loading...");
+			WriteCenteredLine(g, S(850), L"Loading...");
 		}
 	}
 	else
 	{
 		g->SetColor(Color::White);
 		g->SetFont(FONT_MULTIPLIER);
-		WriteCenteredLine(g, 600 * gApp->mArtRes / 1200, L"Loading...");
+		WriteCenteredLine(g, S(600), L"Loading...");
 	}
 
 	/*if (g3D != nullptr && mLoaderAlpha.GetOutVal() > 0)
@@ -649,11 +708,11 @@ void MainMenu::Draw(Graphics* g)
 
 		float aPct = 0;
 		float aBaseStep = mDispLoadPct * (1.0f / 49.0f);
-		int aStartRad = 180 * gApp->mArtRes / 1200;
-		int aTop = 300 * gApp->mArtRes / 1200;
+		int aStartRad = S(180);
+		int aTop = S(300);
 		int aCenterX = mWidth / 2;
 		double aScreenCenterX = aCenterX + g->mTransX;
-		int aRadStep = 60 * gApp->mArtRes / 1200;
+		int aRadStep = S(60);
 
 		for (int i = 0; i < 50; i++)
 		{
@@ -699,10 +758,25 @@ void MainMenu::Draw(Graphics* g)
 		g->SetColor(Color(255, 255, 255, (int)(mTipTextAlpha.GetOutVal() * 255 * aAlpha)));
 		g->SetFont(FONT_LOADER_TIP);
 		((ImageFont*)g->mFont)->PushLayerColor("GLOW", Color(64, 0, 32, 128));
-		g->WriteString(gApp->mTips[(gApp->mTipIdx - 1) % gApp->mTips.size()], mWidth / 2, 1165 * gApp->mArtRes / 1200, -1, 0);
+		g->WriteString(gApp->mTips[(gApp->mTipIdx - 1) % gApp->mTips.size()], mWidth / 2, S(1165), -1, 0);
 		((ImageFont*)g->mFont)->PopLayerColor("GLOW");
 	}
 
 	if (mLoaded)
 		mHighestVirtFPS = max(mHighestVirtFPS, (float)gApp->mCurVFPS);
+}
+
+Bej3ButtonWidget *MainMenu::NewButton(Image *theImage, int theId, ButtonListener *theListener)
+{
+	Bej3ButtonWidget* aButton = new Bej3ButtonWidget(theId, theListener);
+	aButton->mButtonImage = theImage;
+	aButton->mNormalRect = theImage->GetCelRect(0);
+	aButton->mOverRect = theImage->GetCelRect(1);
+	aButton->mDownRect = theImage->GetCelRect(2);
+	aButton->mOverAlphaSpeed = 0.1;
+	aButton->mOverAlphaFadeInSpeed = 0.2;
+	aButton->mHasAlpha = true;
+	aButton->mDoFinger = true;
+	aButton->mLabelOffsetY = S(-3);
+	return aButton;
 }

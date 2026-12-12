@@ -95,8 +95,8 @@ void CrystalBall::Draw(Graphics* g)
 	}
 
 	g->PushState();
-	g->TranslateF(mWidth * 0.5 + (1.0 - mFullPct.GetOutVal()) * (mXBob.GetOutVal() * gApp->mArtRes / 1200.0),
-		mHeight * 0.5 + (1.0 - mFullPct.GetOutVal()) * (mYBob.GetOutVal() * gApp->mArtRes / 1200.0));
+	g->TranslateF(mWidth * 0.5 + (1.0 - mFullPct.GetOutVal()) * S(mXBob.GetOutVal()),
+		mHeight * 0.5 + (1.0 - mFullPct.GetOutVal()) * S(mYBob.GetOutVal()));
 
 	float aScale = mScale.GetOutVal();
 	if (mZ > 0)
@@ -114,7 +114,7 @@ void CrystalBall::Draw(Graphics* g)
 	}
 
 	mRayEffect->mDrawTransform.LoadIdentity();
-	mRayEffect->mDrawTransform.Scale((float)gApp->mArtRes * aScaleX / 1200.0, (float)gApp->mArtRes * aScaleY / 1200.0);
+	mRayEffect->mDrawTransform.Scale((float)S(aScaleX), (float)S(aScaleY));
 	mRayEffect->Draw(g);
 
 	g->SetColor(Color::White);
@@ -209,7 +209,7 @@ void CrystalBall::Draw(Graphics* g)
 	}
 
 	mGlowEffect->mDrawTransform.LoadIdentity();
-	mGlowEffect->mDrawTransform.Scale((float)gApp->mArtRes * aScaleX / 1200.0, (float)gApp->mArtRes * aScaleY / 1200.0);
+	mGlowEffect->mDrawTransform.Scale((float)S(aScaleX), (float)S(aScaleY));
 	mGlowEffect->Draw(g);
 
 	if (g3D != nullptr)

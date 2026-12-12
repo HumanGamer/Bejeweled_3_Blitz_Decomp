@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Common.h"
+#include "Rect.h"
 
 namespace Sexy
 {
@@ -80,6 +81,11 @@ namespace Sexy
         int GetHeight();
         int GetCelWidth();  // returns the width of just 1 cel in a strip of images
         int GetCelHeight(); // like above but for vertical strips
+
+        // TODO: Implement
+
+        Rect GetCelRect(int theCel);				// Gets the rectangle for the given cel at the specified row/col
+        Rect GetCelRect(int theCol, int theRow);	// Same as above, but for an image with both multiple rows and cols
 
         virtual MemoryImage* AsMemoryImage() { return nullptr; }
 

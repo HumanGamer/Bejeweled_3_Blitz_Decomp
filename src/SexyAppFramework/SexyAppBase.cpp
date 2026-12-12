@@ -733,6 +733,24 @@ void SexyAppBase::HandleNotifyGameMessage(int theType, int theParam)
     }
 }
 
+Dialog *SexyAppBase::DoDialog(int theDialogId, bool isModal, const SexyString &theDialogHeader, const SexyString &theDialogLines, const SexyString &theDialogFooter, int theButtonMode)
+{
+    // TODO: Implement
+    return nullptr;
+}
+
+Dialog *SexyAppBase::GetDialog(int theDialogId)
+{
+    // TODO: Implement
+    return nullptr;
+}
+
+int SexyAppBase::GetDialogCount()
+{
+    // TODO: Implement
+    return 0;
+}
+
 bool SexyAppBase::IsAltKeyUsed(WPARAM wParam)
 {
 

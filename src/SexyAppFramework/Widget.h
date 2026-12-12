@@ -31,8 +31,7 @@ namespace Sexy
         Widget();
         virtual ~Widget();
 
-        // TODO: Implement
-
+        virtual void OrderInManagerChanged();
 	    virtual void SetVisible(bool isVisible);
 
         // TODO: Implement

@@ -212,6 +212,29 @@ void WidgetContainer::MarkAllDirty()
     }
 }
 
+void WidgetContainer::PutInfront(Widget *theWidget, Widget *theRefWidget)
+{
+    // TODO: Copied from PopcapFramework 1.34, needs to be verified against decomp
+
+	WidgetList::iterator anItr = std::find(mWidgets.begin(), mWidgets.end(), theWidget);
+	if (anItr != mWidgets.end())
+	{
+		if (anItr == mUpdateIterator)
+		{
+			mUpdateIterator++;
+			mUpdateIteratorModified = true;
+		}
+
+		mWidgets.erase(anItr);
+		anItr = std::find(mWidgets.begin(), mWidgets.end(), theRefWidget);
+		if (anItr != mWidgets.end())
+			anItr++;
+		InsertWidgetHelper(anItr, theWidget);
+
+		theWidget->OrderInManagerChanged();
+	}
+}
+
 Point WidgetContainer::GetAbsPos()
 {
     if (mParent == nullptr)
