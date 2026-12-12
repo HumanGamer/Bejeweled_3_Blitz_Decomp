@@ -109,7 +109,25 @@ MainMenu::MainMenu()
 
 MainMenu::~MainMenu()
 {
-    // TODO: Implement
+	delete mUserNameFont;
+
+	if (mBackground != nullptr)
+	{
+		if (mBackground->mParent != nullptr)
+			mBackground->mParent->RemoveWidget(mBackground);
+		gApp->SafeDeleteWidget(mBackground);
+		mBackground = nullptr;
+	}
+
+	if (mPlayBackground != nullptr)
+	{
+		if (mPlayBackground->mParent != nullptr)
+			mPlayBackground->mParent->RemoveWidget(mPlayBackground);
+		gApp->SafeDeleteWidget(mPlayBackground);
+		mPlayBackground = nullptr;
+	}
+
+	RemoveAllWidgets(true, false);
 }
 
 void MainMenu::ResizeButtons()
@@ -212,7 +230,44 @@ void MainMenu::Update()
 
 	if (gApp->mBoard != nullptr)
 	{
-		// TODO: Implement
+		// TODO: Figure out dependencies and uncomment
+		/*if (gApp->mBoard->mKilling)
+		{
+			if (mPlayCrystalBall->mFullPct.GetOutVal() == 0)
+			{
+				if (gApp->mBoard != nullptr)
+				{
+					if (gApp->mBoard->mParent != nullptr)
+						gApp->mBoard->mParent->RemoveWidget(gApp->mBoard);
+					gApp->SafeDeleteWidget(gApp->mBoard);
+					gApp->mBoard = nullptr;
+				}
+
+				CustomBrowserWidget* aBrowser = gApp->mFacebookWidget->mWebBrowserWidgets[0];
+				if ((double)aBrowser->mDisplayAlpha.GetOutVal() * (double)aBrowser->mBrowserAlpha.GetOutVal() == 0)
+				{
+					OutputDebugStrF("Board closed\r\n");
+					gApp->mFacebookWidget->CloseBrowser();
+					mWantsLoginScreen = true;
+				}
+			}
+		}
+		else if (mPlayCrystalBall->mFullPct.GetOutVal() == 1.0)
+		{
+			Board* aBoard = gApp->mBoard;
+			if ((!aBoard->mBackground->mVisible) && (aBoard->mHyperspace == nullptr))
+			{
+				aBoard->mBackground->mVisible = true;
+				mBackground->SetVisible(false);
+				SetVisible(false);
+			}
+		}*/
+	}
+	else if (mLoaded)
+	{
+		gApp->mBlitzBackground->Update();
+		if (gApp->mBlitzBackground->mAnim != nullptr)
+			gApp->mBlitzBackgroundLo->Update();
 	}
 
 	//////////////////////////////////////////////////////////////////////////
@@ -221,12 +276,37 @@ void MainMenu::Update()
 	if (mWantsLoginScreen && gApp->mFacebookWidget->mLogoutTimer == 0 &&
 		mRotation.GetOutVal() == 0.0 && gApp->mDialogList.empty())
 	{
-		// TODO: Implement
+		// TODO: Figure out dependencies and uncomment
+		/*CustomBrowserWidget* aBrowser = gApp->mFacebookWidget->mWebBrowserWidgets[0];
+		if ((!aBrowser->mVisible) || ((double)aBrowser->mDisplayAlpha.GetOutVal() * (double)aBrowser->mBrowserAlpha.GetOutVal() == 0))
+		{
+			if ((gApp->mFacebookWidget->mLoggedIn) || (mFirstLoginRotate))
+			{
+				OutputDebugStrF("Doing login\r\n");
+				gApp->mFacebookWidget->Login();
+
+				if ((!mFirstLoginRotate) && (!aBrowser->mDisplayAlpha.IsDoingCurve()))
+					aBrowser->mDisplayAlpha.SetCurve("b;0,1,0.008333,1,####        +#### v~###");
+
+				mFirstLoginRotate = false;
+				mWantsLoginScreen = false;
+			}
+			else
+			{
+				mWantsLoginScreen = false;
+			}
+		}*/
 	}
 
 	if (mWantsCloseBrowser)
 	{
-		// TODO: Implement
+		// TODO: Figure out dependencies and uncomment
+		/*CustomBrowserWidget* aBrowser = gApp->mFacebookWidget->mWebBrowserWidgets[0];
+		if ((double)aBrowser->mDisplayAlpha.GetOutVal() * (double)aBrowser->mBrowserAlpha.GetOutVal() == 0)
+		{
+			gApp->mFacebookWidget->CloseBrowser();
+			mWantsCloseBrowser = false;
+		}*/
 	}
 
 	//////////////////////////////////////////////////////////////////////////
@@ -261,6 +341,7 @@ void MainMenu::Update()
 			mRightButton->SetVisible(true);
 		}
 
+		// TODO: Figure out dependencies and uncomment
 		/*if (!mSwitchedMusic)
 		{
 			mSwitchedMusic = true;
@@ -490,7 +571,85 @@ void MainMenu::Update()
 		gApp->mProfile->mNeedMoveProfileFiles = true;
 	}
 
-	// TODO: Implement
+	// TODO: Figure out dialog ids enum
+	bool noDialogs = (gApp->mDialogList.size() == 0) ||
+		((gApp->mDialogList.size() == 1) && (gApp->GetDialog(27) != nullptr));
+
+	if ((gApp->mProfile->mProfileName.length() > 0) && (gApp->mFacebookWidget->mMyUserName.length() > 0) &&
+		(gApp->mProfile->mFacebookName != gApp->mFacebookWidget->mMyUserName) && (noDialogs))
+	{
+		std::wstring aLastPlayer;
+		Profile aTempProfile;
+		aTempProfile.ReadProfileList(aLastPlayer);
+
+		std::wstring aPlayerName;
+		for (int i = 0; i < (int)aTempProfile.mProfileList.size(); i++)
+		{
+			if ((aTempProfile.LoadProfile(aTempProfile.GetProfile(i))) &&
+				((aTempProfile.mFacebookName == gApp->mFacebookWidget->mMyUserName) ||
+				 ((aTempProfile.mProfileName == gApp->mFacebookWidget->mMyUserName) &&
+				  (aTempProfile.mProfileName != gApp->mProfile->mProfileName))))
+			{
+				aPlayerName = aTempProfile.GetProfile(i);
+			}
+		}
+
+		if (!aPlayerName.empty())
+		{
+			gApp->DoDialog(7, true, L"SWITCH PROFILE",
+				StrFormat(L"This Facebook Login already exists under the profile name '%s'.  Would you like to switch to that profile?", aPlayerName.c_str()),
+				L"", Dialog::BUTTONS_YES_NO);
+		}
+		else if (!gApp->mProfile->mFacebookName.empty())
+		{
+			gApp->DoDialog(6, true, L"NEW PROFILE",
+				L"This profile is already associated with a different Facebook Login.  Would you like to create a new profile?",
+				L"", Dialog::BUTTONS_YES_NO);
+		}
+		else
+		{
+			gApp->mProfile->mFacebookName = gApp->mFacebookWidget->mMyUserName;
+		}
+
+		gApp->mSwitchProfileName = aPlayerName;
+	}
+
+	// TODO: Figure out dialog ids enum
+	if ((mFinishedLoadSequence) && (mRotation.GetOutVal() == 0) && (gApp->GetDialog(1) == nullptr))
+	{
+		FacebookWidget* aFB = gApp->mFacebookWidget;
+		if ((aFB->mState == 0) && (aFB->mGetDone) &&
+			((!aFB->mNeedsPageLoadedCallback) || (aFB->mGetURL == "about:blank")))
+		{
+			Profile* aProfile = gApp->mProfile;
+			if (aProfile->mProfileName.length() > 0)
+			{
+				// TODO: Figure out profile stats enum
+				if ((aProfile->mFacebookName.length() == 0) && (gApp->mBoard == nullptr) &&
+					((aProfile->mTutorialFlags & 2) == 0) && (aProfile->mStats[0] >= 1800) &&
+					(gApp->mDialogMap.size() == 0) &&
+					(mFacebookButton->mVisible) && (mFacebookButton->mAlpha == 1.0f))
+				{
+					aProfile->mTutorialFlags |= 2;
+					// TODO: Figure out dialog ids enum
+					gApp->DoDialog(39, false, L"PLAYING OFFLINE?",
+						L"Try connecting to Facebook to compete with your friends.  It's easy!  Just click the big, blue button below to sign in or create a new account.",
+						L"OK", Dialog::BUTTONS_FOOTER);
+				}
+			}
+			else if (gApp->mLastUser.length() > 0)
+			{
+				gApp->mProfile->LoadProfile(gApp->mLastUser);
+				gApp->mLastUser.clear();
+			}
+			else if (gApp->mDialogMap.size() == 0)
+			{
+				OutputDebugStrF("No profile. FBName: %s  CreatingUser: %d\n",
+					ToString(gApp->mFacebookWidget->mMyUserName).c_str(), gApp->mCreatingFBUser);
+				gApp->DoWelcomeDialog();
+			}
+		}
+	}
 
 	//////////////////////////////////////////////////////////////////////////
 	/// UI fades ///
@@ -620,6 +779,7 @@ void MainMenu::Draw(Graphics* g)
 	Graphics3D* g3D = g->Get3D();
 	if (g3D != nullptr)
 	{
+		// TODO: Figure out dependencies and uncomment
 		/*g->PushState();
 		g3D->ClearMask();
 		g3D->SetBackfaceCulling(false, true);
@@ -707,6 +867,7 @@ void MainMenu::Draw(Graphics* g)
 		int aOfsX = ImgXOfs(IMAGE_MAIN_MENU_MINI_BOOST_BAR_ID);
 		int aOfsY = ImgYOfs(IMAGE_MAIN_MENU_MINI_BOOST_BAR_ID);
 		g->DrawImage(IMAGE_MAIN_MENU_MINI_BOOST_BAR, S(aOfsX), S(aOfsY));
+		// TODO: Figure out profile stats enum
 		gApp->DrawMoney(g, gApp->mProfile->mStats[19], S(880), S(994), true, true);
 		g->PopColorMult();
 
@@ -839,4 +1000,21 @@ Bej3ButtonWidget *MainMenu::NewButton(Image *theImage, int theId, ButtonListener
 	aButton->mDoFinger = true;
 	aButton->mLabelOffsetY = S(-3);
 	return aButton;
+}
+
+void MainMenu::StartGame()
+{
+	// TODO: Implement
+}
+
+void MainMenu::ButtonDepress(int theId)
+{
+	// TODO: Implement
+}
+
+void MainMenu::DrawAll(ModalFlags *theFlags, Graphics *g)
+{
+	WidgetContainer::DrawAll(theFlags, g);
+
+	// TODO: Implement
 }

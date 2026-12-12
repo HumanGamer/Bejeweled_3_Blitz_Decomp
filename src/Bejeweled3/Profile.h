@@ -45,5 +45,11 @@ namespace Sexy
         // TODO: Implement
 
         bool CreateProfile(const std::wstring& theProfileName, bool clearProfile);
+
+        void ReadProfileList(std::wstring& theProfileList);
+
+        bool LoadProfile(const std::wstring& theProfileName);
+
+        std::wstring GetProfile(int id);
     };
 }

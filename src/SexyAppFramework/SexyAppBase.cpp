@@ -2141,6 +2141,14 @@ void SexyAppBase::LogScreenSaverError(const std::string &theError)
     }
 }
 
+void SexyAppBase::SafeDeleteWidget(Widget *theWidget)
+{
+    WidgetSafeDeleteInfo aWidgetSafeDeleteInfo;
+    aWidgetSafeDeleteInfo.mUpdateAppDepth = mUpdateAppDepth;
+    aWidgetSafeDeleteInfo.mWidget = theWidget;
+    mSafeDeleteList.push_back(aWidgetSafeDeleteInfo);
+}
+
 void SexyAppBase::URLOpenFailed(const std::string &theURL)
 {
     mIsOpeningURL = false;

@@ -451,6 +451,7 @@ namespace Sexy
         virtual void Popup(const std::string& theString);
         virtual void Popup(const std::wstring& theString);
 	    virtual void LogScreenSaverError(const std::string &theError);
+        virtual void SafeDeleteWidget(Widget* theWidget);
 
 
         virtual void URLOpenFailed(const std::string& theURL);

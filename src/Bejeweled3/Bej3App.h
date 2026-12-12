@@ -147,6 +147,8 @@ namespace Sexy
 
         void DoUserSelectionDialog();
 
+        void DoWelcomeDialog();
+
         void DrawMoney(Graphics* g, long theMoney, int theX, int theY, bool useDefaultFont, bool forceOfflineDraw);
     };
 

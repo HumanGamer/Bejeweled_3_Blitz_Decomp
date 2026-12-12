@@ -369,6 +369,11 @@ void Bej3App::DoUserSelectionDialog()
     // TODO: Implement
 }
 
+void Bej3App::DoWelcomeDialog()
+{
+    // TODO: Implement
+}
+
 // TODO: useDefaultFont was constant-folded, try to figure out what the original source may have done
 void Bej3App::DrawMoney(Graphics *g, long theMoney, int theX, int theY, bool useDefaultFont, bool forceOfflineDraw)
 {

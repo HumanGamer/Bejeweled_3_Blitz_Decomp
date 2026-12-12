@@ -80,6 +80,10 @@ namespace Sexy
 
         Bej3ButtonWidget* NewButton(Image* theImage, int theId, ButtonListener* theListener);
 
-        // TODO: Implement
+        void StartGame();
+
+        void ButtonDepress(int theId) override;
+
+        void DrawAll(ModalFlags *theFlags, Graphics *g) override;
     };
 }
