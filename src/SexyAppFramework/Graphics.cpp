@@ -454,6 +454,33 @@ Graphics3D *Graphics::Get3D()
     return mGraphics3D;
 }
 
+bool Graphics3D::Camera::LookAt(const SexyVector3 &theEye, const SexyVector3 &theTarget, const SexyVector3 &theUp)
+{
+    // TODO: Implement
+    return false;
+}
+
+Graphics3D::PerspectiveCamera::PerspectiveCamera()
+{
+    // TODO: Implement
+}
+
+void Graphics3D::PerspectiveCamera::Init(float theFov, float theRatio, float theNear, float theFar)
+{
+    // TODO: Implement
+}
+
+void Graphics3D::PerspectiveCamera::GetProjectionMatrix(SexyMatrix4 *theMatrix)
+{
+    // TODO: Implement
+}
+
+SexyVector3 Graphics3D::PerspectiveCamera::EyeToScreen(const SexyVector3 &theEye)
+{
+    // TODO: Implement
+    return {};
+}
+
 Graphics3D::Graphics3D(Graphics *theGraphics, RenderDevice3D *theRenderDevice, const HRenderContext &theContext)
 {
     mGraphics = theGraphics;

@@ -3,9 +3,12 @@
 #include "Color.h"
 #include "Common.h"
 #include "Rect.h"
+#include "SexyCoords.h"
+#include "SexyVector.h"
 
 namespace Sexy
 {
+    class SexyMatrix4;
     class SexyVertex;
     class RenderDevice3D;
     class Color;
@@ -197,12 +200,39 @@ namespace Sexy
 
         class Camera
         {
-            // TODO: Implement
+        public:
+            SexyCoords3 mCoords;
+            float mZNear;
+            float mZFar;
+
+        public:
+            virtual void GetProjectionMatrix(SexyMatrix4* theMatrix) = 0;
+            virtual bool IsOrtho() = 0;
+            virtual bool IsPerspective() = 0;
+            virtual SexyVector3 EyeToScreen(const SexyVector3& theEye) = 0;
+
+            bool LookAt(const SexyVector3& theEye, const SexyVector3& theTarget, const SexyVector3& theUp);
+
+            void SetCoords(const SexyCoords3& theCoords) { mCoords = theCoords; }
+            SexyCoords3 GetCoords() { return mCoords; }
         };
 
         class PerspectiveCamera : public Camera
         {
+        public:
+            SexyVector3 mProjS;
+            float mProjT;
+
+        public:
+            PerspectiveCamera();
+            void Init(float theFov, float theRatio, float theNear, float theFar);
+
             // TODO: Implement
+
+            void GetProjectionMatrix(SexyMatrix4 *theMatrix) override;
+            bool IsOrtho() override { return false; }
+            bool IsPerspective() override { return true;}
+            SexyVector3 EyeToScreen(const SexyVector3& theEye) override;
         };
 
     public:

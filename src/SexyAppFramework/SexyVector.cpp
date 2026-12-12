@@ -1,6 +1,18 @@
 #include "SexyVector.h"
 
+#include "SexyCoords.h"
+
 using namespace Sexy;
+
+SexyVector3 SexyVector3::Enter(const SexyAxes3& inAxes) const
+{
+	return SexyVector3(Dot(inAxes.vX), Dot(inAxes.vY), Dot(inAxes.vZ));
+}
+
+SexyVector3 SexyVector3::Enter(const SexyCoords3 &inCoords)
+{
+	return (*this - inCoords.t).Enter(inCoords.r) / inCoords.s;
+}
 
 SexyVertex2D::SexyVertex2D()
 {

@@ -17,6 +17,16 @@ void SexyMatrix3::LoadIdentity()
     // TODO: Implement
 }
 
+SexyMatrix4::SexyMatrix4(float, float, float, float, float, float, float, float, float, float, float, float, float, float, float, float)
+{
+    // TODO: Implement
+}
+
+void SexyMatrix4::LoadIdentity()
+{
+    // TODO: Implement
+}
+
 SexyTransform2D::SexyTransform2D()
 {
     // TODO: Implement

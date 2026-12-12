@@ -55,6 +55,8 @@ target_sources(${PROJECT_NAME} PRIVATE
     BSpline.h
     SexyVector.cpp
     SexyVector.h
+    SexyCoords.cpp
+    SexyCoords.h
     Dialog.cpp
     Dialog.h
     SliderListener.cpp

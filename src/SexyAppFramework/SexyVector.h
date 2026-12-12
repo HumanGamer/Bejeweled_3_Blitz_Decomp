@@ -4,6 +4,9 @@
 
 namespace Sexy
 {
+    class SexyAxes3;
+    class SexyCoords3;
+
     class SexyVector2
     {
     public:
@@ -19,7 +22,26 @@ namespace Sexy
         float x, y, z;
 
     public:
-        // TODO: Implement
+        SexyVector3() : x(0), y(0), z(0) {}
+        SexyVector3(float theX, float theY, float theZ) : x(theX), y(theY), z(theZ) { }
+
+        float Dot(const SexyVector3 &v) const { return x*v.x + y*v.y + z*v.z; }
+        SexyVector3 Cross(const SexyVector3 &v) const { return SexyVector3(y*v.z - z*v.y, z*v.x - x*v.z, x*v.y - y*v.x); }
+        SexyVector3 operator+(const SexyVector3 &v) const { return SexyVector3(x+v.x, y+v.y, z+v.z); }
+        SexyVector3 operator-(const SexyVector3 &v) const { return SexyVector3(x-v.x, y-v.y, z-v.z); }
+        SexyVector3 operator*(float t) const { return SexyVector3(t*x, t*y, t*z); }
+        SexyVector3 operator/(float t) const { return SexyVector3(x/t, y/t, z/t); }
+        SexyVector3 operator/(const SexyVector3& v) const { return SexyVector3(x / v.x, y / v.y, z / v.z); }
+        float Magnitude() const { return sqrtf(x*x + y*y + z*z); }
+
+        SexyVector3 Normalize() const
+        {
+            float aMag = Magnitude();
+            return aMag!=0 ? (*this)/aMag : *this;
+        }
+
+        SexyVector3 Enter(const SexyAxes3& inAxes) const;
+        SexyVector3 Enter(const SexyCoords3& inCoords);
     };
 
     // TODO: It's possible these vertex classes should be with graphics code

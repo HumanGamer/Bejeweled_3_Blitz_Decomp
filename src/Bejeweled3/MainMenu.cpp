@@ -18,6 +18,7 @@
 #include "ResourceManager.h"
 #include "Resources.h"
 #include "SexyCache.h"
+#include "SexyVector.h"
 #include "Tooltip.h"
 #include "WidgetManager.h"
 
@@ -365,13 +366,72 @@ void MainMenu::Update()
 	/// 3D Cameras ///
 	//////////////////////////////////////////////////////////////////////////
 
-	// TODO: Implement
+	float anAspectRatio = (float)gSexyApp->mScreenBounds.mWidth / (float)gSexyApp->mScreenBounds.mHeight;
+	float aLensAngle = 47.0f * anAspectRatio;
+
+	mCamera.Init(aLensAngle, anAspectRatio, 0.1f, 1000.0f);
+	mCamera.LookAt(SexyVector3(0, 0, 0.35f), SexyVector3(0, 10.0f, 2.35f), SexyVector3(0, 0, 1.0f));
+
+	mButtonCamera.Init(aLensAngle, anAspectRatio, 0.1f, 1000.0f);
+	mButtonCamera.LookAt(SexyVector3(0, 0, 0.35f), SexyVector3(0, 10.0f, 2.35f), SexyVector3(0, 0, 1.0f));
+
+	SexyCoords3 aTransCoords;
+	aTransCoords.t = SexyVector3(0, 0, 0);
+	mCamera.SetCoords(mCamera.GetCoords().Leave(aTransCoords));
+	mButtonCamera.SetCoords(mButtonCamera.GetCoords().Leave(aTransCoords));
+
+	aTransCoords = SexyCoords3();
+	aTransCoords.r.RotateRadZ((float)(mRotation.GetOutVal() * -0.78f));
+	mCamera.SetCoords(mCamera.GetCoords().Leave(aTransCoords));
+
+	aTransCoords.r.RotateRadZ((float)mButtonRotationAdd.GetOutVal());
+	mButtonCamera.SetCoords(mButtonCamera.GetCoords().Leave(aTransCoords));
 
 	//////////////////////////////////////////////////////////////////////////
 	/// Crystal Balls (projected from 3D) ///
 	//////////////////////////////////////////////////////////////////////////
 
-	// TODO: Implement
+	// Play ball: follows the projected point, lerps to screen center as it fills
+	{
+		SexyVector3 aScreenPt = mButtonCamera.EyeToScreen(SexyVector3(0, 2.0f, 0.75f).Enter(mButtonCamera.GetCoords()));
+
+		int aSize = S(180);
+		double aScreenX = aScreenPt.x * gApp->mScreenBounds.mWidth + (gApp->mScreenBounds.mX + S(160));
+		double aScreenY = aScreenPt.y * gApp->mScreenBounds.mHeight;
+
+		double aPct = mPlayCrystalBall->mFullPct.GetOutVal();
+		double aX = aScreenX * (1.0 - aPct) + (mWidth / 2) * aPct;
+		double aY = aScreenY * (1.0 - aPct) + (mHeight / 2) * aPct;
+
+		mPlayCrystalBall->mOffset = TPoint<double>(aX - (int)aX, aY - (int)aY);
+		mPlayCrystalBall->Resize((int)aX - aSize / 2, (int)aY - aSize / 2, aSize, aSize);
+		mPlayCrystalBall->mZ = aScreenPt.z;
+		mPlayCrystalBall->mMouseVisible = (gApp->mQuitCountdown == 0) && (!mRotation.IsDoingCurve());
+	}
+
+	int aSmallSize = S(120);
+
+	{
+		SexyVector3 aScreenPt = mButtonCamera.EyeToScreen(SexyVector3(-0.802f, 1.93f, 0.64f).Enter(mButtonCamera.GetCoords()));
+		mLeftButton->Resize((int)(aScreenPt.x * gApp->mScreenBounds.mWidth + (gApp->mScreenBounds.mX + S(160))) - aSmallSize / 2,
+			(int)(aScreenPt.y * gApp->mScreenBounds.mHeight) - aSmallSize / 2, aSmallSize, aSmallSize);
+		mLeftButton->mScale.SetConstant(0.11f);
+		mLeftButton->mZ = aScreenPt.z;
+		mLeftButton->mMouseVisible = (gApp->mQuitCountdown == 0) && (!mRotation.IsDoingCurve());
+		if (mRotation.GetOutVal() < 0)
+			mLeftButton->mTextAlpha = (float)mTitleAlpha.GetOutVal();
+	}
+
+	{
+		SexyVector3 aScreenPt = mButtonCamera.EyeToScreen(SexyVector3(0.802f, 1.93f, 0.64f).Enter(mButtonCamera.GetCoords()));
+		mRightButton->Resize((int)(aScreenPt.x * gApp->mScreenBounds.mWidth + (gApp->mScreenBounds.mX + S(160))) - aSmallSize / 2,
+			(int)(aScreenPt.y * gApp->mScreenBounds.mHeight) - aSmallSize / 2, aSmallSize, aSmallSize);
+		mRightButton->mScale.SetConstant(0.11f);
+		mRightButton->mZ = aScreenPt.z;
+		mRightButton->mMouseVisible = (gApp->mQuitCountdown == 0) && (!mRotation.IsDoingCurve());
+		if (mRotation.GetOutVal() > 0)
+			mRightButton->mTextAlpha = (float)mTitleAlpha.GetOutVal();
+	}
 
 	//////////////////////////////////////////////////////////////////////////
 	/// Side Screens ///
