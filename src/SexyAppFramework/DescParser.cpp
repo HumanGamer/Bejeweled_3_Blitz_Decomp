@@ -116,34 +116,44 @@ bool DescParser::IsImmediate(const std::wstring &theString)
 
 std::wstring DescParser::Unquote(const std::wstring &theQuotedString)
 {
-	// TODO: Copied from PopCapFramework v1.34, needs to be verified against original binary
-
-	if ((theQuotedString[0] == '\'') || (theQuotedString[0] == '"'))
-	{
-		wchar_t aQuoteChar = theQuotedString[0];
-		std::wstring aLiteralString;
-		bool lastWasQuote = false;
-
-		for (ulong i = 0; i < theQuotedString.length(); i++)
-		{
-			if (theQuotedString[i] == aQuoteChar)
-			{
-				if (lastWasQuote)
-					aLiteralString += aQuoteChar;
-
-				lastWasQuote = true;
-			}
-			else
-			{
-				aLiteralString += theQuotedString[i];
-				lastWasQuote = false;
-			}
-		}
-
-		return aLiteralString;
-	}
-	else
+	if ((theQuotedString[0] != _S('\'')) && (theQuotedString[0] != _S('"')))
 		return theQuotedString;
+
+	SexyChar aQuoteChar = theQuotedString[0];
+	SexyString aLiteralString;
+	bool lastWasQuote = true;
+	bool lastWasSlash = false;
+
+	for (uint i = 1; i < theQuotedString.length() - 1; i++)
+	{
+		if (lastWasSlash)
+		{
+			SexyChar aChar = theQuotedString[i];
+			if (aChar == _S('n'))
+				aChar = _S('\n');
+			else if (aChar == _S('t'))
+				aChar = _S('\t');
+
+			aLiteralString += aChar;
+			lastWasSlash = false;
+		}
+		else if (theQuotedString[i] == aQuoteChar)
+		{
+			if (lastWasQuote)
+				aLiteralString += aQuoteChar;
+			lastWasQuote = true;
+		}
+		else
+		{
+			if (theQuotedString[i] == _S('\\'))
+				lastWasSlash = true;
+			else
+				aLiteralString += theQuotedString[i];
+			lastWasQuote = false;
+		}
+	}
+
+	return aLiteralString;
 }
 
 bool DescParser::GetValues(ListDataElement *theSource, ListDataElement *theValues)
@@ -411,7 +421,6 @@ bool DescParser::ParseToList(const SexyString& theString, ListDataElement* theLi
 		if (escaped)
 		{
 			addSingleChar = true;
-			escaped = false;
 		}
 		else
 		{
@@ -512,11 +521,11 @@ bool DescParser::ParseToList(const SexyString& theString, ListDataElement* theLi
 					theList->mElementVector.push_back(aCurSingleDataElement);
 			}
 
-			/*if (escaped)
+			if (escaped)
 			{
 				aCurSingleDataElement->mString += _S("\\");
 				escaped = false;
-			}*/
+			}
 
 			aCurSingleDataElement->mString += aChar;
 		}
