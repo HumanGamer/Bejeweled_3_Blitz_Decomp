@@ -209,6 +209,9 @@ namespace Sexy
 
         // TODO: Implement
 
+        int CharWidth(SexyChar theChar) override;
+        int CharWidthKern(SexyChar theChar, SexyChar thePrevChar) override;
+        int StringWidth(const SexyString& theString) override;
         void DrawString(Graphics *g, int theX, int theY, const SexyString &theString, const Color &theColor, const Rect &theClipRect) override;
         virtual void DrawStringEx(Graphics* g, int theX, int theY, const SexyString& theString, const Color& theColor, const Rect* theClipRect, RectList* theDrawnAreas, int* theWidth);
 

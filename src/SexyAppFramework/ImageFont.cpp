@@ -1940,6 +1940,119 @@ void ImageFont::GenerateActiveFontLayers()
 	}
 }
 
+int ImageFont::CharWidth(SexyChar theChar)
+{
+	return CharWidthKern(theChar,0);
+}
+
+int ImageFont::CharWidthKern(SexyChar theChar, SexyChar thePrevChar)
+{
+	Prepare();
+
+	int aMaxXPos = 0;
+	double aPointSize = mPointSize * mScale;
+
+	theChar = GetMappedChar(theChar);
+	if (thePrevChar != 0)
+		thePrevChar = GetMappedChar(thePrevChar);
+
+	ActiveFontLayerList::iterator anItr = mActiveLayerList.begin();
+	while (anItr != mActiveLayerList.end())
+	{
+		ActiveFontLayer* anActiveFontLayer = &*anItr;
+
+		int aLayerXPos = 0;
+
+		int aCharWidth;
+		int aSpacing = 0;
+
+		int aLayerPointSize = anActiveFontLayer->mBaseFontLayer->mPointSize;
+
+		if (aLayerPointSize == 0)
+		{
+			CharData* data = anActiveFontLayer->mBaseFontLayer->GetCharData(theChar);
+
+			double charWidth;
+			if (data->mWidth * mScale < 0.0)
+				charWidth = data->mWidth * mScale - 0.5;
+			else
+				charWidth = data->mWidth * mScale + 0.5;
+
+			aCharWidth = (int)charWidth;
+
+			if (thePrevChar != 0)
+			{
+				CharData* prev = anActiveFontLayer->mBaseFontLayer->GetCharData((uchar) thePrevChar);
+				if (prev->mKerningCount != 0)
+				{
+					for (int i = 0; i < prev->mKerningCount; i++)
+					{
+						ushort* aKernData = (ushort*)&anActiveFontLayer->mBaseFontLayer->mKerningData[i];
+						if (aKernData[0] == theChar)
+						{
+							aSpacing += (int)((double)(aKernData[1] * mScale));
+						}
+					}
+				}
+			}
+			else
+				aSpacing = 0;
+		}
+		else
+		{
+			CharData* data = anActiveFontLayer->mBaseFontLayer->GetCharData((uchar) theChar);
+
+			double charWidth;
+			if (data->mWidth * aPointSize / anActiveFontLayer->mBaseFontLayer->mPointSize < 0.0)
+				charWidth = data->mWidth * aPointSize / mPointSize - 0.5f;
+			else
+				charWidth = data->mWidth * aPointSize / mPointSize + 0.5f;
+			aCharWidth = (int)charWidth;
+
+			if (thePrevChar != 0)
+			{
+				CharData* prev = anActiveFontLayer->mBaseFontLayer->GetCharData((uchar) thePrevChar);
+				if (prev->mKerningCount != 0)
+				{
+					for (int i = 0; i < prev->mKerningCount; i++)
+					{
+						ushort* aKernData = (ushort*)&anActiveFontLayer->mBaseFontLayer->mKerningData[i];
+						if (aKernData[0] == theChar)
+						{
+							aSpacing += (int)((double)aKernData[1] * aPointSize / mPointSize);
+						}
+					}
+				}
+			}
+			else
+				aSpacing = 0;
+		}
+
+		aLayerXPos += aCharWidth + aSpacing;
+
+		if (aLayerXPos > aMaxXPos)
+			aMaxXPos = aLayerXPos;
+
+		++anItr;
+	}
+
+	return aMaxXPos;
+}
+
+int ImageFont::StringWidth(const SexyString &theString)
+{
+	int aWidth = 0;
+	SexyChar aPrevChar = 0;
+	for(int i=0; i<(int)theString.length(); i++)
+	{
+		SexyChar aChar = theString[i];
+		aWidth += CharWidthKern(aChar,aPrevChar);
+		aPrevChar = aChar;
+	}
+
+	return aWidth;
+}
+
 void ImageFont::DrawString(Graphics *g, int theX, int theY, const SexyString &theString, const Color &theColor, const Rect &theClipRect)
 {
 	DrawStringEx(g, theX, theY, theString, theColor, &theClipRect, nullptr, nullptr);
