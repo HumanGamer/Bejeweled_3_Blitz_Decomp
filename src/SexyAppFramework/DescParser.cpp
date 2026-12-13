@@ -411,6 +411,7 @@ bool DescParser::ParseToList(const SexyString& theString, ListDataElement* theLi
 		if (escaped)
 		{
 			addSingleChar = true;
+			escaped = false;
 		}
 		else
 		{
@@ -511,11 +512,11 @@ bool DescParser::ParseToList(const SexyString& theString, ListDataElement* theLi
 					theList->mElementVector.push_back(aCurSingleDataElement);
 			}
 
-			if (escaped)
+			/*if (escaped)
 			{
-				//aCurSingleDataElement->mString += _S("\\");
+				aCurSingleDataElement->mString += _S("\\");
 				escaped = false;
-			}
+			}*/
 
 			aCurSingleDataElement->mString += aChar;
 		}
