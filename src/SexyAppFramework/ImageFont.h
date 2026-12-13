@@ -42,9 +42,9 @@ namespace Sexy
     public:
         enum
         {
-            HASH_BITS = 0xA,
-            HASH_BUCKET_COUNT = 0x400,
-            HASH_BUCKET_MASK = 0x3FF,
+            HASH_BITS = 10,
+            HASH_BUCKET_COUNT = 1024,
+            HASH_BUCKET_MASK = 1023,
         };
 
         bool mOrderedHash;
@@ -59,7 +59,7 @@ namespace Sexy
         CharDataHashTable(const CharDataHashTable& theHashTable);
         ~CharDataHashTable();
 
-        CharData* GetCharData(wchar_t theChar, bool unknown);
+        CharData* GetCharData(wchar_t theChar, bool theAllowAdd = true);
     };
 
     class FontLayer
