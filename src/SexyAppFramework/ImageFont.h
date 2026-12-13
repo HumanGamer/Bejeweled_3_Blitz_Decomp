@@ -32,6 +32,8 @@ namespace Sexy
         ushort mChar;
         ushort mDataIndex;
         uint mNext;
+
+        CharDataHashEntry() : mChar(0), mDataIndex(0), mNext((uint) -1) {}
     };
 
     typedef std::vector<CharData> CharDataVector;
@@ -122,7 +124,7 @@ namespace Sexy
 
         bool GetColorFromDataElement(DataElement *theElement, Color &theColor);
         bool DataToLayer(DataElement* theSource, FontLayer** theFontLayer);
-        virtual bool HandleCommand(const ListDataElement& theParams);
+        bool HandleCommand(const ListDataElement& theParams) override;
 
     public:
         FontData();
@@ -135,13 +137,44 @@ namespace Sexy
         bool LoadLegacy(Image* theFontImage, const std::string& theFontDescFileName);
     };
 
+    typedef std::map<SexyChar, Rect> SexyCharToRectMap;
+
     class ActiveFontLayer
     {
     public:
-        // TODO: Implement
+        FontLayer* mBaseFontLayer;
+
+        SharedImageRef mScaledImages[8];
+        bool mUseAlphaCorrection;
+        bool mOwnsImage;
+        SexyCharToRectMap mScaledCharImageRects;
+        std::vector<Color> mColorStack;
+
+    public:
+        ActiveFontLayer();
+        ActiveFontLayer(const ActiveFontLayer& theActiveFontLayer);
+        virtual ~ActiveFontLayer();
+
+        SharedImageRef GenerateAlphaCorrectedImage(int theId);
+        void PushColor(const Color& theColor);
+        void PopColor();
     };
 
     typedef std::list<ActiveFontLayer> ActiveFontLayerList;
+
+    struct RenderCommand
+    {
+        ActiveFontLayer*	mFontLayer;
+        int mDest[2];
+        int mSrc[4];
+        int mMode;
+        Color mColor;
+        RenderCommand* mNext;
+    };
+
+    typedef std::multimap<int, RenderCommand> RenderCommandMap;
+
+    typedef std::list<Rect> RectList;
 
     class ImageFont : public Font
     {
@@ -159,20 +192,25 @@ namespace Sexy
 
         static bool mOrderedHash;
 
+        static bool mAlphaCorrectionEnabled;
+
     public:
 	    virtual void GenerateActiveFontLayers();
 
     public:
+        ImageFont();
         ImageFont(SexyAppBase* theSexyApp, const std::string& theFontDescFileName);
-        ImageFont(Image *theFontImage); // for constructing your own image font without a file descriptor
         ImageFont(const ImageFont& theImageFont);
-        virtual ~ImageFont();
+        ~ImageFont() override;
 
         // Deprecated
         ImageFont(Image* theFontImage, const std::string& theFontDescFileName);
         //ImageFont(const ImageFont& theImageFont, Image* theImage);
 
         // TODO: Implement
+
+        void DrawString(Graphics *g, int theX, int theY, const SexyString &theString, const Color &theColor, const Rect &theClipRect) override;
+        virtual void DrawStringEx(Graphics* g, int theX, int theY, const SexyString& theString, const Color& theColor, const Rect* theClipRect, RectList* theDrawnAreas, int* theWidth);
 
         virtual Font* Duplicate();
 
@@ -181,12 +219,14 @@ namespace Sexy
         virtual bool AddTag(const std::string& theTagName);
         virtual bool RemoveTag(const std::string& theTagName);
         virtual bool HasTag(const std::string& theTagName);
-        virtual std::string GetDefine(const std::string& theName);
+        virtual std::wstring GetDefine(const std::wstring& theName);
 
         virtual void Prepare();
 
         void PushLayerColor(const std::string& theLayerName, const Color& theColor);
         void PopLayerColor(const std::string& theLayerName);
+
+        wchar_t GetMappedChar(wchar_t theChar);
 
         static ImageFont* ReadFromCache(const std::string& aPath, const std::string &aVariant);
         virtual void WriteToCache(const std::string& aPath, const std::string &aVariant);

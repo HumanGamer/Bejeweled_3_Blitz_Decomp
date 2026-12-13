@@ -58,6 +58,13 @@ namespace Sexy
     class DescParser : public EncodingParser
     {
     public:
+        enum
+        {
+            CMDSEP_SEMICOLON = 1,
+            CMDSEP_NO_INDENT = 2,
+        };
+
+    public:
         int mCmdSep;
         std::wstring mError;
         int mCurrentLineNum;
@@ -65,26 +72,23 @@ namespace Sexy
 	    DataElementMap mDefineMap;
 
     public:
-
-        // TODO: Implement
-
+        virtual bool Error(const std::wstring& theError);
         virtual DataElement* Dereference(const std::wstring& theString);
-        bool IsImmediate(const std::wstring& mString);
-
-        // TODO: Implement
-
+        bool IsImmediate(const std::wstring& theString);
+	    std::wstring Unquote(const std::wstring& theQuotedString);
         bool GetValues(ListDataElement* theSource, ListDataElement* theValues);
-
-        // TODO: Implement
-
+        std::wstring DataElementToString(DataElement* theDataElement, bool foldedConstant = true); // TODO: Figure out foldedConstant
 	    bool DataToString(DataElement* theSource, std::wstring* theString);
         bool DataToInt(DataElement* theSource, int* theInt);
         bool DataToStringVector(DataElement* theSource, WideStringVector* theStringVector);
         bool DataToList(DataElement* theSource, ListDataElement* theValues);
 	    bool DataToIntVector(DataElement* theSource, IntVector* theIntVector);
 	    bool DataToDoubleVector(DataElement* theSource, DoubleVector* theDoubleVector);
+        bool ParseToList(const std::wstring& theString, ListDataElement* theList, bool expectListEnd, int* theStringPos);
+        bool ParseDescriptorLine(const std::wstring& theDescriptorLine);
 
-        // TODO: Implement
+        // You must implement this one
+        virtual bool HandleCommand(const ListDataElement& theParams) = 0;
 
     public:
         DescParser();

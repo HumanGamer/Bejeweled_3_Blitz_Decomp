@@ -42,6 +42,251 @@ static ulong gWhiteAlphaPalette[256] =
 	0xF8FFFFFF, 0xF9FFFFFF, 0xFAFFFFFF, 0xFBFFFFFF, 0xFCFFFFFF, 0xFDFFFFFF, 0xFEFFFFFF, 0xFFFFFFFF
 };
 
+// Dumped from BejBlitz.exe @ 0x77E700 (Sexy::FONT_PALETTES), 7 x 256 entries.
+// Every entry is (alpha << 24) | 0x00FFFFFF.
+ulong FONT_PALETTES[7][256] =
+{
+	{
+		0x00FFFFFF, 0x00FFFFFF, 0x00FFFFFF, 0x00FFFFFF, 0x01FFFFFF, 0x01FFFFFF, 0x01FFFFFF, 0x01FFFFFF,
+		0x01FFFFFF, 0x01FFFFFF, 0x01FFFFFF, 0x02FFFFFF, 0x02FFFFFF, 0x02FFFFFF, 0x02FFFFFF, 0x02FFFFFF,
+		0x02FFFFFF, 0x02FFFFFF, 0x03FFFFFF, 0x03FFFFFF, 0x03FFFFFF, 0x03FFFFFF, 0x03FFFFFF, 0x03FFFFFF,
+		0x03FFFFFF, 0x04FFFFFF, 0x04FFFFFF, 0x04FFFFFF, 0x04FFFFFF, 0x04FFFFFF, 0x04FFFFFF, 0x04FFFFFF,
+		0x05FFFFFF, 0x05FFFFFF, 0x05FFFFFF, 0x05FFFFFF, 0x05FFFFFF, 0x05FFFFFF, 0x05FFFFFF, 0x06FFFFFF,
+		0x06FFFFFF, 0x06FFFFFF, 0x06FFFFFF, 0x06FFFFFF, 0x06FFFFFF, 0x06FFFFFF, 0x07FFFFFF, 0x07FFFFFF,
+		0x07FFFFFF, 0x07FFFFFF, 0x07FFFFFF, 0x07FFFFFF, 0x08FFFFFF, 0x08FFFFFF, 0x08FFFFFF, 0x08FFFFFF,
+		0x08FFFFFF, 0x08FFFFFF, 0x08FFFFFF, 0x09FFFFFF, 0x09FFFFFF, 0x09FFFFFF, 0x09FFFFFF, 0x09FFFFFF,
+		0x09FFFFFF, 0x09FFFFFF, 0x0AFFFFFF, 0x0AFFFFFF, 0x0AFFFFFF, 0x0AFFFFFF, 0x0AFFFFFF, 0x0AFFFFFF,
+		0x0AFFFFFF, 0x0BFFFFFF, 0x0BFFFFFF, 0x0BFFFFFF, 0x0BFFFFFF, 0x0BFFFFFF, 0x0BFFFFFF, 0x0BFFFFFF,
+		0x0CFFFFFF, 0x0CFFFFFF, 0x0CFFFFFF, 0x0CFFFFFF, 0x0CFFFFFF, 0x0CFFFFFF, 0x0CFFFFFF, 0x0DFFFFFF,
+		0x0DFFFFFF, 0x0DFFFFFF, 0x0DFFFFFF, 0x0DFFFFFF, 0x0DFFFFFF, 0x0DFFFFFF, 0x0EFFFFFF, 0x0EFFFFFF,
+		0x0EFFFFFF, 0x0EFFFFFF, 0x0EFFFFFF, 0x0EFFFFFF, 0x0EFFFFFF, 0x0FFFFFFF, 0x0FFFFFFF, 0x0FFFFFFF,
+		0x0FFFFFFF, 0x0FFFFFFF, 0x10FFFFFF, 0x10FFFFFF, 0x10FFFFFF, 0x11FFFFFF, 0x11FFFFFF, 0x11FFFFFF,
+		0x12FFFFFF, 0x12FFFFFF, 0x13FFFFFF, 0x13FFFFFF, 0x13FFFFFF, 0x14FFFFFF, 0x14FFFFFF, 0x14FFFFFF,
+		0x15FFFFFF, 0x15FFFFFF, 0x15FFFFFF, 0x16FFFFFF, 0x16FFFFFF, 0x17FFFFFF, 0x17FFFFFF, 0x18FFFFFF,
+		0x18FFFFFF, 0x19FFFFFF, 0x19FFFFFF, 0x1AFFFFFF, 0x1AFFFFFF, 0x1BFFFFFF, 0x1BFFFFFF, 0x1CFFFFFF,
+		0x1CFFFFFF, 0x1DFFFFFF, 0x1DFFFFFF, 0x1EFFFFFF, 0x1FFFFFFF, 0x1FFFFFFF, 0x20FFFFFF, 0x20FFFFFF,
+		0x21FFFFFF, 0x21FFFFFF, 0x22FFFFFF, 0x22FFFFFF, 0x23FFFFFF, 0x23FFFFFF, 0x24FFFFFF, 0x24FFFFFF,
+		0x25FFFFFF, 0x25FFFFFF, 0x26FFFFFF, 0x27FFFFFF, 0x28FFFFFF, 0x28FFFFFF, 0x29FFFFFF, 0x2AFFFFFF,
+		0x2BFFFFFF, 0x2BFFFFFF, 0x2CFFFFFF, 0x2DFFFFFF, 0x2EFFFFFF, 0x2EFFFFFF, 0x2FFFFFFF, 0x30FFFFFF,
+		0x31FFFFFF, 0x32FFFFFF, 0x32FFFFFF, 0x33FFFFFF, 0x34FFFFFF, 0x35FFFFFF, 0x36FFFFFF, 0x37FFFFFF,
+		0x38FFFFFF, 0x39FFFFFF, 0x39FFFFFF, 0x3AFFFFFF, 0x3BFFFFFF, 0x3CFFFFFF, 0x3DFFFFFF, 0x3EFFFFFF,
+		0x3FFFFFFF, 0x3FFFFFFF, 0x40FFFFFF, 0x41FFFFFF, 0x42FFFFFF, 0x43FFFFFF, 0x44FFFFFF, 0x45FFFFFF,
+		0x46FFFFFF, 0x48FFFFFF, 0x49FFFFFF, 0x4AFFFFFF, 0x4BFFFFFF, 0x4CFFFFFF, 0x4DFFFFFF, 0x4EFFFFFF,
+		0x4FFFFFFF, 0x50FFFFFF, 0x51FFFFFF, 0x53FFFFFF, 0x54FFFFFF, 0x55FFFFFF, 0x56FFFFFF, 0x57FFFFFF,
+		0x58FFFFFF, 0x59FFFFFF, 0x5BFFFFFF, 0x5CFFFFFF, 0x5EFFFFFF, 0x5FFFFFFF, 0x61FFFFFF, 0x62FFFFFF,
+		0x64FFFFFF, 0x65FFFFFF, 0x67FFFFFF, 0x69FFFFFF, 0x6AFFFFFF, 0x6CFFFFFF, 0x6EFFFFFF, 0x70FFFFFF,
+		0x71FFFFFF, 0x73FFFFFF, 0x75FFFFFF, 0x77FFFFFF, 0x79FFFFFF, 0x7BFFFFFF, 0x7DFFFFFF, 0x7FFFFFFF,
+		0x81FFFFFF, 0x83FFFFFF, 0x86FFFFFF, 0x8AFFFFFF, 0x8DFFFFFF, 0x90FFFFFF, 0x94FFFFFF, 0x97FFFFFF,
+		0x9AFFFFFF, 0x9DFFFFFF, 0xA0FFFFFF, 0xA3FFFFFF, 0xA6FFFFFF, 0xA9FFFFFF, 0xACFFFFFF, 0xAFFFFFFF,
+		0xB2FFFFFF, 0xBDFFFFFF, 0xC8FFFFFF, 0xD3FFFFFF, 0xDEFFFFFF, 0xE9FFFFFF, 0xF4FFFFFF, 0xFFFFFFFF
+	},
+	{
+		0x00FFFFFF, 0x00FFFFFF, 0x00FFFFFF, 0x00FFFFFF, 0x01FFFFFF, 0x01FFFFFF, 0x01FFFFFF, 0x01FFFFFF,
+		0x02FFFFFF, 0x02FFFFFF, 0x02FFFFFF, 0x03FFFFFF, 0x03FFFFFF, 0x03FFFFFF, 0x03FFFFFF, 0x03FFFFFF,
+		0x04FFFFFF, 0x04FFFFFF, 0x05FFFFFF, 0x05FFFFFF, 0x05FFFFFF, 0x05FFFFFF, 0x05FFFFFF, 0x05FFFFFF,
+		0x06FFFFFF, 0x07FFFFFF, 0x07FFFFFF, 0x07FFFFFF, 0x07FFFFFF, 0x07FFFFFF, 0x07FFFFFF, 0x07FFFFFF,
+		0x08FFFFFF, 0x09FFFFFF, 0x09FFFFFF, 0x09FFFFFF, 0x09FFFFFF, 0x09FFFFFF, 0x09FFFFFF, 0x0AFFFFFF,
+		0x0AFFFFFF, 0x0BFFFFFF, 0x0BFFFFFF, 0x0BFFFFFF, 0x0BFFFFFF, 0x0BFFFFFF, 0x0CFFFFFF, 0x0CFFFFFF,
+		0x0CFFFFFF, 0x0DFFFFFF, 0x0DFFFFFF, 0x0DFFFFFF, 0x0EFFFFFF, 0x0EFFFFFF, 0x0EFFFFFF, 0x0EFFFFFF,
+		0x0EFFFFFF, 0x0FFFFFFF, 0x0FFFFFFF, 0x10FFFFFF, 0x10FFFFFF, 0x10FFFFFF, 0x10FFFFFF, 0x10FFFFFF,
+		0x10FFFFFF, 0x11FFFFFF, 0x12FFFFFF, 0x12FFFFFF, 0x12FFFFFF, 0x12FFFFFF, 0x12FFFFFF, 0x12FFFFFF,
+		0x12FFFFFF, 0x13FFFFFF, 0x14FFFFFF, 0x14FFFFFF, 0x14FFFFFF, 0x14FFFFFF, 0x14FFFFFF, 0x14FFFFFF,
+		0x15FFFFFF, 0x15FFFFFF, 0x16FFFFFF, 0x16FFFFFF, 0x16FFFFFF, 0x16FFFFFF, 0x16FFFFFF, 0x17FFFFFF,
+		0x17FFFFFF, 0x17FFFFFF, 0x18FFFFFF, 0x18FFFFFF, 0x18FFFFFF, 0x18FFFFFF, 0x19FFFFFF, 0x19FFFFFF,
+		0x19FFFFFF, 0x19FFFFFF, 0x1AFFFFFF, 0x1AFFFFFF, 0x1AFFFFFF, 0x1BFFFFFF, 0x1BFFFFFF, 0x1BFFFFFF,
+		0x1BFFFFFF, 0x1BFFFFFF, 0x1CFFFFFF, 0x1DFFFFFF, 0x1DFFFFFF, 0x1EFFFFFF, 0x1EFFFFFF, 0x1EFFFFFF,
+		0x1FFFFFFF, 0x1FFFFFFF, 0x20FFFFFF, 0x20FFFFFF, 0x20FFFFFF, 0x21FFFFFF, 0x22FFFFFF, 0x22FFFFFF,
+		0x23FFFFFF, 0x23FFFFFF, 0x23FFFFFF, 0x24FFFFFF, 0x24FFFFFF, 0x25FFFFFF, 0x25FFFFFF, 0x26FFFFFF,
+		0x26FFFFFF, 0x27FFFFFF, 0x28FFFFFF, 0x29FFFFFF, 0x29FFFFFF, 0x2AFFFFFF, 0x2AFFFFFF, 0x2BFFFFFF,
+		0x2BFFFFFF, 0x2CFFFFFF, 0x2CFFFFFF, 0x2DFFFFFF, 0x2EFFFFFF, 0x2EFFFFFF, 0x2FFFFFFF, 0x2FFFFFFF,
+		0x30FFFFFF, 0x31FFFFFF, 0x32FFFFFF, 0x32FFFFFF, 0x33FFFFFF, 0x33FFFFFF, 0x34FFFFFF, 0x34FFFFFF,
+		0x35FFFFFF, 0x35FFFFFF, 0x36FFFFFF, 0x37FFFFFF, 0x38FFFFFF, 0x38FFFFFF, 0x39FFFFFF, 0x3AFFFFFF,
+		0x3BFFFFFF, 0x3BFFFFFF, 0x3CFFFFFF, 0x3DFFFFFF, 0x3EFFFFFF, 0x3FFFFFFF, 0x40FFFFFF, 0x41FFFFFF,
+		0x42FFFFFF, 0x43FFFFFF, 0x43FFFFFF, 0x44FFFFFF, 0x45FFFFFF, 0x46FFFFFF, 0x47FFFFFF, 0x48FFFFFF,
+		0x49FFFFFF, 0x4AFFFFFF, 0x4AFFFFFF, 0x4BFFFFFF, 0x4CFFFFFF, 0x4DFFFFFF, 0x4EFFFFFF, 0x4FFFFFFF,
+		0x50FFFFFF, 0x50FFFFFF, 0x51FFFFFF, 0x52FFFFFF, 0x53FFFFFF, 0x54FFFFFF, 0x55FFFFFF, 0x56FFFFFF,
+		0x57FFFFFF, 0x59FFFFFF, 0x5AFFFFFF, 0x5BFFFFFF, 0x5CFFFFFF, 0x5DFFFFFF, 0x5EFFFFFF, 0x5FFFFFFF,
+		0x60FFFFFF, 0x61FFFFFF, 0x62FFFFFF, 0x64FFFFFF, 0x65FFFFFF, 0x66FFFFFF, 0x67FFFFFF, 0x68FFFFFF,
+		0x69FFFFFF, 0x6AFFFFFF, 0x6CFFFFFF, 0x6DFFFFFF, 0x6EFFFFFF, 0x6FFFFFFF, 0x71FFFFFF, 0x72FFFFFF,
+		0x74FFFFFF, 0x75FFFFFF, 0x77FFFFFF, 0x79FFFFFF, 0x7AFFFFFF, 0x7CFFFFFF, 0x7EFFFFFF, 0x7FFFFFFF,
+		0x80FFFFFF, 0x82FFFFFF, 0x84FFFFFF, 0x86FFFFFF, 0x88FFFFFF, 0x8AFFFFFF, 0x8CFFFFFF, 0x8DFFFFFF,
+		0x8FFFFFFF, 0x91FFFFFF, 0x94FFFFFF, 0x97FFFFFF, 0x9AFFFFFF, 0x9DFFFFFF, 0xA0FFFFFF, 0xA3FFFFFF,
+		0xA6FFFFFF, 0xA9FFFFFF, 0xABFFFFFF, 0xAEFFFFFF, 0xB1FFFFFF, 0xB3FFFFFF, 0xB6FFFFFF, 0xB9FFFFFF,
+		0xBCFFFFFF, 0xC5FFFFFF, 0xCFFFFFFF, 0xD8FFFFFF, 0xE2FFFFFF, 0xEBFFFFFF, 0xF5FFFFFF, 0xFFFFFFFF
+	},
+	{
+		0x00FFFFFF, 0x00FFFFFF, 0x00FFFFFF, 0x00FFFFFF, 0x01FFFFFF, 0x02FFFFFF, 0x02FFFFFF, 0x02FFFFFF,
+		0x03FFFFFF, 0x03FFFFFF, 0x03FFFFFF, 0x04FFFFFF, 0x04FFFFFF, 0x05FFFFFF, 0x05FFFFFF, 0x05FFFFFF,
+		0x06FFFFFF, 0x06FFFFFF, 0x07FFFFFF, 0x07FFFFFF, 0x07FFFFFF, 0x08FFFFFF, 0x08FFFFFF, 0x08FFFFFF,
+		0x09FFFFFF, 0x0AFFFFFF, 0x0AFFFFFF, 0x0AFFFFFF, 0x0AFFFFFF, 0x0BFFFFFF, 0x0BFFFFFF, 0x0BFFFFFF,
+		0x0CFFFFFF, 0x0DFFFFFF, 0x0DFFFFFF, 0x0DFFFFFF, 0x0DFFFFFF, 0x0EFFFFFF, 0x0EFFFFFF, 0x0FFFFFFF,
+		0x0FFFFFFF, 0x10FFFFFF, 0x10FFFFFF, 0x10FFFFFF, 0x10FFFFFF, 0x11FFFFFF, 0x12FFFFFF, 0x12FFFFFF,
+		0x12FFFFFF, 0x13FFFFFF, 0x13FFFFFF, 0x13FFFFFF, 0x14FFFFFF, 0x14FFFFFF, 0x15FFFFFF, 0x15FFFFFF,
+		0x15FFFFFF, 0x16FFFFFF, 0x16FFFFFF, 0x17FFFFFF, 0x17FFFFFF, 0x17FFFFFF, 0x18FFFFFF, 0x18FFFFFF,
+		0x18FFFFFF, 0x19FFFFFF, 0x1AFFFFFF, 0x1AFFFFFF, 0x1AFFFFFF, 0x1AFFFFFF, 0x1BFFFFFF, 0x1BFFFFFF,
+		0x1BFFFFFF, 0x1CFFFFFF, 0x1DFFFFFF, 0x1DFFFFFF, 0x1DFFFFFF, 0x1DFFFFFF, 0x1EFFFFFF, 0x1EFFFFFF,
+		0x1FFFFFFF, 0x1FFFFFFF, 0x20FFFFFF, 0x20FFFFFF, 0x20FFFFFF, 0x20FFFFFF, 0x21FFFFFF, 0x22FFFFFF,
+		0x22FFFFFF, 0x22FFFFFF, 0x23FFFFFF, 0x23FFFFFF, 0x23FFFFFF, 0x23FFFFFF, 0x24FFFFFF, 0x25FFFFFF,
+		0x25FFFFFF, 0x25FFFFFF, 0x26FFFFFF, 0x26FFFFFF, 0x26FFFFFF, 0x27FFFFFF, 0x27FFFFFF, 0x28FFFFFF,
+		0x28FFFFFF, 0x28FFFFFF, 0x29FFFFFF, 0x2AFFFFFF, 0x2AFFFFFF, 0x2BFFFFFF, 0x2BFFFFFF, 0x2BFFFFFF,
+		0x2CFFFFFF, 0x2DFFFFFF, 0x2EFFFFFF, 0x2EFFFFFF, 0x2EFFFFFF, 0x2FFFFFFF, 0x30FFFFFF, 0x30FFFFFF,
+		0x31FFFFFF, 0x31FFFFFF, 0x31FFFFFF, 0x32FFFFFF, 0x33FFFFFF, 0x34FFFFFF, 0x34FFFFFF, 0x35FFFFFF,
+		0x35FFFFFF, 0x36FFFFFF, 0x37FFFFFF, 0x38FFFFFF, 0x38FFFFFF, 0x39FFFFFF, 0x39FFFFFF, 0x3AFFFFFF,
+		0x3AFFFFFF, 0x3BFFFFFF, 0x3CFFFFFF, 0x3DFFFFFF, 0x3EFFFFFF, 0x3EFFFFFF, 0x3FFFFFFF, 0x3FFFFFFF,
+		0x40FFFFFF, 0x41FFFFFF, 0x42FFFFFF, 0x42FFFFFF, 0x43FFFFFF, 0x43FFFFFF, 0x44FFFFFF, 0x44FFFFFF,
+		0x45FFFFFF, 0x46FFFFFF, 0x47FFFFFF, 0x48FFFFFF, 0x49FFFFFF, 0x49FFFFFF, 0x4AFFFFFF, 0x4BFFFFFF,
+		0x4CFFFFFF, 0x4CFFFFFF, 0x4DFFFFFF, 0x4EFFFFFF, 0x4FFFFFFF, 0x50FFFFFF, 0x51FFFFFF, 0x52FFFFFF,
+		0x53FFFFFF, 0x54FFFFFF, 0x54FFFFFF, 0x55FFFFFF, 0x56FFFFFF, 0x57FFFFFF, 0x58FFFFFF, 0x59FFFFFF,
+		0x5AFFFFFF, 0x5BFFFFFF, 0x5BFFFFFF, 0x5CFFFFFF, 0x5DFFFFFF, 0x5EFFFFFF, 0x5FFFFFFF, 0x60FFFFFF,
+		0x61FFFFFF, 0x61FFFFFF, 0x62FFFFFF, 0x63FFFFFF, 0x64FFFFFF, 0x65FFFFFF, 0x66FFFFFF, 0x67FFFFFF,
+		0x68FFFFFF, 0x6AFFFFFF, 0x6BFFFFFF, 0x6CFFFFFF, 0x6DFFFFFF, 0x6EFFFFFF, 0x6FFFFFFF, 0x70FFFFFF,
+		0x71FFFFFF, 0x72FFFFFF, 0x73FFFFFF, 0x75FFFFFF, 0x76FFFFFF, 0x77FFFFFF, 0x78FFFFFF, 0x79FFFFFF,
+		0x7AFFFFFF, 0x7BFFFFFF, 0x7DFFFFFF, 0x7EFFFFFF, 0x7FFFFFFF, 0x80FFFFFF, 0x82FFFFFF, 0x83FFFFFF,
+		0x85FFFFFF, 0x86FFFFFF, 0x87FFFFFF, 0x89FFFFFF, 0x8AFFFFFF, 0x8CFFFFFF, 0x8EFFFFFF, 0x8FFFFFFF,
+		0x90FFFFFF, 0x92FFFFFF, 0x94FFFFFF, 0x95FFFFFF, 0x97FFFFFF, 0x99FFFFFF, 0x9BFFFFFF, 0x9CFFFFFF,
+		0x9EFFFFFF, 0xA0FFFFFF, 0xA2FFFFFF, 0xA5FFFFFF, 0xA8FFFFFF, 0xAAFFFFFF, 0xADFFFFFF, 0xB0FFFFFF,
+		0xB2FFFFFF, 0xB5FFFFFF, 0xB7FFFFFF, 0xB9FFFFFF, 0xBCFFFFFF, 0xBEFFFFFF, 0xC1FFFFFF, 0xC3FFFFFF,
+		0xC6FFFFFF, 0xCEFFFFFF, 0xD6FFFFFF, 0xDEFFFFFF, 0xE6FFFFFF, 0xEEFFFFFF, 0xF6FFFFFF, 0xFFFFFFFF
+	},
+	{
+		0x00FFFFFF, 0x00FFFFFF, 0x00FFFFFF, 0x01FFFFFF, 0x02FFFFFF, 0x02FFFFFF, 0x03FFFFFF, 0x03FFFFFF,
+		0x04FFFFFF, 0x04FFFFFF, 0x04FFFFFF, 0x05FFFFFF, 0x06FFFFFF, 0x06FFFFFF, 0x07FFFFFF, 0x07FFFFFF,
+		0x08FFFFFF, 0x08FFFFFF, 0x09FFFFFF, 0x09FFFFFF, 0x0AFFFFFF, 0x0AFFFFFF, 0x0BFFFFFF, 0x0BFFFFFF,
+		0x0CFFFFFF, 0x0DFFFFFF, 0x0DFFFFFF, 0x0DFFFFFF, 0x0EFFFFFF, 0x0EFFFFFF, 0x0FFFFFFF, 0x0FFFFFFF,
+		0x10FFFFFF, 0x11FFFFFF, 0x11FFFFFF, 0x11FFFFFF, 0x12FFFFFF, 0x12FFFFFF, 0x13FFFFFF, 0x14FFFFFF,
+		0x14FFFFFF, 0x15FFFFFF, 0x15FFFFFF, 0x15FFFFFF, 0x16FFFFFF, 0x16FFFFFF, 0x17FFFFFF, 0x18FFFFFF,
+		0x18FFFFFF, 0x19FFFFFF, 0x19FFFFFF, 0x19FFFFFF, 0x1AFFFFFF, 0x1BFFFFFF, 0x1BFFFFFF, 0x1CFFFFFF,
+		0x1CFFFFFF, 0x1DFFFFFF, 0x1DFFFFFF, 0x1EFFFFFF, 0x1EFFFFFF, 0x1FFFFFFF, 0x1FFFFFFF, 0x20FFFFFF,
+		0x20FFFFFF, 0x21FFFFFF, 0x22FFFFFF, 0x22FFFFFF, 0x22FFFFFF, 0x23FFFFFF, 0x23FFFFFF, 0x24FFFFFF,
+		0x24FFFFFF, 0x25FFFFFF, 0x26FFFFFF, 0x26FFFFFF, 0x26FFFFFF, 0x27FFFFFF, 0x27FFFFFF, 0x28FFFFFF,
+		0x29FFFFFF, 0x29FFFFFF, 0x2AFFFFFF, 0x2AFFFFFF, 0x2AFFFFFF, 0x2BFFFFFF, 0x2BFFFFFF, 0x2CFFFFFF,
+		0x2DFFFFFF, 0x2DFFFFFF, 0x2EFFFFFF, 0x2EFFFFFF, 0x2EFFFFFF, 0x2FFFFFFF, 0x30FFFFFF, 0x30FFFFFF,
+		0x31FFFFFF, 0x31FFFFFF, 0x32FFFFFF, 0x32FFFFFF, 0x32FFFFFF, 0x33FFFFFF, 0x34FFFFFF, 0x34FFFFFF,
+		0x35FFFFFF, 0x35FFFFFF, 0x36FFFFFF, 0x37FFFFFF, 0x37FFFFFF, 0x38FFFFFF, 0x38FFFFFF, 0x39FFFFFF,
+		0x3AFFFFFF, 0x3AFFFFFF, 0x3BFFFFFF, 0x3CFFFFFF, 0x3CFFFFFF, 0x3DFFFFFF, 0x3EFFFFFF, 0x3EFFFFFF,
+		0x3FFFFFFF, 0x3FFFFFFF, 0x40FFFFFF, 0x41FFFFFF, 0x41FFFFFF, 0x42FFFFFF, 0x43FFFFFF, 0x44FFFFFF,
+		0x44FFFFFF, 0x45FFFFFF, 0x46FFFFFF, 0x47FFFFFF, 0x47FFFFFF, 0x48FFFFFF, 0x48FFFFFF, 0x49FFFFFF,
+		0x4AFFFFFF, 0x4BFFFFFF, 0x4BFFFFFF, 0x4CFFFFFF, 0x4DFFFFFF, 0x4EFFFFFF, 0x4FFFFFFF, 0x4FFFFFFF,
+		0x50FFFFFF, 0x51FFFFFF, 0x52FFFFFF, 0x52FFFFFF, 0x53FFFFFF, 0x53FFFFFF, 0x54FFFFFF, 0x55FFFFFF,
+		0x56FFFFFF, 0x56FFFFFF, 0x57FFFFFF, 0x58FFFFFF, 0x59FFFFFF, 0x5AFFFFFF, 0x5BFFFFFF, 0x5CFFFFFF,
+		0x5DFFFFFF, 0x5DFFFFFF, 0x5EFFFFFF, 0x5FFFFFFF, 0x60FFFFFF, 0x61FFFFFF, 0x62FFFFFF, 0x63FFFFFF,
+		0x64FFFFFF, 0x65FFFFFF, 0x65FFFFFF, 0x66FFFFFF, 0x67FFFFFF, 0x68FFFFFF, 0x69FFFFFF, 0x6AFFFFFF,
+		0x6BFFFFFF, 0x6CFFFFFF, 0x6CFFFFFF, 0x6DFFFFFF, 0x6EFFFFFF, 0x6FFFFFFF, 0x70FFFFFF, 0x71FFFFFF,
+		0x72FFFFFF, 0x73FFFFFF, 0x74FFFFFF, 0x75FFFFFF, 0x76FFFFFF, 0x77FFFFFF, 0x78FFFFFF, 0x79FFFFFF,
+		0x7AFFFFFF, 0x7BFFFFFF, 0x7CFFFFFF, 0x7DFFFFFF, 0x7EFFFFFF, 0x7FFFFFFF, 0x80FFFFFF, 0x81FFFFFF,
+		0x82FFFFFF, 0x83FFFFFF, 0x84FFFFFF, 0x86FFFFFF, 0x87FFFFFF, 0x88FFFFFF, 0x89FFFFFF, 0x8AFFFFFF,
+		0x8BFFFFFF, 0x8CFFFFFF, 0x8EFFFFFF, 0x8FFFFFFF, 0x90FFFFFF, 0x91FFFFFF, 0x93FFFFFF, 0x94FFFFFF,
+		0x95FFFFFF, 0x96FFFFFF, 0x98FFFFFF, 0x99FFFFFF, 0x9AFFFFFF, 0x9CFFFFFF, 0x9EFFFFFF, 0x9FFFFFFF,
+		0xA0FFFFFF, 0xA2FFFFFF, 0xA3FFFFFF, 0xA5FFFFFF, 0xA6FFFFFF, 0xA8FFFFFF, 0xAAFFFFFF, 0xABFFFFFF,
+		0xADFFFFFF, 0xAEFFFFFF, 0xB0FFFFFF, 0xB3FFFFFF, 0xB5FFFFFF, 0xB7FFFFFF, 0xBAFFFFFF, 0xBCFFFFFF,
+		0xBEFFFFFF, 0xC1FFFFFF, 0xC3FFFFFF, 0xC5FFFFFF, 0xC7FFFFFF, 0xC9FFFFFF, 0xCBFFFFFF, 0xCDFFFFFF,
+		0xD0FFFFFF, 0xD6FFFFFF, 0xDDFFFFFF, 0xE4FFFFFF, 0xEAFFFFFF, 0xF1FFFFFF, 0xF8FFFFFF, 0xFFFFFFFF
+	},
+	{
+		0x00FFFFFF, 0x00FFFFFF, 0x01FFFFFF, 0x01FFFFFF, 0x02FFFFFF, 0x03FFFFFF, 0x03FFFFFF, 0x04FFFFFF,
+		0x05FFFFFF, 0x05FFFFFF, 0x06FFFFFF, 0x07FFFFFF, 0x07FFFFFF, 0x08FFFFFF, 0x08FFFFFF, 0x09FFFFFF,
+		0x0AFFFFFF, 0x0AFFFFFF, 0x0BFFFFFF, 0x0CFFFFFF, 0x0CFFFFFF, 0x0DFFFFFF, 0x0DFFFFFF, 0x0EFFFFFF,
+		0x0FFFFFFF, 0x10FFFFFF, 0x10FFFFFF, 0x11FFFFFF, 0x11FFFFFF, 0x12FFFFFF, 0x12FFFFFF, 0x13FFFFFF,
+		0x14FFFFFF, 0x15FFFFFF, 0x15FFFFFF, 0x16FFFFFF, 0x16FFFFFF, 0x17FFFFFF, 0x17FFFFFF, 0x18FFFFFF,
+		0x19FFFFFF, 0x1AFFFFFF, 0x1AFFFFFF, 0x1BFFFFFF, 0x1BFFFFFF, 0x1CFFFFFF, 0x1DFFFFFF, 0x1DFFFFFF,
+		0x1EFFFFFF, 0x1FFFFFFF, 0x1FFFFFFF, 0x20FFFFFF, 0x21FFFFFF, 0x21FFFFFF, 0x22FFFFFF, 0x22FFFFFF,
+		0x23FFFFFF, 0x24FFFFFF, 0x24FFFFFF, 0x25FFFFFF, 0x26FFFFFF, 0x26FFFFFF, 0x27FFFFFF, 0x27FFFFFF,
+		0x28FFFFFF, 0x29FFFFFF, 0x2AFFFFFF, 0x2AFFFFFF, 0x2BFFFFFF, 0x2BFFFFFF, 0x2CFFFFFF, 0x2CFFFFFF,
+		0x2DFFFFFF, 0x2EFFFFFF, 0x2FFFFFFF, 0x2FFFFFFF, 0x30FFFFFF, 0x30FFFFFF, 0x31FFFFFF, 0x31FFFFFF,
+		0x32FFFFFF, 0x33FFFFFF, 0x34FFFFFF, 0x34FFFFFF, 0x35FFFFFF, 0x35FFFFFF, 0x36FFFFFF, 0x37FFFFFF,
+		0x37FFFFFF, 0x38FFFFFF, 0x39FFFFFF, 0x39FFFFFF, 0x3AFFFFFF, 0x3AFFFFFF, 0x3BFFFFFF, 0x3CFFFFFF,
+		0x3CFFFFFF, 0x3DFFFFFF, 0x3EFFFFFF, 0x3EFFFFFF, 0x3FFFFFFF, 0x40FFFFFF, 0x40FFFFFF, 0x41FFFFFF,
+		0x41FFFFFF, 0x42FFFFFF, 0x43FFFFFF, 0x44FFFFFF, 0x44FFFFFF, 0x45FFFFFF, 0x46FFFFFF, 0x46FFFFFF,
+		0x47FFFFFF, 0x48FFFFFF, 0x49FFFFFF, 0x49FFFFFF, 0x4AFFFFFF, 0x4BFFFFFF, 0x4CFFFFFF, 0x4CFFFFFF,
+		0x4DFFFFFF, 0x4EFFFFFF, 0x4EFFFFFF, 0x4FFFFFFF, 0x50FFFFFF, 0x51FFFFFF, 0x51FFFFFF, 0x52FFFFFF,
+		0x53FFFFFF, 0x54FFFFFF, 0x55FFFFFF, 0x56FFFFFF, 0x56FFFFFF, 0x57FFFFFF, 0x58FFFFFF, 0x59FFFFFF,
+		0x59FFFFFF, 0x5AFFFFFF, 0x5BFFFFFF, 0x5CFFFFFF, 0x5DFFFFFF, 0x5DFFFFFF, 0x5EFFFFFF, 0x5FFFFFFF,
+		0x60FFFFFF, 0x61FFFFFF, 0x62FFFFFF, 0x62FFFFFF, 0x63FFFFFF, 0x64FFFFFF, 0x65FFFFFF, 0x65FFFFFF,
+		0x66FFFFFF, 0x67FFFFFF, 0x68FFFFFF, 0x69FFFFFF, 0x6AFFFFFF, 0x6AFFFFFF, 0x6BFFFFFF, 0x6CFFFFFF,
+		0x6DFFFFFF, 0x6EFFFFFF, 0x6FFFFFFF, 0x70FFFFFF, 0x71FFFFFF, 0x72FFFFFF, 0x73FFFFFF, 0x74FFFFFF,
+		0x75FFFFFF, 0x76FFFFFF, 0x76FFFFFF, 0x77FFFFFF, 0x78FFFFFF, 0x79FFFFFF, 0x7AFFFFFF, 0x7BFFFFFF,
+		0x7CFFFFFF, 0x7DFFFFFF, 0x7EFFFFFF, 0x7FFFFFFF, 0x80FFFFFF, 0x81FFFFFF, 0x82FFFFFF, 0x83FFFFFF,
+		0x84FFFFFF, 0x84FFFFFF, 0x85FFFFFF, 0x86FFFFFF, 0x87FFFFFF, 0x88FFFFFF, 0x89FFFFFF, 0x8AFFFFFF,
+		0x8BFFFFFF, 0x8DFFFFFF, 0x8EFFFFFF, 0x8FFFFFFF, 0x90FFFFFF, 0x91FFFFFF, 0x92FFFFFF, 0x93FFFFFF,
+		0x94FFFFFF, 0x95FFFFFF, 0x96FFFFFF, 0x97FFFFFF, 0x98FFFFFF, 0x99FFFFFF, 0x9AFFFFFF, 0x9BFFFFFF,
+		0x9CFFFFFF, 0x9DFFFFFF, 0x9FFFFFFF, 0xA0FFFFFF, 0xA1FFFFFF, 0xA2FFFFFF, 0xA3FFFFFF, 0xA4FFFFFF,
+		0xA6FFFFFF, 0xA7FFFFFF, 0xA8FFFFFF, 0xAAFFFFFF, 0xABFFFFFF, 0xACFFFFFF, 0xAEFFFFFF, 0xAFFFFFFF,
+		0xB0FFFFFF, 0xB1FFFFFF, 0xB3FFFFFF, 0xB4FFFFFF, 0xB6FFFFFF, 0xB7FFFFFF, 0xB9FFFFFF, 0xBAFFFFFF,
+		0xBBFFFFFF, 0xBDFFFFFF, 0xBFFFFFFF, 0xC1FFFFFF, 0xC3FFFFFF, 0xC5FFFFFF, 0xC7FFFFFF, 0xC9FFFFFF,
+		0xCBFFFFFF, 0xCDFFFFFF, 0xCEFFFFFF, 0xD0FFFFFF, 0xD2FFFFFF, 0xD4FFFFFF, 0xD6FFFFFF, 0xD8FFFFFF,
+		0xDAFFFFFF, 0xDFFFFFFF, 0xE4FFFFFF, 0xE9FFFFFF, 0xEFFFFFFF, 0xF4FFFFFF, 0xF9FFFFFF, 0xFFFFFFFF
+	},
+	{
+		0x00FFFFFF, 0x00FFFFFF, 0x01FFFFFF, 0x02FFFFFF, 0x03FFFFFF, 0x03FFFFFF, 0x04FFFFFF, 0x05FFFFFF,
+		0x06FFFFFF, 0x06FFFFFF, 0x07FFFFFF, 0x08FFFFFF, 0x09FFFFFF, 0x09FFFFFF, 0x0AFFFFFF, 0x0BFFFFFF,
+		0x0CFFFFFF, 0x0CFFFFFF, 0x0DFFFFFF, 0x0EFFFFFF, 0x0FFFFFFF, 0x0FFFFFFF, 0x10FFFFFF, 0x11FFFFFF,
+		0x12FFFFFF, 0x13FFFFFF, 0x13FFFFFF, 0x14FFFFFF, 0x15FFFFFF, 0x15FFFFFF, 0x16FFFFFF, 0x17FFFFFF,
+		0x18FFFFFF, 0x19FFFFFF, 0x19FFFFFF, 0x1AFFFFFF, 0x1BFFFFFF, 0x1BFFFFFF, 0x1CFFFFFF, 0x1DFFFFFF,
+		0x1EFFFFFF, 0x1FFFFFFF, 0x1FFFFFFF, 0x20FFFFFF, 0x21FFFFFF, 0x21FFFFFF, 0x22FFFFFF, 0x23FFFFFF,
+		0x24FFFFFF, 0x25FFFFFF, 0x25FFFFFF, 0x26FFFFFF, 0x27FFFFFF, 0x28FFFFFF, 0x28FFFFFF, 0x29FFFFFF,
+		0x2AFFFFFF, 0x2BFFFFFF, 0x2BFFFFFF, 0x2CFFFFFF, 0x2DFFFFFF, 0x2EFFFFFF, 0x2EFFFFFF, 0x2FFFFFFF,
+		0x30FFFFFF, 0x31FFFFFF, 0x32FFFFFF, 0x32FFFFFF, 0x33FFFFFF, 0x34FFFFFF, 0x34FFFFFF, 0x35FFFFFF,
+		0x36FFFFFF, 0x37FFFFFF, 0x38FFFFFF, 0x38FFFFFF, 0x39FFFFFF, 0x3AFFFFFF, 0x3AFFFFFF, 0x3BFFFFFF,
+		0x3CFFFFFF, 0x3DFFFFFF, 0x3EFFFFFF, 0x3EFFFFFF, 0x3FFFFFFF, 0x40FFFFFF, 0x40FFFFFF, 0x41FFFFFF,
+		0x42FFFFFF, 0x43FFFFFF, 0x44FFFFFF, 0x44FFFFFF, 0x45FFFFFF, 0x46FFFFFF, 0x47FFFFFF, 0x47FFFFFF,
+		0x48FFFFFF, 0x49FFFFFF, 0x4AFFFFFF, 0x4AFFFFFF, 0x4BFFFFFF, 0x4CFFFFFF, 0x4DFFFFFF, 0x4DFFFFFF,
+		0x4EFFFFFF, 0x4FFFFFFF, 0x50FFFFFF, 0x51FFFFFF, 0x51FFFFFF, 0x52FFFFFF, 0x53FFFFFF, 0x54FFFFFF,
+		0x55FFFFFF, 0x55FFFFFF, 0x56FFFFFF, 0x57FFFFFF, 0x58FFFFFF, 0x59FFFFFF, 0x5AFFFFFF, 0x5AFFFFFF,
+		0x5BFFFFFF, 0x5CFFFFFF, 0x5DFFFFFF, 0x5EFFFFFF, 0x5EFFFFFF, 0x5FFFFFFF, 0x60FFFFFF, 0x61FFFFFF,
+		0x62FFFFFF, 0x63FFFFFF, 0x64FFFFFF, 0x65FFFFFF, 0x65FFFFFF, 0x66FFFFFF, 0x67FFFFFF, 0x68FFFFFF,
+		0x69FFFFFF, 0x6AFFFFFF, 0x6AFFFFFF, 0x6BFFFFFF, 0x6CFFFFFF, 0x6DFFFFFF, 0x6EFFFFFF, 0x6FFFFFFF,
+		0x70FFFFFF, 0x71FFFFFF, 0x72FFFFFF, 0x72FFFFFF, 0x73FFFFFF, 0x74FFFFFF, 0x75FFFFFF, 0x76FFFFFF,
+		0x77FFFFFF, 0x77FFFFFF, 0x78FFFFFF, 0x79FFFFFF, 0x7AFFFFFF, 0x7BFFFFFF, 0x7CFFFFFF, 0x7DFFFFFF,
+		0x7EFFFFFF, 0x7FFFFFFF, 0x80FFFFFF, 0x81FFFFFF, 0x82FFFFFF, 0x83FFFFFF, 0x84FFFFFF, 0x85FFFFFF,
+		0x86FFFFFF, 0x87FFFFFF, 0x87FFFFFF, 0x88FFFFFF, 0x89FFFFFF, 0x8AFFFFFF, 0x8BFFFFFF, 0x8CFFFFFF,
+		0x8DFFFFFF, 0x8EFFFFFF, 0x8FFFFFFF, 0x90FFFFFF, 0x91FFFFFF, 0x92FFFFFF, 0x93FFFFFF, 0x94FFFFFF,
+		0x95FFFFFF, 0x96FFFFFF, 0x97FFFFFF, 0x98FFFFFF, 0x99FFFFFF, 0x9AFFFFFF, 0x9BFFFFFF, 0x9CFFFFFF,
+		0x9DFFFFFF, 0x9EFFFFFF, 0x9FFFFFFF, 0xA0FFFFFF, 0xA1FFFFFF, 0xA2FFFFFF, 0xA3FFFFFF, 0xA4FFFFFF,
+		0xA5FFFFFF, 0xA6FFFFFF, 0xA7FFFFFF, 0xA8FFFFFF, 0xA9FFFFFF, 0xAAFFFFFF, 0xABFFFFFF, 0xACFFFFFF,
+		0xADFFFFFF, 0xAEFFFFFF, 0xB0FFFFFF, 0xB1FFFFFF, 0xB2FFFFFF, 0xB3FFFFFF, 0xB4FFFFFF, 0xB5FFFFFF,
+		0xB6FFFFFF, 0xB7FFFFFF, 0xB9FFFFFF, 0xBAFFFFFF, 0xBBFFFFFF, 0xBCFFFFFF, 0xBEFFFFFF, 0xBFFFFFFF,
+		0xC0FFFFFF, 0xC1FFFFFF, 0xC2FFFFFF, 0xC4FFFFFF, 0xC5FFFFFF, 0xC6FFFFFF, 0xC8FFFFFF, 0xC9FFFFFF,
+		0xCAFFFFFF, 0xCBFFFFFF, 0xCDFFFFFF, 0xCFFFFFFF, 0xD0FFFFFF, 0xD2FFFFFF, 0xD4FFFFFF, 0xD5FFFFFF,
+		0xD7FFFFFF, 0xD9FFFFFF, 0xDAFFFFFF, 0xDCFFFFFF, 0xDDFFFFFF, 0xDFFFFFFF, 0xE0FFFFFF, 0xE2FFFFFF,
+		0xE4FFFFFF, 0xE7FFFFFF, 0xEBFFFFFF, 0xEFFFFFFF, 0xF3FFFFFF, 0xF7FFFFFF, 0xFBFFFFFF, 0xFFFFFFFF
+	},
+	{
+		0x00FFFFFF, 0x00FFFFFF, 0x01FFFFFF, 0x02FFFFFF, 0x03FFFFFF, 0x04FFFFFF, 0x05FFFFFF, 0x06FFFFFF,
+		0x07FFFFFF, 0x07FFFFFF, 0x08FFFFFF, 0x09FFFFFF, 0x0AFFFFFF, 0x0BFFFFFF, 0x0CFFFFFF, 0x0DFFFFFF,
+		0x0EFFFFFF, 0x0EFFFFFF, 0x0FFFFFFF, 0x10FFFFFF, 0x11FFFFFF, 0x12FFFFFF, 0x13FFFFFF, 0x14FFFFFF,
+		0x15FFFFFF, 0x16FFFFFF, 0x16FFFFFF, 0x17FFFFFF, 0x18FFFFFF, 0x19FFFFFF, 0x1AFFFFFF, 0x1BFFFFFF,
+		0x1CFFFFFF, 0x1DFFFFFF, 0x1DFFFFFF, 0x1EFFFFFF, 0x1FFFFFFF, 0x20FFFFFF, 0x21FFFFFF, 0x22FFFFFF,
+		0x23FFFFFF, 0x24FFFFFF, 0x24FFFFFF, 0x25FFFFFF, 0x26FFFFFF, 0x27FFFFFF, 0x28FFFFFF, 0x29FFFFFF,
+		0x2AFFFFFF, 0x2BFFFFFF, 0x2BFFFFFF, 0x2CFFFFFF, 0x2DFFFFFF, 0x2EFFFFFF, 0x2FFFFFFF, 0x30FFFFFF,
+		0x31FFFFFF, 0x32FFFFFF, 0x32FFFFFF, 0x33FFFFFF, 0x34FFFFFF, 0x35FFFFFF, 0x36FFFFFF, 0x37FFFFFF,
+		0x38FFFFFF, 0x39FFFFFF, 0x3AFFFFFF, 0x3AFFFFFF, 0x3BFFFFFF, 0x3CFFFFFF, 0x3DFFFFFF, 0x3EFFFFFF,
+		0x3FFFFFFF, 0x40FFFFFF, 0x41FFFFFF, 0x41FFFFFF, 0x42FFFFFF, 0x43FFFFFF, 0x44FFFFFF, 0x45FFFFFF,
+		0x46FFFFFF, 0x47FFFFFF, 0x48FFFFFF, 0x48FFFFFF, 0x49FFFFFF, 0x4AFFFFFF, 0x4BFFFFFF, 0x4CFFFFFF,
+		0x4DFFFFFF, 0x4EFFFFFF, 0x4FFFFFFF, 0x4FFFFFFF, 0x50FFFFFF, 0x51FFFFFF, 0x52FFFFFF, 0x53FFFFFF,
+		0x54FFFFFF, 0x55FFFFFF, 0x56FFFFFF, 0x56FFFFFF, 0x57FFFFFF, 0x58FFFFFF, 0x59FFFFFF, 0x5AFFFFFF,
+		0x5BFFFFFF, 0x5CFFFFFF, 0x5DFFFFFF, 0x5EFFFFFF, 0x5EFFFFFF, 0x5FFFFFFF, 0x60FFFFFF, 0x61FFFFFF,
+		0x62FFFFFF, 0x63FFFFFF, 0x64FFFFFF, 0x65FFFFFF, 0x66FFFFFF, 0x67FFFFFF, 0x68FFFFFF, 0x68FFFFFF,
+		0x69FFFFFF, 0x6AFFFFFF, 0x6BFFFFFF, 0x6CFFFFFF, 0x6DFFFFFF, 0x6EFFFFFF, 0x6FFFFFFF, 0x70FFFFFF,
+		0x71FFFFFF, 0x72FFFFFF, 0x73FFFFFF, 0x74FFFFFF, 0x74FFFFFF, 0x75FFFFFF, 0x76FFFFFF, 0x77FFFFFF,
+		0x78FFFFFF, 0x79FFFFFF, 0x7AFFFFFF, 0x7BFFFFFF, 0x7CFFFFFF, 0x7DFFFFFF, 0x7EFFFFFF, 0x7FFFFFFF,
+		0x80FFFFFF, 0x81FFFFFF, 0x82FFFFFF, 0x82FFFFFF, 0x83FFFFFF, 0x84FFFFFF, 0x85FFFFFF, 0x86FFFFFF,
+		0x87FFFFFF, 0x88FFFFFF, 0x89FFFFFF, 0x8AFFFFFF, 0x8BFFFFFF, 0x8CFFFFFF, 0x8DFFFFFF, 0x8EFFFFFF,
+		0x8FFFFFFF, 0x90FFFFFF, 0x91FFFFFF, 0x92FFFFFF, 0x93FFFFFF, 0x94FFFFFF, 0x95FFFFFF, 0x96FFFFFF,
+		0x97FFFFFF, 0x98FFFFFF, 0x98FFFFFF, 0x99FFFFFF, 0x9AFFFFFF, 0x9BFFFFFF, 0x9CFFFFFF, 0x9DFFFFFF,
+		0x9EFFFFFF, 0x9FFFFFFF, 0xA0FFFFFF, 0xA1FFFFFF, 0xA2FFFFFF, 0xA3FFFFFF, 0xA4FFFFFF, 0xA5FFFFFF,
+		0xA6FFFFFF, 0xA7FFFFFF, 0xA8FFFFFF, 0xA9FFFFFF, 0xAAFFFFFF, 0xABFFFFFF, 0xACFFFFFF, 0xADFFFFFF,
+		0xAEFFFFFF, 0xAFFFFFFF, 0xB0FFFFFF, 0xB1FFFFFF, 0xB2FFFFFF, 0xB3FFFFFF, 0xB4FFFFFF, 0xB5FFFFFF,
+		0xB6FFFFFF, 0xB7FFFFFF, 0xB8FFFFFF, 0xB9FFFFFF, 0xBAFFFFFF, 0xBBFFFFFF, 0xBCFFFFFF, 0xBDFFFFFF,
+		0xBEFFFFFF, 0xBFFFFFFF, 0xC1FFFFFF, 0xC2FFFFFF, 0xC3FFFFFF, 0xC4FFFFFF, 0xC5FFFFFF, 0xC6FFFFFF,
+		0xC7FFFFFF, 0xC8FFFFFF, 0xC9FFFFFF, 0xCAFFFFFF, 0xCBFFFFFF, 0xCCFFFFFF, 0xCEFFFFFF, 0xCFFFFFFF,
+		0xD0FFFFFF, 0xD1FFFFFF, 0xD2FFFFFF, 0xD3FFFFFF, 0xD4FFFFFF, 0xD5FFFFFF, 0xD7FFFFFF, 0xD8FFFFFF,
+		0xD9FFFFFF, 0xDAFFFFFF, 0xDBFFFFFF, 0xDDFFFFFF, 0xDEFFFFFF, 0xDFFFFFFF, 0xE1FFFFFF, 0xE2FFFFFF,
+		0xE3FFFFFF, 0xE5FFFFFF, 0xE6FFFFFF, 0xE7FFFFFF, 0xE8FFFFFF, 0xEAFFFFFF, 0xEBFFFFFF, 0xECFFFFFF,
+		0xEEFFFFFF, 0xF0FFFFFF, 0xF2FFFFFF, 0xF5FFFFFF, 0xF7FFFFFF, 0xFAFFFFFF, 0xFCFFFFFF, 0xFFFFFFFF
+	}
+};
+
+
 CharData::CharData()
 {
     mImageRect = Rect(0, 0, 0, 0);
@@ -184,7 +429,7 @@ FontLayer::FontLayer(const FontLayer &theFontLayer) :
 
 CharData *FontLayer::GetCharData(wchar_t theChar)
 {
-    return mCharDataHashTable.GetCharData(theChar, false);
+    return mCharDataHashTable.GetCharData(theChar);
 }
 
 FontData::FontData()
@@ -1274,7 +1519,86 @@ bool FontData::LoadLegacy(Image* theFontImage, const std::string& theFontDescFil
     return true;
 }
 
-bool ImageFont::mOrderedHash = false; // TODO: Should this be false or true by default?
+ActiveFontLayer::ActiveFontLayer() = default;
+
+ActiveFontLayer::ActiveFontLayer(const ActiveFontLayer& theActiveFontLayer) :
+	mBaseFontLayer(theActiveFontLayer.mBaseFontLayer),
+	mUseAlphaCorrection(theActiveFontLayer.mUseAlphaCorrection),
+	mScaledCharImageRects(theActiveFontLayer.mScaledCharImageRects),
+	mColorStack(theActiveFontLayer.mColorStack)
+{
+	for (int i = 0; i < 8; i++)
+		mScaledImages[i] = theActiveFontLayer.mScaledImages[i];
+}
+
+ActiveFontLayer::~ActiveFontLayer() = default;
+
+SharedImageRef ActiveFontLayer::GenerateAlphaCorrectedImage(int thePalette)
+{
+	mScaledImages[thePalette] = gSexyAppBase->GetSharedImage("!" + mScaledImages[7]->mFilePath,
+		StrFormat("AltFontImage%d", thePalette), nullptr, true);
+
+	mScaledImages[thePalette]->Create(mScaledImages[7]->mWidth, mScaledImages[7]->mHeight);
+	mScaledImages[thePalette]->SetImageMode(true, true);
+
+	int aSize = mScaledImages[7]->mWidth * mScaledImages[7]->mHeight;
+	mScaledImages[thePalette]->mColorTable = new ulong[256];
+	mScaledImages[thePalette]->mColorIndices = new uchar[aSize];
+
+	if (mScaledImages[7]->mColorTable != nullptr)
+	{
+		// Source is already palettized: reuse its indices directly
+		memcpy(mScaledImages[thePalette]->mColorIndices, mScaledImages[7]->mColorIndices, aSize);
+	}
+	else
+	{
+		// Otherwise build indices from the source alpha channel
+		ulong* aBits = mScaledImages[7]->GetBits();
+		for (int i = 0; i < aSize; i++)
+			mScaledImages[thePalette]->mColorIndices[i] = (uchar) (aBits[i] >> 24);
+	}
+
+	memcpy(mScaledImages[thePalette]->mColorTable, FONT_PALETTES[thePalette], 256 * sizeof(ulong));
+
+	return mScaledImages[thePalette];
+}
+
+void ActiveFontLayer::PushColor(const Color &theColor)
+{
+	if (mColorStack.size() == 0)
+		mColorStack.push_back(theColor);
+	else
+	{
+		const Color& aTopColor = mColorStack.back();
+		mColorStack.push_back(Color(theColor.mRed * aTopColor.mRed / 255,
+									theColor.mGreen * aTopColor.mGreen / 255,
+									theColor.mBlue * aTopColor.mBlue / 255,
+									theColor.mAlpha * aTopColor.mAlpha / 255));
+	}
+}
+
+void ActiveFontLayer::PopColor()
+{
+	if (mColorStack.size() > 0)
+		mColorStack.pop_back();
+}
+
+bool ImageFont::mOrderedHash = false;
+bool ImageFont::mAlphaCorrectionEnabled = false;
+
+ImageFont::ImageFont()
+{
+	// Register this font with the app (gSexyAppBase->mImageFontSet, guarded by mCritSect)
+	{
+		AutoCrit anAutoCrit(gSexyAppBase->mCritSect);
+		gSexyAppBase->mImageFontSet.insert(this);
+	}
+
+	mScale = 1.0;
+	mWantAlphaCorrection = false;
+	mFontData = new FontData();
+	mFontData->Ref();
+}
 
 ImageFont::ImageFont(SexyAppBase* theSexyApp, const std::string& theFontDescFileName)
 {
@@ -1357,12 +1681,6 @@ ImageFont::ImageFont(SexyAppBase* theSexyApp, const std::string& theFontDescFile
 	}
 }
 
-ImageFont::ImageFont(Image *theFontImage) // for constructing your own image font without a file descriptor
-{
-	// TODO: Implement
-    mFontData = nullptr;
-}
-
 ImageFont::ImageFont(const ImageFont& theImageFont) :
     Font(theImageFont),
     mScale(theImageFont.mScale),
@@ -1388,24 +1706,476 @@ ImageFont::ImageFont(const ImageFont& theImageFont) :
 
 ImageFont::ImageFont(Image* theFontImage, const std::string& theFontDescFileName)
 {
-    mScale = 1.0;
-    mFontData = new FontData();
-    mFontData->Ref();
-    mFontData->LoadLegacy(theFontImage, theFontDescFileName);
-    mPointSize = mFontData->mDefaultPointSize;
-    mActivateAllLayers = false;
-    GenerateActiveFontLayers();
-    mActiveListValid = true;
+	// Register this font in the application's global font registry
+	{
+		AutoCrit anAutoCrit(gSexyAppBase->mCritSect);
+		gSexyAppBase->mImageFontSet.insert(this);
+	}
+
+	mScale = 1.0;
+
+	mFontData = new FontData();
+	mFontData->Ref();
+	mFontData->LoadLegacy(theFontImage, theFontDescFileName);
+
+	mPointSize = mFontData->mDefaultPointSize;
+	mActivateAllLayers = false;
+	GenerateActiveFontLayers();
+	mActiveListValid = true;
 }
 
 ImageFont::~ImageFont()
 {
-	// TODO: Implement
+	// Remove this font from the application's global font registry
+	{
+		AutoCrit aAutoCrit(gSexyAppBase->mCritSect);
+		gSexyAppBase->mImageFontSet.erase(this);
+	}
+
+	mFontData->DeRef();
 }
 
 void ImageFont::GenerateActiveFontLayers()
 {
-    // TODO: Implement
+    if (!mFontData->mInitialized)
+		return;
+
+	mActiveLayerList.clear();
+
+	uint i;
+
+	mAscent = 0;
+	mAscentPadding = 0;
+	mHeight = 0;
+	mLineSpacingOffset = 0;
+
+	FontLayerList::iterator anItr = mFontData->mFontLayerList.begin();
+
+	bool firstLayer = true;
+
+	while (anItr != mFontData->mFontLayerList.end())
+	{
+		FontLayer* aFontLayer = &*anItr;
+
+		if ((mPointSize >= aFontLayer->mMinPointSize) &&
+			((mPointSize <= aFontLayer->mMaxPointSize) || (aFontLayer->mMaxPointSize == -1)))
+		{
+			bool active = true;
+
+			// Make sure all required tags are included
+			for (i = 0; i < aFontLayer->mRequiredTags.size(); i++)
+				if (std::find(mTagVector.begin(), mTagVector.end(), aFontLayer->mRequiredTags[i]) == mTagVector.end())
+					active = false;
+
+			// Make sure no excluded tags are included
+			for (i = 0; i < mTagVector.size(); i++)
+				if (std::find(aFontLayer->mExcludedTags.begin(), aFontLayer->mExcludedTags.end(),
+					mTagVector[i]) != aFontLayer->mExcludedTags.end())
+					active = false;
+
+			if (active || mActivateAllLayers)
+			{
+				mActiveLayerList.push_back(ActiveFontLayer());
+
+				ActiveFontLayer* anActiveFontLayer = &mActiveLayerList.back();
+
+				anActiveFontLayer->mBaseFontLayer = aFontLayer;
+				anActiveFontLayer->mUseAlphaCorrection = mWantAlphaCorrection & aFontLayer->mImageIsWhite;
+
+				double aLayerPointSize = 1;
+				double aPointSize = mScale;
+
+				std::vector<CharData>& aCharData = aFontLayer->mCharDataHashTable.mCharData;
+				std::vector<CharDataHashEntry>& aHashEntries = aFontLayer->mCharDataHashTable.mHashEntries;
+
+				if ((mScale == 1.0) && ((aFontLayer->mPointSize == 0) || (mPointSize == aFontLayer->mPointSize)))
+				{
+					anActiveFontLayer->mScaledImages[7] = aFontLayer->mImage;
+
+					// Use the specified point size
+					for (i = 0; i < aCharData.size(); i++)
+					{
+						CharData* aChar = &aCharData[i];
+						anActiveFontLayer->mScaledCharImageRects.insert(SexyCharToRectMap::value_type(
+							aHashEntries[aChar->mHashEntryIndex].mChar, aChar->mImageRect));
+					}
+				}
+				else
+				{
+					if (aFontLayer->mPointSize != 0)
+					{
+						aLayerPointSize = aFontLayer->mPointSize;
+						aPointSize = mPointSize * mScale;
+					}
+
+					MemoryImage* aMemoryImage = new MemoryImage(mFontData->mApp);
+
+					// If the glyphs don't all share the same vertical extent, repack the
+					// source image into a strip with uniform height and 1px side padding
+					int aMinY = 0;
+					int aMaxY = 0;
+					int aTotalWidth = 0;
+					bool aUniform = true;
+
+					for (i = 0; i < aCharData.size(); i++)
+					{
+						CharData* aChar = &aCharData[i];
+						int aTop = aChar->mOffset.mY;
+						int aBottom = aChar->mOffset.mY + aChar->mImageRect.mHeight;
+
+						aMinY = min(aMinY, aTop);
+						aMaxY = max(aMaxY, aBottom);
+						if ((aMinY != aTop) || (aMaxY != aBottom))
+							aUniform = false;
+
+						aTotalWidth += aChar->mImageRect.mWidth + 2;
+					}
+
+					if (!aUniform)
+					{
+						MemoryImage* aPackedImage = new MemoryImage(mFontData->mApp);
+						int aPackedHeight = aMaxY - aMinY;
+						aPackedImage->Create(aTotalWidth, aPackedHeight);
+						aPackedImage->SetImageMode(true, true);
+
+						Graphics g(aPackedImage);
+
+						int aCurX = 0;
+						for (i = 0; i < aCharData.size(); i++)
+						{
+							CharData* aChar = &aCharData[i];
+
+							if ((Image*) aFontLayer->mImage != NULL)
+								g.DrawImage(aFontLayer->mImage, aCurX, aChar->mOffset.mY - aMinY, aChar->mImageRect);
+
+							aChar->mOffset.mX--;
+							aChar->mOffset.mY = aMinY;
+							aChar->mImageRect = Rect(aCurX, 0, aChar->mImageRect.mWidth + 2, aPackedHeight);
+							aCurX += aChar->mImageRect.mWidth;
+						}
+
+						aFontLayer->mImage = aPackedImage;
+						aFontLayer->mImage.mOwnsUnshared = true;
+					}
+
+					// Resize font elements
+					int aCurX = 0;
+					int aMaxHeight = 0;
+
+					for (i = 0; i < aCharData.size(); i++)
+					{
+						CharData* aChar = &aCharData[i];
+
+						int aLeft   = (int) floor(aChar->mOffset.mX * aPointSize / aLayerPointSize);
+						int aRight  = (int) ceil((aChar->mOffset.mX + aChar->mImageRect.mWidth) * aPointSize / aLayerPointSize);
+						int aTop    = (int) floor(aChar->mOffset.mY * aPointSize / aLayerPointSize);
+						int aBottom = (int) ceil((aChar->mOffset.mY + aChar->mImageRect.mHeight) * aPointSize / aLayerPointSize);
+
+						int aWidth  = max(aRight - aLeft - 1, 0);
+						int aHeight = max(aBottom - aTop - 1, 0);
+
+						if (aHeight > aMaxHeight)
+							aMaxHeight = aHeight;
+
+						anActiveFontLayer->mScaledCharImageRects.insert(SexyCharToRectMap::value_type(
+							aHashEntries[aChar->mHashEntryIndex].mChar, Rect(aCurX, 0, aWidth, aHeight)));
+
+						aCurX += aWidth;
+					}
+
+					anActiveFontLayer->mScaledImages[7] = aMemoryImage;
+					anActiveFontLayer->mScaledImages[7].mOwnsUnshared = true;
+
+					// Create the image now
+					aMemoryImage->Create(aCurX, aMaxHeight);
+
+					Graphics g(aMemoryImage);
+
+					for (i = 0; i < aCharData.size(); i++)
+					{
+						CharData* aChar = &aCharData[i];
+						if ((Image*) aFontLayer->mImage != NULL)
+							g.DrawImage(aFontLayer->mImage,
+								anActiveFontLayer->mScaledCharImageRects[aHashEntries[aChar->mHashEntryIndex].mChar],
+								aChar->mImageRect);
+					}
+
+					if (mForceScaledImagesWhite)
+					{
+						int aCount = aMemoryImage->mWidth * aMemoryImage->mHeight;
+						ulong* aBits = aMemoryImage->GetBits();
+
+						for (int i = 0; i < aCount; i++)
+							*(aBits++) |= 0x00FFFFFF;
+					}
+
+					aMemoryImage->Palletize();
+				}
+
+				// Metrics are now rounded half-away-from-zero (+/-0.501) instead of truncated
+				#define LAYER_ROUND(v) ((int) (((v) < 0) ? ((v) - 0.501) : ((v) + 0.501)))
+
+				int aLayerAscent = LAYER_ROUND(aFontLayer->mAscent * aPointSize / aLayerPointSize);
+				if (aLayerAscent > mAscent)
+					mAscent = aLayerAscent;
+
+				int aBaseHeight = (aFontLayer->mHeight != 0) ? aFontLayer->mHeight : aFontLayer->mDefaultHeight;
+				int aLayerHeight = LAYER_ROUND(aBaseHeight * aPointSize / aLayerPointSize);
+				if (aLayerHeight > mHeight)
+					mHeight = aLayerHeight;
+
+				int anAscentPadding = LAYER_ROUND(aFontLayer->mAscentPadding * aPointSize / aLayerPointSize);
+				if ((firstLayer) || (anAscentPadding < mAscentPadding))
+					mAscentPadding = anAscentPadding;
+
+				int aLineSpacingOffset = LAYER_ROUND(aPointSize * aFontLayer->mLineSpacingOffset / aLayerPointSize);
+				if ((firstLayer) || (aLineSpacingOffset > mLineSpacingOffset))
+					mLineSpacingOffset = aLineSpacingOffset;
+
+				firstLayer = false;
+			}
+		}
+
+		++anItr;
+	}
+}
+
+void ImageFont::DrawString(Graphics *g, int theX, int theY, const SexyString &theString, const Color &theColor, const Rect &theClipRect)
+{
+	DrawStringEx(g, theX, theY, theString, theColor, &theClipRect, nullptr, nullptr);
+}
+
+CritSect gRenderCritSec;
+static const int POOL_SIZE = 4096;
+static RenderCommand	gRenderCommandPool[POOL_SIZE];
+static RenderCommand*	gRenderTail[256];
+static RenderCommand*	gRenderHead[256];
+
+void ImageFont::DrawStringEx(Graphics* g, int theX, int theY, const SexyString& theString, const Color& theColor, const Rect* theClipRect, RectList* theDrawnAreas, int* theWidth)
+{
+	AutoCrit anAutoCrit(gRenderCritSec);
+
+	memset(gRenderTail, 0, sizeof(gRenderTail));
+	memset(gRenderHead, 0, sizeof(gRenderHead));
+
+	if (theDrawnAreas != NULL)
+		theDrawnAreas->clear();
+
+	if (!mFontData->mInitialized)
+	{
+		if (theWidth != NULL)
+			*theWidth = 0;
+		return;
+	}
+
+	Prepare();
+
+	bool colorizeImages = g->GetColorizeImages();
+	g->SetColorizeImages(true);
+
+	int aCurXPos = theX;
+	int aCurPoolIdx = 0;
+
+	for (ulong aCharNum = 0; aCharNum < theString.length(); aCharNum++)
+	{
+		SexyChar aChar = GetMappedChar(theString[aCharNum]);
+
+		SexyChar aNextChar = 0;
+		if (aCharNum < theString.length() - 1)
+			aNextChar = GetMappedChar(theString[aCharNum + 1]);
+
+		int aMaxXPos = aCurXPos;
+
+		ActiveFontLayerList::iterator anItr = mActiveLayerList.begin();
+		while (anItr != mActiveLayerList.end())
+		{
+			ActiveFontLayer* anActiveFontLayer = &*anItr;
+			FontLayer* aBaseLayer = anActiveFontLayer->mBaseFontLayer;
+			CharData* aCharData = aBaseLayer->GetCharData(aChar);
+
+			int anImageX;
+			int anImageY;
+			int aCharWidth;
+			int aSpacing;
+
+			double aScale = mScale;
+			if (aBaseLayer->mPointSize != 0)
+				aScale *= (double) mPointSize / (double) aBaseLayer->mPointSize;
+
+			if (aScale == 1.0)
+			{
+				anImageX = aCurXPos + aCharData->mOffset.mX + aBaseLayer->mOffset.mX;
+				anImageY = theY + aCharData->mOffset.mY + aBaseLayer->mOffset.mY - aBaseLayer->mAscent;
+				aCharWidth = aCharData->mWidth;
+
+				if (aNextChar != 0)
+				{
+					aSpacing = aBaseLayer->mSpacing;
+					for (int i = 0; i < aCharData->mKerningCount; i++)
+					{
+						int aKern = aBaseLayer->mKerningData[aCharData->mKerningFirst + i];
+						if ((ushort) aKern == aNextChar)
+							aSpacing += (short) (aKern >> 16);
+					}
+				}
+				else
+					aSpacing = 0;
+			}
+			else
+			{
+				anImageX = aCurXPos + (int) floor(aScale * (aCharData->mOffset.mX + aBaseLayer->mOffset.mX));
+				anImageY = theY - (int) floor((aBaseLayer->mAscent - aBaseLayer->mOffset.mY - aCharData->mOffset.mY) * aScale);
+				aCharWidth = (int) (aCharData->mWidth * aScale);
+
+				if (aNextChar != 0)
+				{
+					aSpacing = aBaseLayer->mSpacing;
+					for (int i = 0; i < aCharData->mKerningCount; i++)
+					{
+						int aKern = aBaseLayer->mKerningData[aCharData->mKerningFirst + i];
+						if ((ushort) aKern == aNextChar)
+							aSpacing += (int) ((short) (aKern >> 16) * aScale);
+					}
+				}
+				else
+					aSpacing = 0;
+			}
+
+			Color aColor;
+			if (anActiveFontLayer->mColorStack.size() > 0)
+			{
+				const Color& aStackColor = anActiveFontLayer->mColorStack.back();
+				aColor.mRed   = min(aStackColor.mRed   * theColor.mRed   * aBaseLayer->mColorMult.mRed   / 65025 + aStackColor.mRed   * aBaseLayer->mColorAdd.mRed   / 255, 255);
+				aColor.mGreen = min(aStackColor.mGreen * theColor.mGreen * aBaseLayer->mColorMult.mGreen / 65025 + aStackColor.mGreen * aBaseLayer->mColorAdd.mGreen / 255, 255);
+				aColor.mBlue  = min(aStackColor.mBlue  * theColor.mBlue  * aBaseLayer->mColorMult.mBlue  / 65025 + aStackColor.mBlue  * aBaseLayer->mColorAdd.mBlue  / 255, 255);
+				aColor.mAlpha = min(aStackColor.mAlpha * theColor.mAlpha * aBaseLayer->mColorMult.mAlpha / 65025 + aStackColor.mAlpha * aBaseLayer->mColorAdd.mAlpha / 255, 255);
+			}
+			else
+			{
+				aColor.mRed   = min(theColor.mRed   * aBaseLayer->mColorMult.mRed   / 255 + aBaseLayer->mColorAdd.mRed,   255);
+				aColor.mGreen = min(theColor.mGreen * aBaseLayer->mColorMult.mGreen / 255 + aBaseLayer->mColorAdd.mGreen, 255);
+				aColor.mBlue  = min(theColor.mBlue  * aBaseLayer->mColorMult.mBlue  / 255 + aBaseLayer->mColorAdd.mBlue,  255);
+				aColor.mAlpha = min(theColor.mAlpha * aBaseLayer->mColorMult.mAlpha / 255 + aBaseLayer->mColorAdd.mAlpha, 255);
+			}
+
+			int anOrder = aBaseLayer->mBaseOrder + aCharData->mOrder;
+
+			if (aCurPoolIdx >= POOL_SIZE)
+				break;
+
+			RenderCommand* aRenderCommand = &gRenderCommandPool[aCurPoolIdx++];
+
+			aRenderCommand->mFontLayer = anActiveFontLayer;
+			aRenderCommand->mDest[0] = anImageX;
+			aRenderCommand->mDest[1] = anImageY;
+			aRenderCommand->mSrc[0] = anActiveFontLayer->mScaledCharImageRects[aChar].mX;
+			aRenderCommand->mSrc[1] = anActiveFontLayer->mScaledCharImageRects[aChar].mY;
+			aRenderCommand->mSrc[2] = anActiveFontLayer->mScaledCharImageRects[aChar].mWidth;
+			aRenderCommand->mSrc[3] = anActiveFontLayer->mScaledCharImageRects[aChar].mHeight;
+			aRenderCommand->mMode = aBaseLayer->mDrawMode;
+			aRenderCommand->mColor = aColor;
+			aRenderCommand->mNext = NULL;
+
+			int anOrderIdx = min(max(anOrder + 128, 0), 255);
+
+			if (gRenderTail[anOrderIdx] != NULL)
+				gRenderTail[anOrderIdx]->mNext = aRenderCommand;
+			else
+				gRenderHead[anOrderIdx] = aRenderCommand;
+			gRenderTail[anOrderIdx] = aRenderCommand;
+
+			if (theDrawnAreas != NULL)
+			{
+				Rect aDestRect = Rect(anImageX, anImageY,
+					anActiveFontLayer->mScaledCharImageRects[aChar].mWidth,
+					anActiveFontLayer->mScaledCharImageRects[aChar].mHeight);
+				theDrawnAreas->push_back(aDestRect);
+			}
+
+			if (aCurXPos + aCharWidth + aSpacing > aMaxXPos)
+				aMaxXPos = aCurXPos + aCharWidth + aSpacing;
+
+			++anItr;
+		}
+
+		aCurXPos = aMaxXPos;
+	}
+
+	if (theWidth != NULL)
+		*theWidth = aCurXPos - theX;
+
+	Color anOrigColor = g->GetColor();
+
+	for (int aPoolIdx = 0; aPoolIdx < 256; aPoolIdx++)
+	{
+		RenderCommand* aRenderCommand = gRenderHead[aPoolIdx];
+
+		while (aRenderCommand != NULL)
+		{
+			ActiveFontLayer* aLayer = aRenderCommand->mFontLayer;
+			if (aLayer != NULL)
+			{
+				int anOldDrawMode = g->GetDrawMode();
+				if (aRenderCommand->mMode != -1)
+					g->SetDrawMode(aRenderCommand->mMode);
+				g->SetColor(aRenderCommand->mColor);
+
+				Rect aSrcRect(aRenderCommand->mSrc[0], aRenderCommand->mSrc[1], aRenderCommand->mSrc[2], aRenderCommand->mSrc[3]);
+
+				// Luminance bucket 0..7 (0.30/0.59/0.11 weights, 16.16 fixed point, >> 21)
+				int aPalette = (19660 * aRenderCommand->mColor.mRed + 38666 * aRenderCommand->mColor.mGreen + 7208 * aRenderCommand->mColor.mBlue) >> 21;
+
+				if (aLayer->mUseAlphaCorrection && aLayer->mBaseFontLayer->mUseAlphaCorrection &&
+					mAlphaCorrectionEnabled && (aPalette != 7))
+				{
+					MemoryImage* anImage = (MemoryImage*) aLayer->mScaledImages[0];
+
+					if (g->mIs3D)
+					{
+						// 3D: one cached image per palette
+						anImage = (MemoryImage*) aLayer->mScaledImages[aPalette];
+						if ((anImage == NULL) || (anImage->mColorTable == NULL) ||
+							(anImage->mColorTable[254] != FONT_PALETTES[aPalette][254]))
+							anImage = (MemoryImage*) aLayer->GenerateAlphaCorrectedImage(aPalette);
+
+						g->DrawImage(anImage, aRenderCommand->mDest[0], aRenderCommand->mDest[1], aSrcRect);
+					}
+					else
+					{
+						// Software: single palettized image in slot 0, palette swapped in place
+						if ((anImage == NULL) || (anImage->mColorTable == NULL))
+							anImage = (MemoryImage*) aLayer->GenerateAlphaCorrectedImage(0);
+
+						if (anImage->mColorTable[254] != FONT_PALETTES[aPalette][254])
+						{
+							memcpy(anImage->mColorTable, FONT_PALETTES[aPalette], 256 * sizeof(ulong));
+							if (anImage->mNativeAlphaData != NULL)
+							{
+								for (int i = 0; i < 256; i++)
+								{
+									ulong anAlpha = FONT_PALETTES[aPalette][i] >> 24;
+									anImage->mNativeAlphaData[i] = (anAlpha << 24) | (anAlpha << 16) | (anAlpha << 8) | anAlpha;
+								}
+							}
+						}
+
+						g->DrawImage(anImage, aRenderCommand->mDest[0], aRenderCommand->mDest[1], aSrcRect);
+					}
+				}
+				else
+				{
+					g->DrawImage(aLayer->mScaledImages[7], aRenderCommand->mDest[0], aRenderCommand->mDest[1], aSrcRect);
+				}
+
+				g->SetDrawMode(anOldDrawMode);
+			}
+
+			aRenderCommand = aRenderCommand->mNext;
+		}
+	}
+
+	g->SetColor(anOrigColor);
+	g->SetColorizeImages(colorizeImages);
 }
 
 Font* ImageFont::Duplicate()
@@ -1415,41 +2185,93 @@ Font* ImageFont::Duplicate()
 
 bool ImageFont::AddTag(const std::string& theTagName)
 {
-    // TODO: Implement
-    return false;
+	if (HasTag(theTagName))
+		return false;
+
+	mTagVector.push_back(StringToUpper(theTagName));
+
+	mActiveListValid = false;
+
+	return true;
 }
 
 bool ImageFont::RemoveTag(const std::string& theTagName)
 {
-    // TODO: Implement
-    return false;
+	std::string aTagName = StringToUpper(theTagName);
+
+	StringVector::iterator anItr = std::find(mTagVector.begin(), mTagVector.end(), aTagName);
+	if (anItr == mTagVector.end())
+		return false;
+
+	mTagVector.erase(anItr);
+	mActiveListValid = false;
+	return true;
 }
 
 bool ImageFont::HasTag(const std::string& theTagName)
 {
-    // TODO: Implement
-    return false;
+	StringVector::iterator anItr = std::find(mTagVector.begin(), mTagVector.end(), theTagName);
+	return anItr != mTagVector.end();
 }
 
-std::string ImageFont::GetDefine(const std::string& theName)
+std::wstring ImageFont::GetDefine(const std::wstring& theName)
 {
-    // TODO: Implement
-    return "";
+	DataElement* element = mFontData->Dereference(theName);
+	if (element == nullptr)
+		return L"";
+
+	return mFontData->DataElementToString(element);
 }
 
 void ImageFont::Prepare()
 {
-    // TODO: Implement
+    if (!mActiveListValid)
+    {
+	    GenerateActiveFontLayers();
+    	mActiveListValid = true;
+    }
 }
 
 void ImageFont::PushLayerColor(const std::string &theLayerName, const Color &theColor)
 {
-    // TODO: Implement
+	std::string aLayerName = theLayerName + "__MOD";
+
+	ActiveFontLayerList::iterator anItr = mActiveLayerList.begin();
+	while (anItr != mActiveLayerList.end())
+	{
+		ActiveFontLayer* anActiveFontLayer = &*anItr;
+
+		if ((_stricmp(anActiveFontLayer->mBaseFontLayer->mLayerName.c_str(), theLayerName.c_str()) == 0) ||
+			(_stricmp(anActiveFontLayer->mBaseFontLayer->mLayerName.c_str(), aLayerName.c_str()) == 0))
+			anActiveFontLayer->PushColor(theColor);
+
+		++anItr;
+	}
 }
 
 void ImageFont::PopLayerColor(const std::string &theLayerName)
 {
-    // TODO: Implement
+	std::string aLayerName = theLayerName + "__MOD";
+
+	ActiveFontLayerList::iterator anItr = mActiveLayerList.begin();
+	while (anItr != mActiveLayerList.end())
+	{
+		ActiveFontLayer* anActiveFontLayer = &*anItr;
+
+		if ((_stricmp(anActiveFontLayer->mBaseFontLayer->mLayerName.c_str(), theLayerName.c_str()) == 0) ||
+			(_stricmp(anActiveFontLayer->mBaseFontLayer->mLayerName.c_str(), aLayerName.c_str()) == 0))
+			anActiveFontLayer->PopColor();
+
+		++anItr;
+	}
+}
+
+wchar_t ImageFont::GetMappedChar(wchar_t theChar)
+{
+	CharMap::iterator anItr = mFontData->mCharMap.find(theChar);
+	if (anItr != mFontData->mCharMap.end())
+		return anItr->second;
+	return theChar;
 }
 
 ImageFont* ImageFont::ReadFromCache(const std::string& aPath, const std::string &aVariant)
