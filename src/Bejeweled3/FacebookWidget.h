@@ -130,6 +130,13 @@ namespace Sexy
         std::string mWantOpenURL;
 
     public:
+        FacebookWidget();
+        ~FacebookWidget() override;
+
+        // TODO: Implement
+
+        void CreateBrowsers();
+
         // TODO: Implement
     };
 }
