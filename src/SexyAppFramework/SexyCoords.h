@@ -11,7 +11,7 @@ namespace Sexy
         SexyVector3 vX, vY, vZ;
 
     public:
-        SexyAxes3() = default;
+        SexyAxes3() : vX(1.0f, 0.0f, 0.0f), vY(0.0f, 1.0f, 0.0f), vZ(0.0f, 0.0f, 1.0f) {}
         SexyAxes3(const SexyVector3& vX, const SexyVector3& vY, const SexyVector3& vZ) : vX(vX), vY(vY), vZ(vZ) {}
         // TODO: Implement
 
@@ -28,7 +28,7 @@ namespace Sexy
         SexyVector3 s;
 
     public:
-        SexyCoords3() = default;
+        SexyCoords3() : t(0.0f, 0.0f, 0.0f), r(), s(1.0f, 1.0f, 1.0f) {}
         SexyCoords3(const SexyVector3& inT, const SexyAxes3& inR, const SexyVector3& inS) : t(inT), r(inR), s(inS) {}
         // TODO: Implement
 
