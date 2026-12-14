@@ -97,6 +97,8 @@ namespace Sexy
         Color GetImageColor();
         // TODO: Implement
 
+        void DrawImageTransformHelper(Image* theImage, const Transform &theTransform, const Rect &theSrcRect, float x, float y, bool useFloat);
+
     public:
         Graphics(const Graphics& theGraphics);
         Graphics(Image* theDestImage = nullptr);
@@ -141,7 +143,19 @@ namespace Sexy
         void DrawImageF(Image* theImage, float theX, float theY);
         void DrawImageF(Image* theImage, float theX, float theY, const Rect& theSrcRect);
 
-        // TODO: Implement
+        void DrawImageMirror(Image* theImage, int theX, int theY, bool mirror = true);
+        void DrawImageMirror(Image* theImage, int theX, int theY, const Rect& theSrcRect, bool mirror = true);
+        void DrawImageMirror(Image* theImage, const Rect& theDestRect, const Rect& theSrcRect, bool mirror = true);
+
+        void DrawImageRotated(Image* theImage, int theX, int theY, double theRot, const Rect *theSrcRect = nullptr);
+        void DrawImageRotated(Image* theImage, int theX, int theY, double theRot, int theRotCenterX, int theRotCenterY, const Rect *theSrcRect = nullptr);
+        void DrawImageRotatedF(Image* theImage, float theX, float theY, double theRot, const Rect *theSrcRect = nullptr);
+        void DrawImageRotatedF(Image* theImage, float theX, float theY, double theRot, float theRotCenterX, float theRotCenterY, const Rect *theSrcRect = nullptr);
+
+        void DrawImageMatrix(Image* theImage, const SexyMatrix3 &theMatrix, float x = 0, float y = 0);
+        void DrawImageMatrix(Image* theImage, const SexyMatrix3 &theMatrix, const Rect &theSrcRect, float x = 0, float y = 0);
+        void DrawImageTransform(Image* theImage, const Transform &theTransform, float x = 0, float y = 0);
+        void DrawImageTransform(Image* theImage, const Transform &theTransform, const Rect &theSrcRect, float x = 0, float y = 0);
 
         void DrawImageTransformF(Image* theImage, const Transform &theTransform, float x = 0, float y = 0);
         void DrawImageTransformF(Image* theImage, const Transform &theTransform, const Rect &theSrcRect, float x = 0, float y = 0);

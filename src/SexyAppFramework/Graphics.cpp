@@ -200,6 +200,67 @@ Color Graphics::GetImageColor()
     }
 }
 
+void Graphics::DrawImageTransformHelper(Image *theImage, const Transform &theTransform, const Rect &theSrcRect, float x, float y, bool useFloat)
+{
+    if (theTransform.mComplex || (Get3D() && useFloat))
+    {
+        DrawImageMatrix(theImage, theTransform.GetMatrix(), theSrcRect, x, y);
+        return;
+    }
+
+    // Translate into the appropriate graphics call
+    float w2 = theSrcRect.mWidth / 2.0f;
+    float h2 = theSrcRect.mHeight / 2.0f;
+
+    if (theTransform.mHaveRot)
+    {
+        float rx = w2 - theTransform.mTransX1;
+        float ry = h2 - theTransform.mTransY1;
+
+        x = x + theTransform.mTransX2 - rx + 0.5f;
+        y = y + theTransform.mTransY2 - ry + 0.5f;
+
+        if (useFloat)
+            DrawImageRotatedF(theImage, x, y, theTransform.mRot, rx, ry, &theSrcRect);
+        else
+            DrawImageRotated(theImage, (int)x, (int)y, theTransform.mRot, (int)rx, (int)ry, &theSrcRect);
+    }
+    else if (theTransform.mHaveScale)
+    {
+        bool mirror = false;
+        if (theTransform.mScaleX == -1)
+        {
+            if (theTransform.mScaleY == 1)
+            {
+                x = x + theTransform.mTransX1 + theTransform.mTransX2 - w2 + 0.5f;
+                y = y + theTransform.mTransY1 + theTransform.mTransY2 - h2 + 0.5f;
+                DrawImageMirror(theImage, (int)x, (int)y, theSrcRect);
+                return;
+            }
+            mirror = true;
+        }
+
+        float sw = w2 * theTransform.mScaleX;
+        float sh = h2 * theTransform.mScaleY;
+
+        x = x + theTransform.mTransX2 - sw;
+        y = y + theTransform.mTransY2 - sh;
+
+        Rect aDestRect((int)x, (int)y, (int)(sw * 2), (int)(sh * 2));
+        DrawImageMirror(theImage, aDestRect, theSrcRect, mirror);
+    }
+    else
+    {
+        x = x + theTransform.mTransX1 + theTransform.mTransX2 - w2 + 0.5f;
+        y = y + theTransform.mTransY1 + theTransform.mTransY2 - h2 + 0.5f;
+
+        if (useFloat)
+            DrawImageF(theImage, x, y, theSrcRect);
+        else
+            DrawImage(theImage, (int)x, (int)y, theSrcRect);
+    }
+}
+
 void Graphics::SetFont(Font *theFont)
 {
     mFont = theFont;
@@ -354,12 +415,20 @@ void Graphics::DrawImage(Image* theImage, int theX, int theY, int theStretchedWi
 
 void Graphics::DrawImage(Image* theImage, const Rect& theDestRect, const Rect& theSrcRect)
 {
-    // TODO: Implement
-    /*Rect aDestRect = Rect(theDestRect.mX + mTransX, theDestRect.mY + mTransY, theDestRect.mWidth, theDestRect.mHeight);
+    Rect aDestRect((int)(theDestRect.mX + mTransX), (int)(theDestRect.mY + mTransY), theDestRect.mWidth, theDestRect.mHeight);
+
+    if ((mScaleX != 1.0f) || (mScaleY != 1.0f))
+    {
+        float aHeight = ceilf(aDestRect.mHeight * mScaleY);
+        float aWidth = ceilf(aDestRect.mWidth * mScaleX);
+        aDestRect.mX = (int)(floorf((aDestRect.mX - mScaleOrigX) * mScaleX) + mScaleOrigX);
+        aDestRect.mY = (int)(floorf((aDestRect.mY - mScaleOrigY) * mScaleY) + mScaleOrigY);
+        aDestRect.mWidth = (int)aWidth;
+        aDestRect.mHeight = (int)aHeight;
+    }
 
     SetAsCurrentContext();
-    Color imageColor = GetImageColor();
-    mRenderDevice->BltStretched(theImage, aDestRect, theSrcRect, mClipRect, imageColor, mDrawMode, mFastStretch);*/
+    mRenderDevice->BltStretched(theImage, aDestRect, theSrcRect, mClipRect, GetImageColor(), mDrawMode, mFastStretch, false);
 }
 
 void Graphics::DrawImageF(Image* theImage, float theX, float theY)
@@ -387,14 +456,143 @@ void Graphics::DrawImageF(Image* theImage, float theX, float theY, const Rect& t
     mRenderDevice->BltF(theImage, theX, theY, theSrcRect, mClipRect, imageColor, mDrawMode);
 }
 
-void Graphics::DrawImageTransformF(Image *theImage, const Transform &theTransform, float x, float y)
+void Graphics::DrawImageMirror(Image* theImage, int theX, int theY, bool mirror)
 {
-    // TODO: Implement
+    DrawImageMirror(theImage,theX,theY,Rect(0,0,theImage->mWidth,theImage->mHeight),mirror);
+}
+
+void Graphics::DrawImageMirror(Image* theImage, int theX, int theY, const Rect& theSrcRect, bool mirror)
+{
+    theX += mTransX;
+    theY += mTransY;
+
+    if ((theSrcRect.mX + theSrcRect.mWidth > theImage->GetWidth()) ||
+        (theSrcRect.mY + theSrcRect.mHeight > theImage->GetHeight()))
+        return;
+
+    Rect aDestRect = Rect(theX, theY, theSrcRect.mWidth, theSrcRect.mHeight).Intersection(mClipRect);
+
+    int aTotalClip = theSrcRect.mWidth - aDestRect.mWidth;
+    int aLeftClip = aDestRect.mX - theX;
+    int aRightClip = aTotalClip - aLeftClip;
+
+    Rect aSrcRect(theSrcRect.mX + aRightClip,
+                  theSrcRect.mY + aDestRect.mY - theY,
+                  aDestRect.mWidth,
+                  aDestRect.mHeight);
+
+    if ((aSrcRect.mWidth > 0) && (aSrcRect.mHeight > 0))
+    {
+        SetAsCurrentContext();
+        mRenderDevice->BltMirror(theImage, aDestRect.mX, aDestRect.mY, aSrcRect, GetImageColor(), mDrawMode);
+    }
+}
+
+void Graphics::DrawImageMirror(Image* theImage, const Rect& theDestRect, const Rect& theSrcRect, bool mirror)
+{
+    if (!mirror)
+    {
+        DrawImage(theImage, theDestRect, theSrcRect);
+        return;
+    }
+
+    Rect aDestRect((int)(theDestRect.mX + mTransX), (int)(theDestRect.mY + mTransY), theDestRect.mWidth, theDestRect.mHeight);
+
+    SetAsCurrentContext();
+    mRenderDevice->BltStretched(theImage, aDestRect, theSrcRect, mClipRect, GetImageColor(), mDrawMode, mFastStretch, true);
+}
+
+void Graphics::DrawImageRotated(Image* theImage, int theX, int theY, double theRot, const Rect *theSrcRect)
+{
+    if (theSrcRect == nullptr)
+    {
+        int aRotCenterX = theImage->GetWidth() / 2;
+        int aRotCenterY = theImage->GetHeight() / 2;
+
+        DrawImageRotatedF(theImage, theX, theY, theRot, aRotCenterX, aRotCenterY, theSrcRect);
+    }
+    else
+    {
+        int aRotCenterX = theSrcRect->mWidth / 2;
+        int aRotCenterY = theSrcRect->mHeight / 2;
+
+        DrawImageRotatedF(theImage, theX, theY, theRot, aRotCenterX, aRotCenterY, theSrcRect);
+    }
+}
+
+void Graphics::DrawImageRotatedF(Image* theImage, float theX, float theY, double theRot, const Rect *theSrcRect)
+{
+    if (theSrcRect == nullptr)
+    {
+        float aRotCenterX = theImage->GetWidth() / 2.0f;
+        float aRotCenterY = theImage->GetHeight() / 2.0f;
+
+        DrawImageRotatedF(theImage, theX, theY, theRot, aRotCenterX, aRotCenterY, theSrcRect);
+    }
+    else
+    {
+        float aRotCenterX = theSrcRect->mWidth / 2.0f;
+        float aRotCenterY = theSrcRect->mHeight / 2.0f;
+
+        DrawImageRotatedF(theImage, theX, theY, theRot, aRotCenterX, aRotCenterY, theSrcRect);
+    }
+}
+
+void Graphics::DrawImageRotated(Image* theImage, int theX, int theY, double theRot, int theRotCenterX, int theRotCenterY, const Rect *theSrcRect)
+{
+    DrawImageRotatedF(theImage,theX,theY,theRot,theRotCenterX,theRotCenterY,theSrcRect);
+}
+
+void Graphics::DrawImageRotatedF(Image* theImage, float theX, float theY, double theRot, float theRotCenterX, float theRotCenterY, const Rect* theSrcRect)
+{
+    theX += mTransX;
+    theY += mTransY;
+
+    SetAsCurrentContext();
+
+    if (theSrcRect == nullptr)
+    {
+        int aWidth = theImage->GetWidth();
+        int aHeight = theImage->GetHeight();
+        mRenderDevice->BltRotated(theImage, theX, theY, Rect(0, 0, aWidth, aHeight), mClipRect, GetImageColor(), mDrawMode, theRot, theRotCenterX, theRotCenterY);
+    }
+    else
+    {
+        mRenderDevice->BltRotated(theImage, theX, theY, *theSrcRect, mClipRect, GetImageColor(), mDrawMode, theRot, theRotCenterX, theRotCenterY);
+    }
+}
+
+void Graphics::DrawImageMatrix(Image* theImage, const SexyMatrix3& theMatrix, float x, float y)
+{
+    Rect aSrcRect(0, 0, theImage->mWidth, theImage->mHeight);
+    DrawImageMatrix(theImage, theMatrix, aSrcRect, x, y);
+}
+
+void Graphics::DrawImageMatrix(Image* theImage, const SexyMatrix3& theMatrix, const Rect& theSrcRect, float x, float y)
+{
+    SetAsCurrentContext();
+    mRenderDevice->BltMatrix(theImage, x + mTransX, y + mTransY, theMatrix, mClipRect, GetImageColor(), mDrawMode, theSrcRect, mLinearBlend);
+}
+
+void Graphics::DrawImageTransform(Image* theImage, const Transform &theTransform, float x, float y)
+{
+    DrawImageTransformHelper(theImage,theTransform,Rect(0,0,theImage->mWidth,theImage->mHeight),x,y,false);
+}
+
+void Graphics::DrawImageTransform(Image* theImage, const Transform &theTransform, const Rect &theSrcRect, float x, float y)
+{
+    DrawImageTransformHelper(theImage,theTransform,theSrcRect,x,y,false);
+}
+
+void Graphics::DrawImageTransformF(Image *theImage, const Transform &theTransform, float theX, float theY)
+{
+    Rect aSrcRect(0, 0, theImage->mWidth, theImage->mHeight);
+    DrawImageTransformHelper(theImage, theTransform, aSrcRect, theX, theY, true);
 }
 
 void Graphics::DrawImageTransformF(Image *theImage, const Transform &theTransform, const Rect &theSrcRect, float x, float y)
 {
-    // TODO: Implement
+    DrawImageTransformHelper(theImage, theTransform, theSrcRect, x, y, true);
 }
 
 void Graphics::ClearClipRect()

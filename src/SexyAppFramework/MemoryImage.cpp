@@ -625,6 +625,18 @@ void MemoryImage::BltStretched(Image *theImage, const Rect &theDestRect, const R
     // TODO: Implement
 }
 
+void MemoryImage::BltRotated(Image *theImage, float theX, float theY, const Rect &theSrcRect, const Rect &theClipRect, const Color &theColor, int theDrawMode, double theRot, float theRotCenterX, float theRotCenterY)
+{
+    // TODO: Implement
+}
+
+void MemoryImage::BltMatrix(Image *theImage, float x, float y, const SexyMatrix3 &theMatrix, const Rect &theClipRect, const Color &theColor, int theDrawMode, const Rect &theSrcRect, bool blend)
+{
+    // TODO: Implement
+}
+
+void MemoryImage::BltMirror(Image *theImage, int theX, int theY, const Rect &theSrcRect, const Color &theColor, int theDrawMode) {}
+
 void MemoryImage::AdditiveBlt(Image* theImage, int theX, int theY, const Rect& theSrcRect, const Color& theColor)
 {
     // TODO: Copied from PopCapFramework v1.34, verify against original binary

@@ -187,6 +187,21 @@ void DDImage::StretchBlt(Image *theImage, const Rect &theDestRect, const Rect &t
 	// TODO: Implement
 }
 
+void DDImage::BltRotated(Image *theImage, float theX, float theY, const Rect &theSrcRect, const Rect &theClipRect, const Color &theColor, int theDrawMode, double theRot, float theRotCenterX, float theRotCenterY)
+{
+	// TODO: Implement
+}
+
+void DDImage::BltMatrix(Image *theImage, float x, float y, const SexyMatrix3 &theMatrix, const Rect &theClipRect, const Color &theColor, int theDrawMode, const Rect &theSrcRect, bool blend)
+{
+	// TODO: Implement
+}
+
+void DDImage::BltMirror(Image *theImage, int theX, int theY, const Rect &theSrcRect, const Color &theColor, int theDrawMode)
+{
+	// TODO: Implement
+}
+
 DDImage *DDImage::ReadFromCache(const std::string &aPath, const std::string &aVariant)
 {
 	// TODO: Implement
