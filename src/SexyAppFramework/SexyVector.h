@@ -30,6 +30,7 @@ namespace Sexy
         SexyVector3 operator+(const SexyVector3 &v) const { return SexyVector3(x+v.x, y+v.y, z+v.z); }
         SexyVector3 operator-(const SexyVector3 &v) const { return SexyVector3(x-v.x, y-v.y, z-v.z); }
         SexyVector3 operator*(float t) const { return SexyVector3(t*x, t*y, t*z); }
+        SexyVector3 operator*(const SexyVector3& v) const { return SexyVector3(v.x * x, v.y * y, v.z * z); }
         SexyVector3 operator/(float t) const { return SexyVector3(x/t, y/t, z/t); }
         SexyVector3 operator/(const SexyVector3& v) const { return SexyVector3(x / v.x, y / v.y, z / v.z); }
         float Magnitude() const { return sqrtf(x*x + y*y + z*z); }
@@ -42,6 +43,10 @@ namespace Sexy
 
         SexyVector3 Enter(const SexyAxes3& inAxes) const;
         SexyVector3 Enter(const SexyCoords3& inCoords);
+        SexyVector3 Leave(const SexyCoords3& inCoords);
+        SexyVector3 Leave(const SexyAxes3& inAxes);
+
+        bool ApproxEquals(const SexyVector3& inV, float inTol);
     };
 
     // TODO: It's possible these vertex classes should be with graphics code

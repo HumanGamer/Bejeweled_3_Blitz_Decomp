@@ -4,12 +4,23 @@
 
 namespace Sexy
 {
+    class SexyVector3;
+
     ///////////////////////////////////////////////////////////////////////////////
     ///////////////////////////////////////////////////////////////////////////////
     class SexyMatrix3
     {
     public:
-        // TODO: Implement
+        union
+        {
+            float m[3][3];
+            struct
+            {
+                float m00, m01, m02;
+                float m10, m11, m12;
+                float m20, m21, m22;
+            };
+        };
 
     public:
         SexyMatrix3();
@@ -17,6 +28,10 @@ namespace Sexy
         void LoadIdentity();
 
         // TODO: Implement
+
+        SexyVector3 operator*(const SexyVector3 &theVec) const;
+        SexyMatrix3 operator*(const SexyMatrix3 &theMat) const;
+        const SexyMatrix3& operator*=(const SexyMatrix3 &theMat);
     };
 
     ///////////////////////////////////////////////////////////////////////////////
@@ -24,10 +39,35 @@ namespace Sexy
     class SexyMatrix4
     {
     public:
-        // TODO: Implement
+        union
+        {
+            float m[4][4];
+            struct
+            {
+                float m00;
+                float m01;
+                float m02;
+                float m03;
+                float m10;
+                float m11;
+                float m12;
+                float m13;
+                float m20;
+                float m21;
+                float m22;
+                float m23;
+                float m30;
+                float m31;
+                float m32;
+                float m33;
+            };
+        };
 
     public:
-        SexyMatrix4(float,float,float,float,float,float,float,float,float,float,float,float,float,float,float,float);
+        SexyMatrix4(float in00, float in01, float in02, float in03,
+                    float in10, float in11, float in12, float in13,
+                    float in20, float in21, float in22, float in23,
+                    float in30, float in31, float in32, float in33);
         void LoadIdentity();
         // TODO: Implement
     };
@@ -45,8 +85,11 @@ namespace Sexy
 
         void Translate(float tx, float ty);
 
-        // TODO: Implement
-
+        // Rotate has been replaced by RotateRad.
+        // NOTE:  If you had Rotate(angle) you should now use RotateRad(-angle).
+        // This is to make positive rotations go counter-clockwise when using screen coordinates.
+        void RotateRad(float rot);
+        void RotateDeg(float rot);
         void Scale(float sx, float sy);
     };
 

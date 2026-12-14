@@ -228,12 +228,14 @@ namespace Sexy
             float mZFar;
 
         public:
+            Camera();
+
             virtual void GetProjectionMatrix(SexyMatrix4* theMatrix) = 0;
             virtual bool IsOrtho() = 0;
             virtual bool IsPerspective() = 0;
             virtual SexyVector3 EyeToScreen(const SexyVector3& theEye) = 0;
 
-            bool LookAt(const SexyVector3& theEye, const SexyVector3& theTarget, const SexyVector3& theUp);
+            bool LookAt(const SexyVector3& inViewPos, const SexyVector3& inTargetPos, const SexyVector3& inUpVector);
 
             void SetCoords(const SexyCoords3& theCoords) { mCoords = theCoords; }
             SexyCoords3 GetCoords() { return mCoords; }

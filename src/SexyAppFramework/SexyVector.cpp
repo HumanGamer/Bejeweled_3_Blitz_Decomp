@@ -14,6 +14,24 @@ SexyVector3 SexyVector3::Enter(const SexyCoords3 &inCoords)
 	return (*this - inCoords.t).Enter(inCoords.r) / inCoords.s;
 }
 
+SexyVector3 SexyVector3::Leave(const SexyCoords3 &inCoords)
+{
+	SexyVector3 aScaled(inCoords.s.x * x, inCoords.s.y * y, inCoords.s.z * z);
+	return inCoords.t + aScaled.Leave(inCoords.r);
+}
+
+SexyVector3 SexyVector3::Leave(const SexyAxes3& inAxes)
+{
+	return inAxes.vX * x + inAxes.vY * y + inAxes.vZ * z;
+}
+
+bool SexyVector3::ApproxEquals(const SexyVector3 &inV, float inTol)
+{
+	return (fabsf(inV.x - x) <= inTol) &&
+		   (fabsf(inV.y - y) <= inTol) &&
+		   (fabsf(inV.z - z) <= inTol);
+}
+
 SexyVertex2D::SexyVertex2D()
 {
 	z = 0.0f;

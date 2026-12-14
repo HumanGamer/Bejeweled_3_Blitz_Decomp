@@ -485,7 +485,7 @@ void MainMenu::Update()
 		double aX = aScreenX * (1.0 - aPct) + (mWidth / 2) * aPct;
 		double aY = aScreenY * (1.0 - aPct) + (mHeight / 2) * aPct;
 
-		mPlayCrystalBall->mOffset = TPoint<double>(aX - (int)aX, aY - (int)aY);
+		mPlayCrystalBall->mOffset = DPoint(aX - (int)aX, aY - (int)aY);
 		mPlayCrystalBall->Resize((int)aX - aSize / 2, (int)aY - aSize / 2, aSize, aSize);
 		mPlayCrystalBall->mZ = aScreenPt.z;
 		mPlayCrystalBall->mMouseVisible = (gApp->mQuitCountdown == 0) && (!mRotation.IsDoingCurve());

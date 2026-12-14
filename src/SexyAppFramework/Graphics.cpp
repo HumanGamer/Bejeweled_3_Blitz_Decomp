@@ -6,6 +6,7 @@
 #include "Image.h"
 #include "MemoryImage.h"
 #include "SexyAppBase.h"
+#include "SexyMatrix.h"
 
 using namespace Sexy;
 
@@ -557,31 +558,73 @@ Graphics3D *Graphics::Get3D()
     return mGraphics3D;
 }
 
-bool Graphics3D::Camera::LookAt(const SexyVector3 &theEye, const SexyVector3 &theTarget, const SexyVector3 &theUp)
+Graphics3D::Camera::Camera()
+    : mZNear(1.0f)
+    , mZFar(10000.0f) {}
+
+bool Graphics3D::Camera::LookAt(const SexyVector3& inViewPos, const SexyVector3& inTargetPos, const SexyVector3& inUpVector)
 {
-    // TODO: Implement
-    return false;
+    SexyCoords3 c(mCoords);
+    c.t = inViewPos;
+
+    if (!c.LookAt(inTargetPos, inUpVector))
+        return false;
+
+    mCoords = c;
+    return true;
 }
 
 Graphics3D::PerspectiveCamera::PerspectiveCamera()
+    : mProjT(0.0f) {}
+
+void Graphics3D::PerspectiveCamera::Init(float inFovDegrees, float inAspectRatio, float inZNear, float inZFar)
 {
-    // TODO: Implement
+    float aAngleY = inFovDegrees * 0.5f;
+    aAngleY = aAngleY * SEXY_PI / 180.0f;
+    aAngleY /= inAspectRatio;
+
+    float aCos = cosf(aAngleY);
+    float aSin = sinf(aAngleY);
+    float aCot = aCos / aSin;
+
+    mProjS.y = aCot;
+    mProjS.x = aCot / inAspectRatio;
+
+    float aQ = inZFar / (inZFar - inZNear);
+    mProjS.z = aQ;
+    mProjT = -aQ * inZNear;
+
+    mZNear = inZNear;
+    mZFar = inZFar;
 }
 
-void Graphics3D::PerspectiveCamera::Init(float theFov, float theRatio, float theNear, float theFar)
+void Graphics3D::PerspectiveCamera::GetProjectionMatrix(SexyMatrix4* outM)
 {
-    // TODO: Implement
+    if (outM == nullptr)
+        return;
+
+    memset(outM, 0, sizeof(SexyMatrix4));
+    outM->m[0][0] = mProjS.x;
+    outM->m[1][1] = mProjS.y;
+    outM->m[2][2] = mProjS.z;
+    outM->m[2][3] = 1.0f;
+    outM->m[3][2] = mProjT;
 }
 
-void Graphics3D::PerspectiveCamera::GetProjectionMatrix(SexyMatrix4 *theMatrix)
+SexyVector3 Graphics3D::PerspectiveCamera::EyeToScreen(const SexyVector3& inEyePos)
 {
-    // TODO: Implement
-}
+    SexyVector3 aResult;
 
-SexyVector3 Graphics3D::PerspectiveCamera::EyeToScreen(const SexyVector3 &theEye)
-{
-    // TODO: Implement
-    return {};
+    float negZ = -inEyePos.z;
+    aResult.z = (mProjS.z * negZ + mProjT) / mZFar;
+
+    float aX = mProjS.x * inEyePos.x / negZ;
+    aResult.x = aX * 0.5f + 0.5f;
+
+    float aY = mProjS.y * inEyePos.y / negZ;
+    aResult.y = aY * -0.5f + 0.5f;
+
+    return aResult;
 }
 
 Graphics3D::Graphics3D(Graphics *theGraphics, RenderDevice3D *theRenderDevice, const HRenderContext &theContext)

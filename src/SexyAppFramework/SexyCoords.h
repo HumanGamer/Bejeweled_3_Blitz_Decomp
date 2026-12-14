@@ -11,11 +11,13 @@ namespace Sexy
         SexyVector3 vX, vY, vZ;
 
     public:
+        SexyAxes3() = default;
+        SexyAxes3(const SexyVector3& vX, const SexyVector3& vY, const SexyVector3& vZ) : vX(vX), vY(vY), vZ(vZ) {}
         // TODO: Implement
 
         void RotateRadZ(float inRot);
 
-        SexyAxes3 Leave(const SexyAxes3& theAxes);
+        SexyAxes3 Leave(const SexyAxes3& inAxes);
     };
 
     class SexyCoords3
@@ -26,8 +28,12 @@ namespace Sexy
         SexyVector3 s;
 
     public:
+        SexyCoords3() = default;
+        SexyCoords3(const SexyVector3& inT, const SexyAxes3& inR, const SexyVector3& inS) : t(inT), r(inR), s(inS) {}
         // TODO: Implement
 
-        SexyCoords3 Leave(const SexyCoords3& theCoords);
+        bool LookAt(const SexyVector3 &inTargetPos, const SexyVector3 &inUpVector);
+
+        SexyCoords3 Leave(const SexyCoords3& inCoords);
     };
 }
