@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Common.h"
+#include "SexyVector.h"
 
 namespace Sexy
 {
@@ -27,8 +28,8 @@ namespace Sexy
         void ZeroMatrix();
         void LoadIdentity();
 
-        // TODO: Implement
 
+        SexyVector2 operator*(const SexyVector2 &theVec) const;
         SexyVector3 operator*(const SexyVector3 &theVec) const;
         SexyMatrix3 operator*(const SexyMatrix3 &theMat) const;
         const SexyMatrix3& operator*=(const SexyMatrix3 &theMat);

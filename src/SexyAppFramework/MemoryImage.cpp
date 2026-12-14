@@ -3,6 +3,9 @@
 #include "Debug.h"
 #include "Graphics.h"
 #include "SexyAppBase.h"
+#include "SWTri.h"
+#include "SexyMatrix.h"
+#include "SexyVector.h"
 
 using namespace Sexy;
 
@@ -617,67 +620,47 @@ void MemoryImage::Blt(Image *theImage, int theX, int theY, const Rect &theSrcRec
 
 void MemoryImage::BltF(Image* theImage, float theX, float theY, const Rect& theSrcRect, const Rect &theClipRect, const Color& theColor, int theDrawMode)
 {
-    // TODO: Implement
+    theImage->mDrawn = true;
+
+    BltRotated(theImage, theX, theY, theSrcRect, theClipRect, theColor, theDrawMode, 0, 0, 0);
 }
 
-void MemoryImage::BltStretched(Image *theImage, const Rect &theDestRect, const Rect &theSrcRect, const Rect &theClipRect, const Color &theColor, int theDrawMode, bool fastStretch, bool unknown)
+void MemoryImage::BltStretched(Image* theImage, const Rect& theDestRect, const Rect& theSrcRect, const Rect& theClipRect, const Color& theColor, int theDrawMode, bool fastStretch, bool mirror)
 {
-    // TODO: Implement
-}
+    if (mirror)
+        return;
 
-void MemoryImage::BltRotated(Image *theImage, float theX, float theY, const Rect &theSrcRect, const Rect &theClipRect, const Color &theColor, int theDrawMode, double theRot, float theRotCenterX, float theRotCenterY)
-{
-    // TODO: Implement
+    theImage->mDrawn = true;
+
+    Rect aDestRect;
+    FRect aSrcRect;
+
+    if (!StretchBltClipHelper(theSrcRect, theClipRect, theDestRect, aSrcRect, aDestRect))
+        return;
+
+    if (fastStretch)
+        FastStretchBlt(theImage, aDestRect, aSrcRect, theColor, theDrawMode);
+    else
+        SlowStretchBlt(theImage, aDestRect, aSrcRect, theColor, theDrawMode);
 }
 
 void MemoryImage::BltMatrix(Image *theImage, float x, float y, const SexyMatrix3 &theMatrix, const Rect &theClipRect, const Color &theColor, int theDrawMode, const Rect &theSrcRect, bool blend)
-{
-    // TODO: Implement
-}
-
-void MemoryImage::BltMirror(Image *theImage, int theX, int theY, const Rect &theSrcRect, const Color &theColor, int theDrawMode) {}
-
-void MemoryImage::AdditiveBlt(Image* theImage, int theX, int theY, const Rect& theSrcRect, const Color& theColor)
 {
     // TODO: Copied from PopCapFramework v1.34, verify against original binary
 
     theImage->mDrawn = true;
 
-    MemoryImage* aSrcMemoryImage = dynamic_cast<MemoryImage*>(theImage);
+    DWORD *aSurface = GetBits();
+    int aPitch = mWidth*4;
+    int aFormat = 0x8888;
+    if (mForcedMode && !mHasAlpha && !mHasTrans)
+        aFormat = 0x888;
 
-    uchar* aMaxTable = mApp->mAdd8BitMaxTable;
-
-    if (aSrcMemoryImage != nullptr)
-    {
-        if (aSrcMemoryImage->mColorTable == nullptr)
-        {
-            ulong* aSrcBits = aSrcMemoryImage->GetBits();
-
-#define NEXT_SRC_COLOR		(*(aSrcPtr++))
-#define SRC_TYPE			ulong
-
-#include "MI_AdditiveBlt.inc"
-
-#undef NEXT_SRC_COLOR
-#undef SRC_TYPE
-        }
-        else
-        {
-            ulong* aColorTable = aSrcMemoryImage->mColorTable;
-            uchar* aSrcBits = aSrcMemoryImage->mColorIndices;
-
-#define NEXT_SRC_COLOR		(aColorTable[*(aSrcPtr++)])
-#define SRC_TYPE uchar
-
-#include "MI_AdditiveBlt.inc"
-
-#undef NEXT_SRC_COLOR
-#undef SRC_TYPE
-        }
-
-        BitsChanged();
-    }
+    BltMatrixHelper(theImage,x,y,theMatrix,theClipRect,theColor,theDrawMode,theSrcRect,aSurface,aPitch,aFormat,blend);
+    BitsChanged();
 }
+
+void MemoryImage::BltMirror(Image *theImage, int theX, int theY, const Rect &theSrcRect, const Color &theColor, int theDrawMode) {}
 
 void MemoryImage::NormalBlt(Image* theImage, int theX, int theY, const Rect& theSrcRect, const Color& theColor)
 {
@@ -721,6 +704,339 @@ void MemoryImage::NormalBlt(Image* theImage, int theX, int theY, const Rect& the
 
         BitsChanged();
     }
+}
+
+void MemoryImage::AdditiveBlt(Image* theImage, int theX, int theY, const Rect& theSrcRect, const Color& theColor)
+{
+    // TODO: Copied from PopCapFramework v1.34, verify against original binary
+
+    theImage->mDrawn = true;
+
+    MemoryImage* aSrcMemoryImage = dynamic_cast<MemoryImage*>(theImage);
+
+    uchar* aMaxTable = mApp->mAdd8BitMaxTable;
+
+    if (aSrcMemoryImage != nullptr)
+    {
+        if (aSrcMemoryImage->mColorTable == nullptr)
+        {
+            ulong* aSrcBits = aSrcMemoryImage->GetBits();
+
+#define NEXT_SRC_COLOR		(*(aSrcPtr++))
+#define SRC_TYPE			ulong
+
+#include "MI_AdditiveBlt.inc"
+
+#undef NEXT_SRC_COLOR
+#undef SRC_TYPE
+        }
+        else
+        {
+            ulong* aColorTable = aSrcMemoryImage->mColorTable;
+            uchar* aSrcBits = aSrcMemoryImage->mColorIndices;
+
+#define NEXT_SRC_COLOR		(aColorTable[*(aSrcPtr++)])
+#define SRC_TYPE uchar
+
+#include "MI_AdditiveBlt.inc"
+
+#undef NEXT_SRC_COLOR
+#undef SRC_TYPE
+        }
+
+        BitsChanged();
+    }
+}
+
+void MemoryImage::BltRotated(Image* theImage, float theX, float theY, const Rect &theSrcRect, const Rect& theClipRect, const Color& theColor, int theDrawMode, double theRot, float theRotCenterX, float theRotCenterY)
+{
+    // TODO: Copied from PopCapFramework v1.34, verify against original binary
+
+    theImage->mDrawn = true;
+
+    // This BltRotatedClipHelper clipping used to happen in Graphics::DrawImageRotated
+    FRect aDestRect;
+    if (!BltRotatedClipHelper(theX, theY, theSrcRect, theClipRect, theRot, aDestRect,theRotCenterX,theRotCenterY))
+        return;
+
+    MemoryImage* aMemoryImage = dynamic_cast<MemoryImage*>(theImage);
+    uchar* aMaxTable = mApp->mAdd8BitMaxTable;
+
+    if (aMemoryImage != nullptr)
+    {
+        if (aMemoryImage->mColorTable == nullptr)
+        {
+            ulong* aSrcBits = aMemoryImage->GetBits() + theSrcRect.mX + theSrcRect.mY*theSrcRect.mWidth;
+
+#define SRC_TYPE ulong
+#define READ_COLOR(ptr) (*(ptr))
+
+            if (theDrawMode == Graphics::DRAWMODE_NORMAL)
+            {
+#include "MI_BltRotated.inc"
+            }
+            else
+            {
+#include "MI_BltRotated_Additive.inc"
+            }
+
+#undef SRC_TYPE
+#undef READ_COLOR
+        }
+        else
+        {
+            ulong* aColorTable = aMemoryImage->mColorTable;
+            uchar* aSrcBits = aMemoryImage->mColorIndices + theSrcRect.mX + theSrcRect.mY*theSrcRect.mWidth;
+
+#define SRC_TYPE uchar
+#define READ_COLOR(ptr) (aColorTable[*(ptr)])
+
+            if (theDrawMode == Graphics::DRAWMODE_NORMAL)
+            {
+#include "MI_BltRotated.inc"
+            }
+            else
+            {
+#include "MI_BltRotated_Additive.inc"
+            }
+
+#undef SRC_TYPE
+#undef READ_COLOR
+        }
+
+        BitsChanged();
+    }
+}
+
+void MemoryImage::SlowStretchBlt(Image *theImage, const Rect &theDestRect, const FRect &theSrcRect, const Color &theColor, int theDrawMode)
+{
+    // TODO: Copied from PopCapFramework v1.34, verify against original binary
+
+    theImage->mDrawn = true;
+
+    // This thing was a pain to write.  I bet i could have gotten something just as good
+    // from some Graphics Gems book.
+
+    ulong* aDestEnd = GetBits() + (mWidth * mHeight);
+
+    MemoryImage* aSrcMemoryImage = dynamic_cast<MemoryImage*>(theImage);
+
+    if (aSrcMemoryImage != nullptr)
+    {
+        if (aSrcMemoryImage->mColorTable == nullptr)
+        {
+            ulong* aSrcBits = aSrcMemoryImage->GetBits();
+
+#define SRC_TYPE ulong
+#define READ_COLOR(ptr) (*(ptr))
+
+#include "MI_SlowStretchBlt.inc"
+
+#undef SRC_TYPE
+#undef READ_COLOR
+        }
+        else
+        {
+            ulong* aColorTable = aSrcMemoryImage->mColorTable;
+            uchar* aSrcBits = aSrcMemoryImage->mColorIndices;
+
+#define SRC_TYPE uchar
+#define READ_COLOR(ptr) (aColorTable[*(ptr)])
+
+#include "MI_SlowStretchBlt.inc"
+
+#undef SRC_TYPE
+#undef READ_COLOR
+        }
+
+        BitsChanged();
+    }
+}
+
+void MemoryImage::FastStretchBlt(Image *theImage, const Rect &theDestRect, const FRect &theSrcRect, const Color &theColor, int theDrawMode)
+{
+    // TODO: Copied from PopCapFramework v1.34, verify against original binary
+
+    theImage->mDrawn = true;
+
+    MemoryImage* aSrcMemoryImage = dynamic_cast<MemoryImage*>(theImage);
+
+    if (aSrcMemoryImage != nullptr)
+    {
+        ulong* aDestPixelsRow = ((ulong*) GetBits()) + (theDestRect.mY * mWidth) + theDestRect.mX;
+        ulong* aSrcPixelsRow = (ulong*) aSrcMemoryImage->GetBits();;
+
+        double aSrcY = theSrcRect.mY;
+
+        double anAddX = theSrcRect.mWidth / theDestRect.mWidth;
+        double anAddY = theSrcRect.mHeight / theDestRect.mHeight;
+
+        if (theColor == Color::White)
+        {
+            for (int y = 0; y < theDestRect.mHeight; y++)
+            {
+                double aSrcX = theSrcRect.mX;
+
+                ulong* aDestPixels = aDestPixelsRow;
+
+                for (int x = 0; x < theDestRect.mWidth; x++)
+                {
+                    aSrcX += anAddX;
+
+                    ulong* aSrcPixels = aSrcPixelsRow + ((int) aSrcX) + (aSrcMemoryImage->mWidth * ((int) aSrcY));
+                    ulong src = *aSrcPixels;
+
+                    ulong dest = *aDestPixels;
+
+                    int a = src >> 24;
+
+                    if (a != 0)
+                    {
+                        int aDestAlpha = dest >> 24;
+                        int aNewDestAlpha = aDestAlpha + ((255 - aDestAlpha) * a) / 255;
+
+                        a = 255 * a / aNewDestAlpha;
+
+                        int oma = 256 - a;
+
+                        *(aDestPixels++) = (aNewDestAlpha << 24) |
+                            ((((dest & 0x0000FF) * oma) >> 8) + (((src & 0x0000FF) * a) >> 8) & 0x0000FF) |
+                            ((((dest & 0x00FF00) * oma) >> 8) + (((src & 0x00FF00) * a) >> 8) & 0x00FF00) |
+                            ((((dest & 0xFF0000) * oma) >> 8) + (((src & 0xFF0000) * a) >> 8) & 0xFF0000);
+                    }
+                    else
+                        aDestPixels++;
+                }
+
+                aDestPixelsRow += mWidth;
+                aSrcY += anAddY;
+            }
+        }
+        else
+        {
+        }
+    }
+
+    BitsChanged();
+}
+
+bool MemoryImage::BltRotatedClipHelper(float &theX, float &theY, const Rect &theSrcRect, const Rect &theClipRect, double theRot, FRect &theDestRect, float theRotCenterX, float theRotCenterY)
+{
+    // TODO: Copied from PopCapFramework v1.34, verify against original binary
+
+    // Clipping Code (this used to be in Graphics::DrawImageRotated)
+    float aCos = cosf(theRot);
+    float aSin = sinf(theRot);
+
+    // Map the four corners and find the bounding rectangle
+    float px[4] = { 0, (float)theSrcRect.mWidth, (float)theSrcRect.mWidth, 0 };
+    float py[4] = { 0, 0, (float)theSrcRect.mHeight, (float)theSrcRect.mHeight };
+    float aMinX = 10000000;
+    float aMaxX = -10000000;
+    float aMinY = 10000000;
+    float aMaxY = -10000000;
+
+    for (int i=0; i<4; i++)
+    {
+        float ox = px[i] - theRotCenterX;
+        float oy = py[i] - theRotCenterY;
+
+        px[i] = (theRotCenterX + ox*aCos + oy*aSin) + theX;
+        py[i] = (theRotCenterY + oy*aCos - ox*aSin) + theY;
+
+        if (px[i] < aMinX)
+            aMinX = px[i];
+        if (px[i] > aMaxX)
+            aMaxX = px[i];
+        if (py[i] < aMinY)
+            aMinY = py[i];
+        if (py[i] > aMaxY)
+            aMaxY = py[i];
+    }
+
+
+
+    FRect aClipRect(theClipRect.mX,theClipRect.mY,theClipRect.mWidth,theClipRect.mHeight);
+
+    FRect aDestRect = FRect(aMinX, aMinY, aMaxX-aMinX, aMaxY-aMinY).Intersection(aClipRect);
+    if ((aDestRect.mWidth <= 0) || (aDestRect.mHeight <= 0)) // nothing to draw
+        return false;
+
+    theDestRect = aDestRect;
+    return true;
+}
+
+bool MemoryImage::StretchBltClipHelper(const Rect &theSrcRect, const Rect &theClipRect, const Rect &theDestRect, FRect &theSrcRectOut, Rect &theDestRectOut)
+{
+    // TODO: Copied from PopCapFramework v1.34, verify against original binary
+
+    theDestRectOut = Rect(theDestRect.mX , theDestRect.mY, theDestRect.mWidth, theDestRect.mHeight).Intersection(theClipRect);
+
+    double aXFactor = theSrcRect.mWidth / (double) theDestRect.mWidth;
+    double aYFactor = theSrcRect.mHeight / (double) theDestRect.mHeight;
+
+    theSrcRectOut = FRect(theSrcRect.mX + (theDestRectOut.mX - theDestRect.mX)*aXFactor,
+                   theSrcRect.mY + (theDestRectOut.mY - theDestRect.mY)*aYFactor,
+                   theSrcRect.mWidth + (theDestRectOut.mWidth - theDestRect.mWidth)*aXFactor,
+                   theSrcRect.mHeight + (theDestRectOut.mHeight - theDestRect.mHeight)*aYFactor);
+
+    return theSrcRectOut.mWidth>0 && theSrcRectOut.mHeight>0;
+}
+
+bool MemoryImage::StretchBltMirrorClipHelper(const Rect &theSrcRect, const Rect &theClipRect, const Rect &theDestRect, FRect &theSrcRectOut, Rect &theDestRectOut)
+{
+    // TODO: Copied from PopCapFramework v1.34, verify against original binary
+
+    theDestRectOut = Rect(theDestRect.mX, theDestRect.mY, theDestRect.mWidth, theDestRect.mHeight).Intersection(theClipRect);
+
+    double aXFactor = theSrcRect.mWidth / (double) theDestRect.mWidth;
+    double aYFactor = theSrcRect.mHeight / (double) theDestRect.mHeight;
+
+    int aTotalClip = theDestRect.mWidth - theDestRectOut.mWidth;
+    int aLeftClip = theDestRectOut.mX - theDestRect.mX;
+    int aRightClip = aTotalClip-aLeftClip;
+
+    theSrcRectOut = FRect(theSrcRect.mX + (aRightClip)*aXFactor,
+                   theSrcRect.mY + (theDestRectOut.mY - theDestRect.mY)*aYFactor,
+                   theSrcRect.mWidth + (theDestRectOut.mWidth - theDestRect.mWidth)*aXFactor,
+                   theSrcRect.mHeight + (theDestRectOut.mHeight - theDestRect.mHeight)*aYFactor);
+
+    return theSrcRectOut.mWidth>0 && theSrcRectOut.mHeight>0;
+}
+
+void MemoryImage::BltMatrixHelper(Image *theImage, float x, float y, const SexyMatrix3 &theMatrix, const Rect &theClipRect, const Color &theColor, int theDrawMode, const Rect &theSrcRect, void *theSurface, int theBytePitch, int thePixelFormat, bool blend)
+{
+    // TODO: Copied from PopCapFramework v1.34, verify against original binary
+
+    MemoryImage *anImage = dynamic_cast<MemoryImage*>(theImage);
+    if (anImage == nullptr)
+        return;
+
+    float w2 = theSrcRect.mWidth/2.0f;
+    float h2 = theSrcRect.mHeight/2.0f;
+
+    float u0 = (float)theSrcRect.mX/theImage->mWidth;
+    float u1 = (float)(theSrcRect.mX + theSrcRect.mWidth)/theImage->mWidth;
+    float v0 = (float)theSrcRect.mY/theImage->mHeight;
+    float v1 = (float)(theSrcRect.mY + theSrcRect.mHeight)/theImage->mHeight;
+
+    SWHelper::XYZStruct aVerts[4] =
+    {
+        { -w2,	-h2,	u0, v0, (long)0xFFFFFFFF },
+        { w2,	-h2,	u1,	v0,	(long)0xFFFFFFFF },
+        { -w2,	h2,		u0,	v1,	(long)0xFFFFFFFF },
+        { w2,	h2,		u1,	v1,	(long)0xFFFFFFFF }
+    };
+
+    for (int i=0; i<4; i++)
+    {
+        SexyVector3 v(aVerts[i].mX, aVerts[i].mY, 1);
+        v = theMatrix*v;
+        aVerts[i].mX = v.x + x - 0.5f;
+        aVerts[i].mY = v.y + y - 0.5f;
+    }
+
+    SWHelper::SWDrawShape(aVerts, 4, anImage, theColor, theDrawMode, theClipRect, theSurface, theBytePitch, thePixelFormat, blend,false);
 }
 
 ulong *MemoryImage::GetBits()

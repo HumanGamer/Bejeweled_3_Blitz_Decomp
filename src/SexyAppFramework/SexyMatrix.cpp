@@ -18,6 +18,13 @@ void SexyMatrix3::LoadIdentity()
     m00 = m11 = m22 = 1;
 }
 
+SexyVector2 SexyMatrix3::operator*(const SexyVector2 &theVec) const
+{
+    return SexyVector2(
+        m00*theVec.x + m01*theVec.y + m02,
+        m10*theVec.x + m11*theVec.y + m12);
+}
+
 SexyVector3 SexyMatrix3::operator*(const SexyVector3 &theVec) const
 {
     return SexyVector3(
