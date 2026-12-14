@@ -5,14 +5,47 @@
 
 using namespace Sexy;
 
-void Utils::SetFontLayerColor(ImageFont *font, std::string layerName, Color color)
+void Utils::SetFontLayerColor(ImageFont *theFont, std::string theName, Color theColor)
 {
-    // TODO: Implement
+    std::string aModName = theName + "__MOD";
+
+    for (auto anItr = theFont->mActiveLayerList.begin(); anItr != theFont->mActiveLayerList.end(); ++anItr)
+    {
+        if (_stricmp(anItr->mBaseFontLayer->mLayerName.c_str(), theName.c_str()) == 0 ||
+            _stricmp(anItr->mBaseFontLayer->mLayerName.c_str(), aModName.c_str()) == 0)
+        {
+            anItr->mBaseFontLayer->mColorMult = theColor;
+        }
+    }
 }
 
-void Utils::SetFontLayerColor(ImageFont *font, Color color)
+void Utils::SetFontLayerColor(Sexy::ImageFont* theFont, int theLayer, Sexy::Color theColor)
 {
-    // TODO: Implement
+    int aLayerIndex = 0;
+
+    for (auto anItr = theFont->mFontData->mFontLayerList.begin();
+         anItr != theFont->mFontData->mFontLayerList.end();
+         ++anItr)
+    {
+        if (anItr->mLayerName.length() < 6 ||
+            anItr->mLayerName.substr(anItr->mLayerName.length() - 5) != "__MOD")
+        {
+            if (aLayerIndex == theLayer)
+            {
+                anItr->mColorMult = theColor;
+
+                auto aNextItr = anItr;
+                ++aNextItr;
+                if (aNextItr != theFont->mFontData->mFontLayerList.end())
+                {
+                    if (aNextItr->mLayerName == anItr->mLayerName + "__MOD")
+                        aNextItr->mColorMult = theColor;
+                }
+                return;
+            }
+            ++aLayerIndex;
+        }
+    }
 }
 
 void Utils::PushScale(Graphics* g, float theScaleX, float theScaleY, float theOrigX, float theOrigY)

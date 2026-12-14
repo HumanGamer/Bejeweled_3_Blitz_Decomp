@@ -17,8 +17,8 @@ namespace Sexy
             JUST_LEFT = 0x20,
         };
 
-        static void SetFontLayerColor(ImageFont* font, std::string layerName, Color color);
-        static void SetFontLayerColor(ImageFont* font, Color color);
+        static void SetFontLayerColor(ImageFont *theFont, std::string theName, Color theColor);
+        static void SetFontLayerColor(Sexy::ImageFont* theFont, int theLayer, Sexy::Color theColor);
 
         static void PushScale(Graphics* g, float theScaleX, float theScaleY, float theOrigX, float theOrigY);
         static void PopScale(Graphics* g); // NOTE: inlined in Bejeweled Blitz
