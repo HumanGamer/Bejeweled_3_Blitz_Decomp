@@ -1987,10 +1987,11 @@ int ImageFont::CharWidthKern(SexyChar theChar, SexyChar thePrevChar)
 				{
 					for (int i = 0; i < prev->mKerningCount; i++)
 					{
-						ushort* aKernData = (ushort*)&anActiveFontLayer->mBaseFontLayer->mKerningData[i];
-						if (aKernData[0] == theChar)
+						int aKernData = anActiveFontLayer->mBaseFontLayer->mKerningData[i];
+						if ((ushort)aKernData == theChar)
 						{
-							aSpacing += (int)((double)(aKernData[1] * mScale));
+							short spc = (short)(aKernData >> 16);
+							aSpacing += (int)((double)spc * mScale);
 						}
 					}
 				}
@@ -2016,10 +2017,11 @@ int ImageFont::CharWidthKern(SexyChar theChar, SexyChar thePrevChar)
 				{
 					for (int i = 0; i < prev->mKerningCount; i++)
 					{
-						ushort* aKernData = (ushort*)&anActiveFontLayer->mBaseFontLayer->mKerningData[i];
-						if (aKernData[0] == theChar)
+						int aKernData = anActiveFontLayer->mBaseFontLayer->mKerningData[i];
+						if ((ushort)aKernData == theChar)
 						{
-							aSpacing += (int)((double)aKernData[1] * aPointSize / mPointSize);
+							short spc = (short)(aKernData >> 16);
+							aSpacing += (int)((double)spc * aPointSize / mPointSize);
 						}
 					}
 				}
