@@ -301,7 +301,54 @@ void DDImage::BltStretched(Image* theImage, const Rect& theDestRectOrig, const R
 				void* aNativeAlphaData = aSrcMemoryImage->GetNativeAlphaData(mDDInterface);
 
 				#define _PLUSPLUS ++
-				// ... the same four-way normal/additive x direct/palette block as the mirror path above ...
+				if (theDrawMode == Graphics::DRAWMODE_NORMAL)
+				{
+					if (aSrcMemoryImage->mColorTable == NULL)
+					{
+						uint* aSrcBits = (uint*) aNativeAlphaData;
+
+						#define SRC_TYPE uint
+						#define READ_COLOR(ptr) (*(ptr))
+						#include "DDI_FastStretch.inc"
+						#undef SRC_TYPE
+						#undef READ_COLOR
+					}
+					else
+					{
+						uint* aColorTable = (uint*) aNativeAlphaData;
+						uchar* aSrcBits = aSrcMemoryImage->mColorIndices;
+
+						#define SRC_TYPE uchar
+						#define READ_COLOR(ptr) (aColorTable[*(ptr)])
+						#include "DDI_FastStretch.inc"
+						#undef SRC_TYPE
+						#undef READ_COLOR
+					}
+				}
+				else
+				{
+					if (aSrcMemoryImage->mColorTable == NULL)
+					{
+						uint* aSrcBits = (uint*) aNativeAlphaData;
+
+						#define SRC_TYPE uint
+						#define READ_COLOR(ptr) (*(ptr))
+						#include "DDI_FastStretch_Additive.inc"
+						#undef SRC_TYPE
+						#undef READ_COLOR
+					}
+					else
+					{
+						uint* aColorTable = (uint*) aNativeAlphaData;
+						uchar* aSrcBits = aSrcMemoryImage->mColorIndices;
+
+						#define SRC_TYPE uchar
+						#define READ_COLOR(ptr) (aColorTable[*(ptr)])
+						#include "DDI_FastStretch_Additive.inc"
+						#undef SRC_TYPE
+						#undef READ_COLOR
+					}
+				}
 				#undef _PLUSPLUS
 			}
 		}
