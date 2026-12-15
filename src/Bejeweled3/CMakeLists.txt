@@ -42,6 +42,8 @@ target_sources(${PROJECT_NAME} PRIVATE
     RecordsScreen.h
     CrystalBall.cpp
     CrystalBall.h
+    HelpDialog.cpp
+    HelpDialog.h
     WebBrowserWidget.cpp
     WebBrowserWidget.h
     GraphicsRecorder.cpp

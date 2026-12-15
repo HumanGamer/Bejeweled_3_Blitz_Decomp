@@ -38,8 +38,12 @@ namespace Sexy
         bool mBackgroundNeedInject;
         bool mAllowTransparentMousethrough;
 
+        //static BrowserLib::IwebApi* sWebApi; // TODO: Implement
+
     public:
         // TODO: Implement
+
+        void RegisterCallback(const std::string& theName);
     };
 
     class CustomBrowserWidget : public WebBrowserWidget, Bej3ButtonListener
@@ -59,6 +63,7 @@ namespace Sexy
         bool mVisible2;
 
     public:
+        CustomBrowserWidget(int theId, WebBrowserListener* theWebBrowserListener);
         // TODO: Implement
     };
 }

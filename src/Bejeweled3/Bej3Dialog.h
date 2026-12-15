@@ -16,6 +16,7 @@ namespace Sexy
         bool mAllowDrag;
 
     public:
+        Bej3Dialog(Image* theComponentImage, Image* theButtonComponentImage, int theId, bool isModal, const SexyString& theDialogHeader, const SexyString& theDialogLines, const SexyString& theDialogFooter, int theButtonMode);
         // TODO: Implement
     };
 }

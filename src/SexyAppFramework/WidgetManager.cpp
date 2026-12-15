@@ -1,6 +1,7 @@
 #include "WidgetManager.h"
 
 #include "DDImage.h"
+#include "Debug.h"
 #include "Graphics.h"
 #include "PerfTimer.h"
 #include "SexyAppBase.h"
@@ -45,6 +46,105 @@ WidgetManager::~WidgetManager()
 void WidgetManager::FreeResources()
 {
     // Empty...
+}
+
+void WidgetManager::SetBaseModal(Widget* theWidget, const FlagsMod& theBelowFlagsMod)
+{
+    // TODO: Copied from PopcapFramework 1.34, needs to be verified against original binary
+
+    mBaseModalWidget = theWidget;
+    mBelowModalFlagsMod = theBelowFlagsMod;
+
+    if ((mOverWidget != nullptr) && (mBelowModalFlagsMod.mRemoveFlags & WIDGETFLAGS_ALLOW_MOUSE) &&
+        (IsBelow(mOverWidget, mBaseModalWidget)))
+    {
+        Widget* aWidget = mOverWidget;
+        mOverWidget = nullptr;
+        MouseLeave(aWidget);
+    }
+
+    if ((mLastDownWidget != nullptr) && (mBelowModalFlagsMod.mRemoveFlags & WIDGETFLAGS_ALLOW_MOUSE) &&
+        (IsBelow(mLastDownWidget, mBaseModalWidget)))
+    {
+        Widget* aWidget = mLastDownWidget;
+        int aDownButtons = mDownButtons;
+        mDownButtons = 0;
+        mLastDownWidget = nullptr;
+        DoMouseUps(aWidget, aDownButtons);
+    }
+
+    if ((mFocusWidget != nullptr) && (mBelowModalFlagsMod.mRemoveFlags & WIDGETFLAGS_ALLOW_FOCUS) &&
+        (IsBelow(mFocusWidget, mBaseModalWidget)))
+    {
+        Widget* aWidget = mFocusWidget;
+        mFocusWidget = nullptr;
+        aWidget->LostFocus();
+    }
+}
+
+void WidgetManager::AddBaseModal(Widget* theWidget, const FlagsMod& theBelowFlagsMod)
+{
+    // TODO: Copied from PopcapFramework 1.34, needs to be verified against original binary
+
+    PreModalInfo aPreModalInfo;
+    aPreModalInfo.mBaseModalWidget = theWidget;
+    aPreModalInfo.mPrevBaseModalWidget = mBaseModalWidget;
+    aPreModalInfo.mPrevFocusWidget = mFocusWidget;
+    aPreModalInfo.mPrevBelowModalFlagsMod = mBelowModalFlagsMod;
+    mPreModalInfoList.push_back(aPreModalInfo);
+
+    SetBaseModal(theWidget, theBelowFlagsMod);
+}
+
+void WidgetManager::AddBaseModal(Widget* theWidget)
+{
+    // TODO: Copied from PopcapFramework 1.34, needs to be verified against original binary
+
+    AddBaseModal(theWidget, mDefaultBelowModalFlagsMod);
+}
+
+void WidgetManager::RemoveBaseModal(Widget* theWidget)
+{
+    // TODO: Copied from PopcapFramework 1.34, needs to be verified against original binary
+
+    DBG_ASSERT(mPreModalInfoList.size() > 0);
+
+    bool first = true;
+
+    while (mPreModalInfoList.size() > 0)
+    {
+        PreModalInfo* aPreModalInfo = &mPreModalInfoList.back();
+
+        if ((first) && (aPreModalInfo->mBaseModalWidget != theWidget))
+        {
+            // We don't remove it yet, because we want to restore
+            //  its keyboard focused widget and crap later
+            return;
+        }
+
+        // If we removed a widget's self from pre-modal info before
+        //  then that means the dialog got removed out-of-order but we
+        //  deferred setting the state back until now
+        bool done = (aPreModalInfo->mPrevBaseModalWidget != nullptr) ||
+            (mPreModalInfoList.size() == 1);
+
+        SetBaseModal(aPreModalInfo->mPrevBaseModalWidget,
+            aPreModalInfo->mPrevBelowModalFlagsMod);
+
+        if (mFocusWidget == nullptr)
+        {
+            mFocusWidget = aPreModalInfo->mPrevFocusWidget;
+            if (mFocusWidget != nullptr)
+                mFocusWidget->GotFocus();
+        }
+
+        mPreModalInfoList.pop_back();
+
+        if (done)
+            break;
+
+        first = false;
+    }
 }
 
 void WidgetManager::Resize(const Rect &theMouseDestRect, const Rect &theMouseSourceRect)

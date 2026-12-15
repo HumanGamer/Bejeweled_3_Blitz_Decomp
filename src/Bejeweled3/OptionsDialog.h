@@ -17,6 +17,8 @@ namespace Sexy
         OptionsDialog(bool buttons);
         ~OptionsDialog() override;
 
+        void UpdateValues();
+
         // TODO: Implement
     };
 }

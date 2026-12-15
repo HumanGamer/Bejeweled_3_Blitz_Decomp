@@ -418,6 +418,7 @@ namespace Sexy
         virtual void LoadingThreadProc();
 	    virtual void WriteToRegistry();
         virtual void ReadFromRegistry();
+        virtual Dialog* NewDialog(int theDialogId, bool isModal, const SexyString& theDialogHeader, const SexyString& theDialogLines, const SexyString& theDialogFooter, int theButtonMode);
         virtual void PreDisplayHook();
 
         virtual void HandleGameAlreadyRunning();
@@ -525,8 +526,17 @@ namespace Sexy
         // Dialogs
         virtual Dialog* DoDialog(int theDialogId, bool isModal, const SexyString& theDialogHeader, const SexyString& theDialogLines, const SexyString& theDialogFooter, int theButtonMode);
         virtual Dialog* GetDialog(int theDialogId);
-        // TODO: Implement
+        virtual void AddDialog(int theDialogId, Dialog* theDialog);
+        virtual void AddDialog(Dialog* theDialog);
+        virtual bool KillDialog(int theDialogId, bool removeWidget, bool deleteWidget);
+        virtual bool KillDialog(int theDialogId);
+        virtual bool KillDialog(Dialog* theDialog);
         virtual int GetDialogCount();
+        virtual void ModalOpen();
+        virtual void ModalClose();
+        void DialogButtonPress(int theDialogId, int theButtonId) override;
+        void DialogButtonDepress(int theDialogId, int theButtonId) override;
+
         // TODO: Implement
 
         virtual bool IsAltKeyUsed(WPARAM wParam);

@@ -26,6 +26,9 @@ namespace Sexy
         int mCoinDelta;
 
     public:
+        BoostWidget(bool slideIn);
         // TODO: Implement
+
+        void CommitChanges();
     };
 }

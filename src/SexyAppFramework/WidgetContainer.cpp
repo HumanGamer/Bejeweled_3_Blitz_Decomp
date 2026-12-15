@@ -199,6 +199,44 @@ void WidgetContainer::RemoveAllWidgets(bool doDelete, bool recursive)
 
 void WidgetContainer::SetFocus(Widget *theWidget) {}
 
+bool WidgetContainer::IsBelowHelper(Widget* theWidget1, Widget* theWidget2, bool* found)
+{
+    // TODO: Copied from PopcapFramework 1.34, needs to be verified against original binary
+
+	WidgetList::iterator anItr = mWidgets.begin();
+	while (anItr != mWidgets.end())
+	{
+		Widget* aWidget = *anItr;
+
+		if (aWidget == theWidget1)
+		{
+			*found = true;
+			return true;
+		}
+		else if (aWidget == theWidget2)
+		{
+			*found = true;
+			return false;
+		}
+
+		bool result = aWidget->IsBelowHelper(theWidget1, theWidget2, found);
+		if (*found)
+			return result;
+
+		++anItr;
+	}
+
+	return false;
+}
+
+bool WidgetContainer::IsBelow(Widget* theWidget1, Widget* theWidget2)
+{
+    // TODO: Copied from PopcapFramework 1.34, needs to be verified against original binary
+
+	bool found = false;
+	return IsBelowHelper(theWidget1, theWidget2, &found);
+}
+
 void WidgetContainer::MarkAllDirty()
 {
     MarkDirty();

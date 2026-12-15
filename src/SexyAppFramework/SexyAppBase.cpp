@@ -15,6 +15,7 @@
 #include "DDImage.h"
 #include "DDInterface.h"
 #include "Debug.h"
+#include "Dialog.h"
 #include "DSoundManager.h"
 #include "FModMusicInterface.h"
 #include "Graphics.h"
@@ -704,6 +705,14 @@ void SexyAppBase::ReadFromRegistry()
     // TODO: Implement
 }
 
+Dialog* SexyAppBase::NewDialog(int theDialogId, bool isModal, const SexyString& theDialogHeader, const SexyString& theDialogLines, const SexyString& theDialogFooter, int theButtonMode)
+{
+    // TODO: Copied from PopcapFramework 1.34, needs to be verified against original binary
+
+    Dialog* aDialog = new Dialog(nullptr, nullptr, theDialogId, isModal, theDialogHeader,	theDialogLines, theDialogFooter, theButtonMode);
+    return aDialog;
+}
+
 void SexyAppBase::PreDisplayHook() {}
 
 void SexyAppBase::HandleGameAlreadyRunning()
@@ -735,20 +744,138 @@ void SexyAppBase::HandleNotifyGameMessage(int theType, int theParam)
 
 Dialog *SexyAppBase::DoDialog(int theDialogId, bool isModal, const SexyString &theDialogHeader, const SexyString &theDialogLines, const SexyString &theDialogFooter, int theButtonMode)
 {
-    // TODO: Implement
-    return nullptr;
+    KillDialog(theDialogId);
+
+    Dialog* aDialog = NewDialog(theDialogId, isModal, theDialogHeader, theDialogLines, theDialogFooter, theButtonMode);
+
+    AddDialog(theDialogId, aDialog);
+
+    return aDialog;
 }
 
 Dialog *SexyAppBase::GetDialog(int theDialogId)
 {
-    // TODO: Implement
+    // TODO: Copied from PopcapFramework 1.34, needs to be verified against original binary
+
+    DialogMap::iterator anItr = mDialogMap.find(theDialogId);
+
+    if (anItr != mDialogMap.end())
+        return anItr->second;
+
     return nullptr;
+}
+
+void SexyAppBase::AddDialog(int theDialogId, Dialog* theDialog)
+{
+    // TODO: Copied from PopcapFramework 1.34, needs to be verified against original binary
+
+    KillDialog(theDialogId);
+
+    if (theDialog->mWidth == 0)
+    {
+        // Set the dialog position ourselves
+        int aWidth = mWidth/2;
+        theDialog->Resize((mWidth - aWidth)/2, mHeight / 5, aWidth, theDialog->GetPreferredHeight(aWidth));
+    }
+
+    mDialogMap.insert(DialogMap::value_type(theDialogId, theDialog));
+    mDialogList.push_back(theDialog);
+
+    mWidgetManager->AddWidget(theDialog);
+    if (theDialog->IsModal())
+    {
+        mWidgetManager->AddBaseModal(theDialog);
+        ModalOpen();
+    }
+}
+
+void SexyAppBase::AddDialog(Dialog* theDialog)
+{
+    // TODO: Copied from PopcapFramework 1.34, needs to be verified against original binary
+
+    AddDialog(theDialog->mId, theDialog);
+}
+
+bool SexyAppBase::KillDialog(int theDialogId, bool removeWidget, bool deleteWidget)
+{
+    // TODO: Copied from PopcapFramework 1.34, needs to be verified against original binary
+
+    DialogMap::iterator anItr = mDialogMap.find(theDialogId);
+
+    if (anItr != mDialogMap.end())
+    {
+        Dialog* aDialog = anItr->second;
+
+        // set the result to something else so DoMainLoop knows that the dialog is gone
+        // in case nobody else sets mResult
+        if (aDialog->mResult == -1)
+            aDialog->mResult = 0;
+
+        DialogList::iterator aListItr = std::find(mDialogList.begin(),mDialogList.end(),aDialog);
+        if (aListItr != mDialogList.end())
+            mDialogList.erase(aListItr);
+
+        mDialogMap.erase(anItr);
+
+        if (removeWidget || deleteWidget)
+            mWidgetManager->RemoveWidget(aDialog);
+
+        if (aDialog->IsModal())
+        {
+            ModalClose();
+            mWidgetManager->RemoveBaseModal(aDialog);
+        }
+
+        if (deleteWidget)
+            SafeDeleteWidget(aDialog);
+
+        return true;
+    }
+
+    return false;
+}
+
+bool SexyAppBase::KillDialog(int theDialogId)
+{
+    // TODO: Copied from PopcapFramework 1.34, needs to be verified against original binary
+
+    return KillDialog(theDialogId,true,true);
+}
+
+bool SexyAppBase::KillDialog(Dialog* theDialog)
+{
+    // TODO: Copied from PopcapFramework 1.34, needs to be verified against original binary
+
+    return KillDialog(theDialog->mId);
 }
 
 int SexyAppBase::GetDialogCount()
 {
     // TODO: Implement
     return 0;
+}
+
+void SexyAppBase::ModalOpen() {}
+void SexyAppBase::ModalClose() {}
+
+void SexyAppBase::DialogButtonPress(int theDialogId, int theButtonId)
+{
+    // TODO: Copied from PopcapFramework 1.34, needs to be verified against original binary
+
+    if (theButtonId == Dialog::ID_YES)
+        ButtonPress(2000 + theDialogId);
+    else if (theButtonId == Dialog::ID_NO)
+        ButtonPress(3000 + theDialogId);
+}
+
+void SexyAppBase::DialogButtonDepress(int theDialogId, int theButtonId)
+{
+    // TODO: Copied from PopcapFramework 1.34, needs to be verified against original binary
+
+    if (theButtonId == Dialog::ID_YES)
+        ButtonDepress(2000 + theDialogId);
+    else if (theButtonId == Dialog::ID_NO)
+        ButtonDepress(3000 + theDialogId);
 }
 
 bool SexyAppBase::IsAltKeyUsed(WPARAM wParam)

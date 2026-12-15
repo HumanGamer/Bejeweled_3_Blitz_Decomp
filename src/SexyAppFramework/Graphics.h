@@ -163,6 +163,13 @@ namespace Sexy
 
         // TODO: Implement
 
+        void DrawImageCel(Image* theImageStrip, int theX, int theY, int theCel);
+        void DrawImageCel(Image* theImageStrip, const Rect& theDestRect, int theCel);
+        void DrawImageCel(Image* theImageStrip, int theX, int theY, int theCelCol, int theCelRow);
+        void DrawImageCel(Image* theImageStrip, const Rect& theDestRect, int theCelCol, int theCelRow);
+
+        // TODO: Implement
+
         void ClearClipRect();
         void SetClipRect(int theX, int theY, int theWidth, int theHeight);
         void SetClipRect(const Rect& theRect);

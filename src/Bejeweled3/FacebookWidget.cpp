@@ -1,6 +1,10 @@
 #include "FacebookWidget.h"
 
+#include "Resources.h"
+
 using namespace Sexy;
+
+SecondaryListener Sexy::gSecondaryListener;
 
 FacebookWidget::FacebookWidget()
 {
@@ -49,9 +53,64 @@ FacebookWidget::~FacebookWidget()
     // TODO: Implement
 }
 
-void FacebookWidget::CreateBrowsers()
+void FacebookWidget::ButtonDepress(int theId)
 {
     // TODO: Implement
+}
+
+void FacebookWidget::CreateBrowsers()
+{
+	mWebBrowserWidgets[0] = new CustomBrowserWidget(0, this);
+	AddWidget(mWebBrowserWidgets[0]);
+	mWebBrowserWidgets[0]->mVisible = false;
+	mWebBrowserWidgets[0]->Resize(0, 0, 1600 * gApp->mArtRes / 1200, 1200 * gApp->mArtRes / 1200);
+
+	mWebBrowserWidgets[1] = new CustomBrowserWidget(1, &gSecondaryListener);
+	gSecondaryListener.mWebBrowserWidget = mWebBrowserWidgets[1];
+	AddWidget(mWebBrowserWidgets[1]);
+	mWebBrowserWidgets[1]->mVisible = false;
+	mWebBrowserWidgets[1]->Resize(0, 0, 1600 * gApp->mArtRes / 1200, 1200 * gApp->mArtRes / 1200);
+
+	for (int i = 0; i < 2; i++)
+	{
+		CustomBrowserWidget* aBrowser = mWebBrowserWidgets[i];
+		aBrowser->RegisterCallback("SetPageData");
+		aBrowser->RegisterCallback("StartVideoEncoding");
+		aBrowser->RegisterCallback("StopVideoEncoding");
+		aBrowser->RegisterCallback("SubmitVideoData");
+		aBrowser->RegisterCallback("ShowReplay");
+		aBrowser->RegisterCallback("CloseBrowser");
+		aBrowser->RegisterCallback("RepostGameData");
+		aBrowser->RegisterCallback("PageLoaded");
+		aBrowser->RegisterCallback("SetCoins");
+		aBrowser->RegisterCallback("SetXP");
+		aBrowser->RegisterCallback("SetBoosts");
+		aBrowser->RegisterCallback("SetBoostPrices");
+		aBrowser->RegisterCallback("SetName");
+		aBrowser->RegisterCallback("SetHighScore");
+		aBrowser->RegisterCallback("SetTime");
+		aBrowser->RegisterCallback("PostFailed");
+		aBrowser->RegisterCallback("Logout");
+		aBrowser->RegisterCallback("FrameExecute");
+		aBrowser->RegisterCallback("GetLocalData");
+		aBrowser->RegisterCallback("SetLocalData");
+		aBrowser->RegisterCallback("LoggingIn");
+		aBrowser->RegisterCallback("ShowBoosts");
+		aBrowser->RegisterCallback("SetOpaqueRect");
+		aBrowser->RegisterCallback("Alert");
+		aBrowser->RegisterCallback("Log");
+		aBrowser->RegisterCallback("QueueStatsCall");
+		aBrowser->RegisterCallback("SetWantWaitWheel");
+		aBrowser->RegisterCallback("SetOptimizedBackground");
+		aBrowser->RegisterCallback("NeedUpdate");
+		aBrowser->RegisterCallback("SetExternalURLList");
+		aBrowser->RegisterCallback("SetClearCacheURLList");
+		aBrowser->RegisterCallback("SetLoadAlpha");
+		aBrowser->RegisterCallback("RegCodeNotNeeded");
+		aBrowser->RegisterCallback("SetBuyCoinsURL");
+		aBrowser->RegisterCallback("RecordsFailed");
+		aBrowser->RegisterCallback("LoginComplete");
+	}
 }
 
 void FacebookWidget::CloseBrowser()
@@ -60,6 +119,21 @@ void FacebookWidget::CloseBrowser()
 }
 
 void FacebookWidget::Login()
+{
+    // TODO: Implement
+}
+
+void FacebookWidget::Logout()
+{
+    // TODO: Implement
+}
+
+void FacebookWidget::ServerLogout()
+{
+    // TODO: Implement
+}
+
+FacebookConnectingDialog::FacebookConnectingDialog() : Bej3Dialog(IMAGE_DIALOG_BACKGROUND, IMAGE_DIALOG_BUTTON, 27, true, _S("Connecting"), _S(""), _S("CANCEL"), BUTTONS_FOOTER)
 {
     // TODO: Implement
 }

@@ -595,6 +595,41 @@ void Graphics::DrawImageTransformF(Image *theImage, const Transform &theTransfor
     DrawImageTransformHelper(theImage, theTransform, theSrcRect, x, y, true);
 }
 
+void Graphics::DrawImageCel(Image* theImageStrip, int theX, int theY, int theCel)
+{
+    DrawImageCel(theImageStrip, theX, theY, theCel % theImageStrip->mNumCols, theCel / theImageStrip->mNumCols);
+}
+
+void Graphics::DrawImageCel(Image* theImageStrip, const Rect& theDestRect, int theCel)
+{
+    DrawImageCel(theImageStrip, theDestRect, theCel % theImageStrip->mNumCols, theCel / theImageStrip->mNumCols);
+}
+
+void Graphics::DrawImageCel(Image* theImageStrip, int theX, int theY, int theCelCol, int theCelRow)
+{
+    if (theCelRow<0 || theCelCol<0 || theCelRow >= theImageStrip->mNumRows || theCelCol >= theImageStrip->mNumCols)
+        return;
+
+    int aCelWidth = theImageStrip->mWidth / theImageStrip->mNumCols;
+    int aCelHeight = theImageStrip->mHeight / theImageStrip->mNumRows;
+    Rect aSrcRect(aCelWidth*theCelCol, aCelHeight*theCelRow, aCelWidth, aCelHeight);
+
+    DrawImage(theImageStrip,theX,theY,aSrcRect);
+}
+
+void Graphics::DrawImageCel(Image* theImageStrip, const Rect& theDestRect, int theCelCol, int theCelRow)
+{
+    if (theCelRow<0 || theCelCol<0 || theCelRow >= theImageStrip->mNumRows || theCelCol >= theImageStrip->mNumCols)
+        return;
+
+    int aCelWidth = theImageStrip->mWidth / theImageStrip->mNumCols;
+    int aCelHeight = theImageStrip->mHeight / theImageStrip->mNumRows;
+    Rect aSrcRect(aCelWidth*theCelCol, aCelHeight*theCelRow, aCelWidth, aCelHeight);
+
+    DrawImage(theImageStrip,theDestRect,aSrcRect);
+}
+
+
 void Graphics::ClearClipRect()
 {
     mClipRect = Rect(0, 0, mDestImage->GetWidth(), mDestImage->GetHeight());

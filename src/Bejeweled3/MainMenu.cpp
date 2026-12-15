@@ -10,6 +10,7 @@
 #include "DDInterface.h"
 #include "Debug.h"
 #include "FacebookWidget.h"
+#include "HelpDialog.h"
 #include "Image.h"
 #include "ImageFont.h"
 #include "OptionsDialog.h"
@@ -1002,7 +1003,52 @@ Bej3ButtonWidget *MainMenu::NewButton(Image *theImage, int theId, ButtonListener
 
 void MainMenu::StartGame()
 {
-	// TODO: Implement
+	OutputDebugStrF("MainMenu::StartGame\r\n");
+
+	if (gApp->mBoostWidget != nullptr)
+	{
+		if (gApp->mBoostWidget->mParent != nullptr)
+			gApp->mBoostWidget->mParent->RemoveWidget(gApp->mBoostWidget);
+		gApp->SafeDeleteWidget(gApp->mBoostWidget);
+		gApp->mBoostWidget = nullptr;
+	}
+	gApp->mBoostWidget = nullptr;
+
+	if (gApp->mFacebookWidget->mState == FacebookWidget::STATE_LOGIN && !gApp->mFacebookWidget->mLoggedIn)
+	{
+		gSexyApp->AddDialog(new FacebookConnectingDialog());
+		return;
+	}
+
+	gApp->PlaySample(SOUND_CLICKFLYIN, 0, 1.0, 0.0);
+
+	if (gApp->mFacebookWidget->mLoggedIn)
+	{
+		if (gApp->mFacebookWidget->mLogoutTimer != 0)
+			gApp->mFacebookWidget->Logout();
+		else
+			mWantsCloseBrowser = true;
+	}
+
+	gApp->DoNewBlitzGame(0);
+
+	if (gApp->mBoard != nullptr)
+	{
+		mPlayCrystalBall->mImage = gApp->mBoard->mBackground->GetBackgroundImage(true);
+		gApp->mBoard->mBackground->mVisible = false;
+
+		gApp->mBoard->mAlpha.SetCurve("b;0,1,0.01,1,####  Z####       F~###");
+		gApp->mBoard->mScale.SetCurve("b;1,5,0.01,1,~pF[         ~####");
+		mPlayCrystalBall->mFullPct.SetCurve("b;0,1,0.01,1,####         ~~###");
+		if (gApp->Is3DAccelerated())
+			mPlayCrystalBall->mScale.SetCurve("b;0.17,1,0.01,1,####         ~~Q(j");
+		gApp->mFacebookWidget->mWebBrowserWidgets[0]->mDisplayAlpha.SetCurveMult("b;0,1,0.04,1,~###         ~####");
+
+		gApp->mFacebookWidget->mStayInvisible = true;
+		mWantsLoginScreen = false;
+		mFirstRotate = false;
+		mFirstLoginRotate = false;
+	}
 }
 
 void MainMenu::ButtonDepress(int theId)
@@ -1014,7 +1060,7 @@ void MainMenu::ButtonDepress(int theId)
 
 	// TODO: Figure out dependencies and uncomment this
 
-	/*gApp->KillDialog(DIALOG_FB_NAG);
+	gApp->KillDialog(39); // DIALOG_FB_NAG
 
 	bool wasLoggedIn = gApp->mFacebookWidget->mLoggedIn;
 
@@ -1059,7 +1105,8 @@ void MainMenu::ButtonDepress(int theId)
 
 	case 3:
 	{
-		Dialog* aDialog = gApp->NewDialog(DIALOG_QUIT, true, L"QUIT", L"Do you want to quit Bejeweled Blitz?", L"", Dialog::BUTTONS_YES_NO);
+		// DIALOG_QUIT
+		Dialog* aDialog = gApp->NewDialog(34, true, L"QUIT", L"Do you want to quit Bejeweled Blitz?", L"", Dialog::BUTTONS_YES_NO);
 		gApp->AddDialog(aDialog);
 		aDialog->mY = mHeight / 2 - S(250);
 		break;
@@ -1180,17 +1227,37 @@ void MainMenu::ButtonDepress(int theId)
 		mHelpButton->SetDisabled(true);
 		mQuitButton->SetDisabled(true);
 
-		if (gApp->mFacebookWidget->mState == 2 && mRotation.GetOutVal() == 1.0)
+		if (gApp->mFacebookWidget->mState == FacebookWidget::STATE_LOGIN && mRotation.GetOutVal() == 1.0)
 			gApp->mFacebookWidget->mWebBrowserWidgets[0]->mDisplayAlpha.SetCurve("b;0,1,0.02,1,####     8####    i~###");
 		else
 			gApp->mFacebookWidget->mWebBrowserWidgets[0]->mDisplayAlpha.SetCurveMult("b;0,1,0.04,1,~###         ~####");
 		break;
-	}*/
+	}
 }
 
-void MainMenu::DrawAll(ModalFlags *theFlags, Graphics *g)
+void MainMenu::DrawAll(ModalFlags* theFlags, Graphics* g)
 {
 	WidgetContainer::DrawAll(theFlags, g);
 
-	// TODO: Implement
+	if ((gApp->mFacebookWidget->mState == FacebookWidget::STATE_LOGIN || gApp->mFacebookWidget->mLoggedIn) && !gApp->mFacebookWidget->mIsModal)
+	{
+		float anAlpha;
+		if (!gApp->mProfile->mProfileName.empty())
+		{
+			double aPct = mOfflineUIAlpha.GetOutVal();
+			if (aPct >= 0.5)
+				aPct = 1.0 - mOfflineUIAlpha.GetOutVal();
+			anAlpha = (float)(aPct * 180.0 * 2);
+		}
+		else
+		{
+			anAlpha = 180.0f;
+		}
+
+		CustomBrowserWidget* aBrowser = gApp->mFacebookWidget->mWebBrowserWidgets[0];
+		anAlpha *= (float)(1.0 - aBrowser->mDisplayAlpha.GetOutVal() * aBrowser->mWaitAlpha.GetOutVal());
+
+		if (anAlpha != 0)
+			gApp->DrawWaiter(g, 960 * gApp->mArtRes / 1200, 900 * gApp->mArtRes / 1200, mUpdateCnt, (int)anAlpha);
+	}
 }

@@ -75,16 +75,19 @@ namespace Sexy
         void MouseEnter(Widget* theWidget);
         void MouseLeave(Widget* theWidget);
 
+    protected:
+        void SetBaseModal(Widget* theWidget, const FlagsMod& theBelowFlagsMod);
+
     public:
 	    WidgetManager(SexyAppBase* theApp);
 	    virtual ~WidgetManager();
 
-	    void FreeResources();
-
-        // TODO: Implement
-
+        void FreeResources();
+        void AddBaseModal(Widget* theWidget, const FlagsMod& theBelowFlagsMod);
+        void AddBaseModal(Widget* theWidget);
+	    void RemoveBaseModal(Widget* theWidget);
         void Resize(const Rect& theMouseDestRect, const Rect& theMouseSourceRect);
-        void DisableWidget(Widget* theWidget);
+        void DisableWidget(Widget* theWidget) override;
         Widget* GetAnyWidgetAt(int x, int y, int* theWidgetX, int* theWidgetY);
         Widget* GetWidgetAt(int x, int y, int* theWidgetX, int* theWidgetY);
 	    void SetFocus(Widget* aWidget);

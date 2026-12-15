@@ -149,7 +149,11 @@ namespace Sexy
 
         void DoWelcomeDialog();
 
+        void ShowBoostWidget(int theX, int theY, WidgetContainer* theParent, bool slideIn);
+
         void DrawMoney(Graphics* g, long theMoney, int theX, int theY, bool useDefaultFont, bool forceOfflineDraw);
+
+        void DrawWaiter(Graphics* g, int theX, int theY, int theUpdateCnt, int theAlpha);
     };
 
     extern Bej3App* gApp;

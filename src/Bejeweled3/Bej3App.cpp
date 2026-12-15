@@ -374,6 +374,11 @@ void Bej3App::DoWelcomeDialog()
     // TODO: Implement
 }
 
+void Bej3App::ShowBoostWidget(int theX, int theY, WidgetContainer *theParent, bool slideIn)
+{
+    // TODO: Implement
+}
+
 // TODO: useDefaultFont was constant-folded, try to figure out what the original source may have done
 void Bej3App::DrawMoney(Graphics *g, long theMoney, int theX, int theY, bool useDefaultFont, bool forceOfflineDraw)
 {
@@ -399,4 +404,31 @@ void Bej3App::DrawMoney(Graphics *g, long theMoney, int theX, int theY, bool use
 
     FONT_SCORE->GetAscent();
     FONT_SCORE->GetLineSpacing();
+}
+
+void Bej3App::DrawWaiter(Graphics* g, int theX, int theY, int theUpdateCnt, int theAlpha)
+{
+    int aHalfWidth = IMAGE_WAIT_BRIGHT->GetWidth() / 2;
+    int aHalfHeight = IMAGE_WAIT_BRIGHT->GetHeight() / 2;
+
+    g->PushState();
+    g->SetColorizeImages(true);
+    g->SetColor(Color(255, 255, 255, theAlpha));
+
+    g->DrawImage(IMAGE_WAIT_GEM_GLOW, theX + ImgXOfs(IMAGE_WAIT_GEM_GLOW_ID) - aHalfWidth, theY + ImgYOfs(IMAGE_WAIT_GEM_GLOW_ID) - aHalfHeight);
+    g->DrawImage(IMAGE_WAIT_DULL, theX + ImgXOfs(IMAGE_WAIT_DULL_ID) - aHalfWidth, theY + ImgYOfs(IMAGE_WAIT_DULL_ID) - aHalfHeight);
+
+    float aTime = (float)theUpdateCnt;
+    g->DrawImageCel(IMAGE_GEMS_BLUE, theX - IMAGE_GEMS_BLUE->GetCelWidth() / 2, theY - IMAGE_GEMS_BLUE->GetCelWidth() / 2, (int)(aTime * 0.2f) % 20);
+
+    float anAng = aTime * 0.1f;
+    float aRadius = (float)(78 * mArtRes / 1200);
+    g->DrawImage(IMAGE_WAIT_BALL,
+        (int)(cosf(anAng) * aRadius + theX - IMAGE_WAIT_BALL->GetWidth() / 2),
+        (int)(sinf(anAng) * aRadius + theY - IMAGE_WAIT_BALL->GetHeight() / 2));
+
+    g->SetColor(Color(255, 255, 255, (int)((sinf(aTime * 0.05f) * 0.5 + 0.5) * theAlpha)));
+    g->DrawImage(IMAGE_WAIT_BRIGHT, theX + ImgXOfs(IMAGE_WAIT_BRIGHT_ID) - aHalfWidth, theY + ImgYOfs(IMAGE_WAIT_BRIGHT_ID) - aHalfHeight);
+
+    g->PopState();
 }

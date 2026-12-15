@@ -35,7 +35,7 @@ namespace Sexy
 
     public:
         Widget* GetWidgetAtHelper(int x, int y, int theFlags, bool* found, int* theWidgetX, int* theWidgetY);
-
+        bool IsBelowHelper(Widget* theWidget1, Widget* theWidget2, bool* found);
         void InsertWidgetHelper(const WidgetList::iterator &where, Widget *theWidget);
 
     public:
@@ -52,7 +52,7 @@ namespace Sexy
         virtual void RemoveAllWidgets(bool doDelete = false, bool recursive = false);
 
         virtual void SetFocus(Widget* theWidget);
-
+	    virtual bool IsBelow(Widget* theWidget1, Widget* theWidget2);
         virtual void MarkAllDirty();
 
         // TODO: Implement

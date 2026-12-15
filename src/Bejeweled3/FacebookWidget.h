@@ -7,6 +7,7 @@
 #include <DialogListener.h>
 
 #include "Bej3App.h"
+#include "Bej3Dialog.h"
 #include "CritSect.h"
 #include "CurvedVal.h"
 #include "WebBrowserWidget.h"
@@ -41,6 +42,21 @@ namespace Sexy
     };
 
     typedef std::vector<QueuedFacebookCommand> QueuedFacebookCommandVector;
+
+    class SecondaryListener : public WebBrowserListener
+    {
+    public:
+        CustomBrowserWidget* mWebBrowserWidget;
+        bool mWantWaitWheel;
+        bool mGetDone;
+        int mState;
+        int mLastStatus;
+
+    public:
+        // TODO: Implement
+    };
+
+    extern SecondaryListener gSecondaryListener;
 
     class FacebookWidget : public Widget, Bej3ButtonListener, DialogListener, WebBrowserListener
     {
@@ -135,12 +151,27 @@ namespace Sexy
 
         // TODO: Implement
 
+        void ButtonDepress(int theId) override;
+
         void CreateBrowsers();
 
         void CloseBrowser();
 
         void Login();
+        void Logout();
 
+        void ServerLogout();
+
+        // TODO: Implement
+    };
+
+    class FacebookConnectingDialog : public Bej3Dialog
+    {
+    public:
+        int mLoginDelay;
+
+    public:
+        FacebookConnectingDialog();
         // TODO: Implement
     };
 }

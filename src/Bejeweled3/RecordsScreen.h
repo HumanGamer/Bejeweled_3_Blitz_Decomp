@@ -9,6 +9,14 @@ namespace Sexy
 {
     class RecordsScreen : public Widget, Bej3ButtonListener
     {
+    public:
+        // TODO: Implement
+
+        bool mRotatingIn;
+
+        // TODO: Implement
+
+    public:
         // TODO: Implement
     };
 }
