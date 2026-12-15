@@ -57,6 +57,8 @@ const SexyMatrix3& SexyMatrix3::operator*=(const SexyMatrix3 &theMat)
     return operator=(operator*(theMat));
 }
 
+SexyMatrix4::SexyMatrix4() {}
+
 SexyMatrix4::SexyMatrix4(float in00, float in01, float in02, float in03,
                          float in10, float in11, float in12, float in13,
                          float in20, float in21, float in22, float in23,
@@ -141,6 +143,11 @@ void SexyTransform2D::Scale(float sx, float sy)
     aMat.m11 = sy;
 
     *this = aMat * (*this);
+}
+
+SexyTransform3D::SexyTransform3D()
+{
+    LoadIdentity();
 }
 
 Transform::Transform() : mMatrix(false)

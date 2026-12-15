@@ -832,6 +832,43 @@ Graphics3D::Graphics3D(Graphics *theGraphics, RenderDevice3D *theRenderDevice, c
     mRenderContext = theContext;
 }
 
+
+void Graphics3D::ClearMask()
+{
+    // TODO: Implement
+}
+
+void Graphics3D::SetBackfaceCulling(bool cullClockwise, bool cullCounterClockwise)
+{
+    // TODO: Implement
+}
+
+void Graphics3D::SetDepthState(ECompareFunc theCompareFunc, bool zEnable)
+{
+    // TODO: Implement
+}
+
+void Graphics3D::Set3DTransformState(const SexyCoords3& theCoords, const Camera& theCamera)
+{
+    // TODO: Implement
+}
+
+void Graphics3D::SetTextureLinearFilter(int index, bool linear)
+{
+    // TODO: Implement
+}
+
+void Graphics3D::SetBlend(EBlendMode blendMode1, EBlendMode blendMode2)
+{
+    // TODO: Implement
+}
+
+void Graphics3D::Render3DObject(D3DObject* theObject, const SexyMatrix4& theMatrix, const Color& theColor, bool useLighting)
+{
+    // TODO: Implement
+}
+
+
 void Graphics3D::PushTransform(const SexyMatrix3 &transform, bool constantFolded)
 {
     // TODO: Implement

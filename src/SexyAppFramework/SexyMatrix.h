@@ -65,6 +65,7 @@ namespace Sexy
         };
 
     public:
+        SexyMatrix4();
         SexyMatrix4(float in00, float in01, float in02, float in03,
                     float in10, float in11, float in12, float in13,
                     float in20, float in21, float in22, float in23,
@@ -92,6 +93,14 @@ namespace Sexy
         void RotateRad(float rot);
         void RotateDeg(float rot);
         void Scale(float sx, float sy);
+    };
+
+    ///////////////////////////////////////////////////////////////////////////////
+    ///////////////////////////////////////////////////////////////////////////////
+    class SexyTransform3D : public SexyMatrix4
+    {
+    public:
+        SexyTransform3D();
     };
 
     ///////////////////////////////////////////////////////////////////////////////

@@ -8,6 +8,7 @@
 
 namespace Sexy
 {
+    class D3DObject;
     class SexyMatrix4;
     class SexyVertex;
     class RenderDevice3D;
@@ -202,7 +203,15 @@ namespace Sexy
         SexyVF_Tex6 = 0x600,
         SexyVF_Tex7 = 0x700,
         SexyVF_Tex8 = 0x800,
-      };
+    };
+
+    enum SEXY3DCULL
+    {
+        SEXY3DCULL_NONE = 1,
+        SEXY3DCULL_CW = 2,
+        SEXY3DCULL_CCW = 3,
+        SEXY3DCULL_FORCE_DWORD = 0x7FFFFFFF,
+    };
 
     class Graphics3D
     {
@@ -212,6 +221,20 @@ namespace Sexy
         HRenderContext mRenderContext;
 
     public:
+        enum EBlendMode
+        {
+            BLEND_ZERO = 0x1,
+            BLEND_ONE = 0x2,
+            BLEND_SRCCOLOR = 0x3,
+            BLEND_INVSRCCOLOR = 0x4,
+            BLEND_SRCALPHA = 0x5,
+            BLEND_INVSRCALPHA = 0x6,
+            BLEND_DESTCOLOR = 0x9,
+            BLEND_INVDESTCOLOR = 0xA,
+            BLEND_SRCALPHASAT = 0xB,
+            BLEND_DEFAULT = 0xFFFF,
+        };
+
         enum ECompareFunc
         {
             COMPARE_NEVER = 0x1,
@@ -277,6 +300,14 @@ namespace Sexy
         Graphics3D(Graphics* theGraphics, RenderDevice3D* theRenderDevice, const HRenderContext& theContext);
 
         // TODO: Implement
+
+        void ClearMask();
+        void SetBackfaceCulling(bool cullClockwise, bool cullCounterClockwise);
+        void SetDepthState(ECompareFunc theCompareFunc, bool zEnable);
+        void Set3DTransformState(const SexyCoords3& theCoords, const Camera& theCamera);
+        void SetTextureLinearFilter(int index, bool linear);
+        void SetBlend(EBlendMode blendMode1, EBlendMode blendMode2);
+        void Render3DObject(D3DObject* theObject, const SexyMatrix4& theMatrix, const Color& theColor, bool useLighting);
 
         void PushTransform(const SexyMatrix3& transform, bool concatenate = true);
         void PopTransform();

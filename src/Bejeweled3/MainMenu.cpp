@@ -781,15 +781,14 @@ void MainMenu::Draw(Graphics* g)
 	if (g3D != nullptr)
 	{
 		g->PushState();
-		// TODO: Figure out dependencies and uncomment
-		/*g3D->ClearMask();
+		g3D->ClearMask();
 		g3D->SetBackfaceCulling(false, true);
 		g3D->SetDepthState(Graphics3D::COMPARE_ALWAYS, false);
 		g3D->Set3DTransformState(SexyCoords3(), mCamera);
 		g3D->SetTextureLinearFilter(0, true);
 		g3D->SetBlend(Graphics3D::BLEND_DEFAULT, Graphics3D::BLEND_DEFAULT);	// 0xFFFF, 0xFFFF
 		if (aGeomAlpha < 1.0)
-			g3D->Render3DObject(gApp->mTempleObject, SexyTransform3D(), Color::White, false);*/
+			g3D->Render3DObject(gApp->mTempleObject, SexyTransform3D(), Color::White, false);
 		g->PopState();
 
 		if (mLeftButton->mVisible)
