@@ -14,6 +14,7 @@ namespace Sexy
 
     public:
         Bej3ButtonWidget(int theId, ButtonListener* listener);
-        // TODO: Implement
+
+        void DrawAll(ModalFlags *theFlags, Graphics *g) override;
     };
 }
