@@ -1058,8 +1058,6 @@ void MainMenu::ButtonDepress(int theId)
 	if (!mFinishedLoadSequence || gApp->mBoard != nullptr)
 		return;
 
-	// TODO: Figure out dependencies and uncomment this
-
 	gApp->KillDialog(39); // DIALOG_FB_NAG
 
 	bool wasLoggedIn = gApp->mFacebookWidget->mLoggedIn;
