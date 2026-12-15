@@ -1007,7 +1007,185 @@ void MainMenu::StartGame()
 
 void MainMenu::ButtonDepress(int theId)
 {
-	// TODO: Implement
+	gApp->PlaySample(SOUND_BUTTON_RELEASE, 0, 1.0, 0.0);
+
+	if (!mFinishedLoadSequence || gApp->mBoard != nullptr)
+		return;
+
+	// TODO: Figure out dependencies and uncomment this
+
+	/*gApp->KillDialog(DIALOG_FB_NAG);
+
+	bool wasLoggedIn = gApp->mFacebookWidget->mLoggedIn;
+
+	if (theId != 5)
+	{
+		if (mRotation.GetOutVal() == 0)
+		{
+			if (gApp->mBoostWidget != nullptr)
+			{
+				float aPrevAlpha = (float)gApp->mBoostWidget->mAlpha.GetOutVal();
+				gApp->mBoostWidget->mAlpha.SetCurve("b;0,1,0.02,1,~###         ~####");
+				gApp->mBoostWidget->mAlpha.mOutMax = aPrevAlpha;
+
+				float aPrevOffset = (float)gApp->mBoostWidget->mYOffset.GetOutVal();
+				gApp->mBoostWidget->mYOffset.SetCurve("b;0,-500,0.04,1,####         ~~_&{");
+				gApp->mBoostWidget->mYOffset.mOutMin = aPrevOffset;
+			}
+		}
+		else if (gApp->mBoostWidget != nullptr)
+		{
+			if (gApp->mBoostWidget->mParent != nullptr)
+				gApp->mBoostWidget->mParent->RemoveWidget(gApp->mBoostWidget);
+			gApp->SafeDeleteWidget(gApp->mBoostWidget);
+			gApp->mBoostWidget = nullptr;
+		}
+	}
+
+	switch (theId)
+	{
+	case 0:
+		if (gApp->mBoostWidget != nullptr && gApp->mBoostWidget->mAlpha.GetOutVal() != 0)
+		{
+			gApp->mBoostWidget->CommitChanges();
+			ButtonDepress(5);
+		}
+		gApp->mFacebookWidget->ButtonDepress(0);
+		break;
+
+	case 2:
+		StartGame();
+		break;
+
+	case 3:
+	{
+		Dialog* aDialog = gApp->NewDialog(DIALOG_QUIT, true, L"QUIT", L"Do you want to quit Bejeweled Blitz?", L"", Dialog::BUTTONS_YES_NO);
+		gApp->AddDialog(aDialog);
+		aDialog->mY = mHeight / 2 - S(250);
+		break;
+	}
+
+	case 4:
+		if (gApp->mBoostWidget != nullptr)
+			gApp->mBoostWidget->CommitChanges();
+		gApp->DoUserSelectionDialog();
+		break;
+
+	case 5:
+		if (gApp->mBoostWidget != nullptr &&
+			(gApp->mBoostWidget->mAppearPct.IsDoingCurve() || gApp->mBoostWidget->mYOffset.IsDoingCurve()))
+			return;
+
+		if (gApp->mBoostWidget != nullptr && gApp->mBoostWidget->mAlpha.GetOutVal() != 0)
+		{
+			gApp->PlaySample(SOUND_MENUSPIN, 0, 1.0, 0.0);
+			mTitleAlpha.SetCurve("b;0,1,0.033333,1,####  d####       =~###");
+			gApp->mBoostWidget->mAlpha.SetCurve("b;0,1,0.04,1,~###       ;~###  f####");
+			gApp->mBoostWidget->CommitChanges();
+
+			float aPrevOffset = (float)gApp->mBoostWidget->mYOffset.GetOutVal();
+			gApp->mBoostWidget->mYOffset.SetCurve("b;0,-500,0.04,1,####         ~~_&{");
+			gApp->mBoostWidget->mYOffset.mOutMin = aPrevOffset;
+		}
+		else
+		{
+			gApp->PlaySample(SOUND_BOOSTBARAPPEARS, 0, 1.0, 0.0);
+			mTitleAlpha.SetCurve("b;0,1,0.04,1,~###         ~####");
+			gApp->ShowBoostWidget(S(960) - IMAGE_BOOSTBAR_BKG->mWidth / 2, S(130), this, false);
+			gApp->mBoostWidget->mYOffset.SetCurve("b;0,-500,0.04,1,~paR         ~####");
+			gApp->mBoostWidget->mAlpha.SetConstant(1.0);
+			gApp->mBoostWidget->Update();
+		}
+		break;
+
+	case 6:
+		if (gApp->mBoostWidget != nullptr && gApp->mBoostWidget->mAlpha.GetOutVal() != 0)
+		{
+			gApp->mBoostWidget->CommitChanges();
+			ButtonDepress(5);
+		}
+		gApp->mFacebookWidget->ServerLogout();
+		mWantsLoginScreen = false;
+		mFirstRotate = false;
+		mFirstLoginRotate = false;
+		break;
+
+	case 7:
+		gApp->AddDialog(new HelpDialog(false));
+		break;
+
+	case 100:
+		gApp->PlaySample(SOUND_MENUSPIN, 0, 1.0, 0.0);
+		if (mRotation.GetOutVal() == -1.0)
+		{
+			mRotation.SetCurve("b=-1,0,0.006667,1,####         ~~###");
+			mTitleAlpha.SetCurve("b;0,1,0.006667,1,####   @####      a~###");
+			if (!wasLoggedIn)
+				mOfflineUIAlpha.SetCurve("b;0,1,0.006667,1,####      e####   <~###");
+			gApp->mFacebookWidget->mWebBrowserWidgets[0]->mDisplayAlpha.SetCurve("b;0,1,0.008333,1,####        +#### v~###");
+			gApp->mFacebookWidget->mWebBrowserWidgets[0]->SetDisabled(false);
+			mWidgetManager->SetFocus(gApp->mFacebookWidget->mWebBrowserWidgets[0]);
+		}
+		else
+		{
+			mRotation.SetCurve("b=-1,0,0.006667,1,~###         ~####");
+			mTitleAlpha.SetCurveMult("b;0,1,0.01,1,~###         ~####");
+			mOfflineUIAlpha.SetCurveMult("b;0,1,0.02,1,~###         ~####");
+			gApp->mFacebookWidget->mWebBrowserWidgets[0]->mDisplayAlpha.SetCurve("b;0,1,0.04,1,~###         ~####");
+			gApp->mFacebookWidget->mWebBrowserWidgets[0]->SetDisabled(true);
+			mWantsLoginScreen = false;
+			mFirstRotate = false;
+			mFirstLoginRotate = false;
+			mLeftButton->mRightArrowPct.SetConstant(0.0);
+			mOptionsDialog->UpdateValues();
+		}
+
+		mLeftButton->SetDisabled(true);
+		mRightButton->SetDisabled(true);
+		mPlayCrystalBall->SetDisabled(true);
+		if (gApp->mBoostWidget != nullptr)
+			gApp->mBoostWidget->SetVisible(false);
+		mHelpButton->SetDisabled(true);
+		mQuitButton->SetDisabled(true);
+		break;
+
+	case 101:
+		gApp->PlaySample(SOUND_MENUSPIN, 0, 1.0, 0.0);
+		if (mRotation.GetOutVal() == 1.0)
+		{
+			mRotation.SetCurve("b=0,1,0.006667,1,~###         ~####");
+			mTitleAlpha.SetCurve("b;0,1,0.006667,1,####   @####      a~###");
+			if (!wasLoggedIn)
+				mOfflineUIAlpha.SetCurve("b;0,1,0.006667,1,####      e####   <~###");
+			mWantsLoginScreen = true;
+			mRecordsScreen->mRotatingIn = false;
+		}
+		else
+		{
+			mRotation.SetCurve("b=0,1,0.006667,1,####         ~~###");
+			mTitleAlpha.SetCurveMult("b;0,1,0.01,1,~###         ~####");
+			mOfflineUIAlpha.SetCurveMult("b;0,1,0.02,1,~###         ~####");
+			mWantsLoginScreen = false;
+			mFirstRotate = false;
+			mFirstLoginRotate = false;
+			mRightButton->mLeftArrowPct.SetConstant(0.0);
+			mRecordsScreen->mRotatingIn = true;
+		}
+
+		mLeftButton->SetDisabled(true);
+		mRightButton->SetDisabled(true);
+		mPlayCrystalBall->SetDisabled(true);
+		if (gApp->mBoostWidget != nullptr)
+			gApp->mBoostWidget->SetVisible(false);
+		mHelpButton->SetDisabled(true);
+		mQuitButton->SetDisabled(true);
+
+		if (gApp->mFacebookWidget->mState == 2 && mRotation.GetOutVal() == 1.0)
+			gApp->mFacebookWidget->mWebBrowserWidgets[0]->mDisplayAlpha.SetCurve("b;0,1,0.02,1,####     8####    i~###");
+		else
+			gApp->mFacebookWidget->mWebBrowserWidgets[0]->mDisplayAlpha.SetCurveMult("b;0,1,0.04,1,~###         ~####");
+		break;
+	}*/
 }
 
 void MainMenu::DrawAll(ModalFlags *theFlags, Graphics *g)
