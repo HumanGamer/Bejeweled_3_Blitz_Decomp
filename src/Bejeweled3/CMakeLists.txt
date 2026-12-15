@@ -48,6 +48,8 @@ target_sources(${PROJECT_NAME} PRIVATE
     GraphicsRecorder.h
     UnderDialogWidget.cpp
     UnderDialogWidget.h
+    CustomBassMusicInterface.cpp
+    CustomBassMusicInterface.h
     WorkerThread.cpp
     WorkerThread.h
     Utils.cpp

@@ -6,6 +6,7 @@
 #include "Board.h"
 #include "BoostWidget.h"
 #include "CrystalBall.h"
+#include "CustomBassMusicInterface.h"
 #include "DDInterface.h"
 #include "Debug.h"
 #include "FacebookWidget.h"
@@ -340,12 +341,11 @@ void MainMenu::Update()
 			mRightButton->SetVisible(true);
 		}
 
-		// TODO: Figure out dependencies and uncomment
-		/*if (!mSwitchedMusic)
+		if (!mSwitchedMusic)
 		{
 			mSwitchedMusic = true;
 			gApp->mCustomBassMusicInterface->QueueEvent(L"Switch", L"", false);
-		}*/
+		}
 
 		mPlayCrystalBall->SetVisible(true);
 		mLoaded = true;
