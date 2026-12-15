@@ -18,6 +18,8 @@ target_sources(${PROJECT_NAME} PRIVATE
     FacebookWidget.h
     MainMenu.cpp
     MainMenu.h
+    Board.cpp
+    Board.h
     Menu.cpp
     Menu.h
     BoostWidget.cpp

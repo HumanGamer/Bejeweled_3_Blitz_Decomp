@@ -53,3 +53,13 @@ void FacebookWidget::CreateBrowsers()
 {
     // TODO: Implement
 }
+
+void FacebookWidget::CloseBrowser()
+{
+    // TODO: Implement
+}
+
+void FacebookWidget::Login()
+{
+    // TODO: Implement
+}

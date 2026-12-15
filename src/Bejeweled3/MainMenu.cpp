@@ -3,6 +3,7 @@
 #include "Background.h"
 #include "Bej3App.h"
 #include "Bej3Button.h"
+#include "Board.h"
 #include "BoostWidget.h"
 #include "CrystalBall.h"
 #include "DDInterface.h"
@@ -231,8 +232,7 @@ void MainMenu::Update()
 
 	if (gApp->mBoard != nullptr)
 	{
-		// TODO: Figure out dependencies and uncomment
-		/*if (gApp->mBoard->mKilling)
+		if (gApp->mBoard->mKilling)
 		{
 			if (mPlayCrystalBall->mFullPct.GetOutVal() == 0)
 			{
@@ -245,7 +245,7 @@ void MainMenu::Update()
 				}
 
 				CustomBrowserWidget* aBrowser = gApp->mFacebookWidget->mWebBrowserWidgets[0];
-				if ((double)aBrowser->mDisplayAlpha.GetOutVal() * (double)aBrowser->mBrowserAlpha.GetOutVal() == 0)
+				if (aBrowser->mDisplayAlpha.GetOutVal() * aBrowser->mBrowserAlpha.GetOutVal() == 0)
 				{
 					OutputDebugStrF("Board closed\r\n");
 					gApp->mFacebookWidget->CloseBrowser();
@@ -262,7 +262,7 @@ void MainMenu::Update()
 				mBackground->SetVisible(false);
 				SetVisible(false);
 			}
-		}*/
+		}
 	}
 	else if (mLoaded)
 	{
@@ -277,16 +277,15 @@ void MainMenu::Update()
 	if (mWantsLoginScreen && gApp->mFacebookWidget->mLogoutTimer == 0 &&
 		mRotation.GetOutVal() == 0.0 && gApp->mDialogList.empty())
 	{
-		// TODO: Figure out dependencies and uncomment
-		/*CustomBrowserWidget* aBrowser = gApp->mFacebookWidget->mWebBrowserWidgets[0];
-		if ((!aBrowser->mVisible) || ((double)aBrowser->mDisplayAlpha.GetOutVal() * (double)aBrowser->mBrowserAlpha.GetOutVal() == 0))
+		CustomBrowserWidget* aBrowser = gApp->mFacebookWidget->mWebBrowserWidgets[0];
+		if (!aBrowser->mVisible || aBrowser->mDisplayAlpha.GetOutVal() * aBrowser->mBrowserAlpha.GetOutVal() == 0)
 		{
-			if ((gApp->mFacebookWidget->mLoggedIn) || (mFirstLoginRotate))
+			if (gApp->mFacebookWidget->mLoggedIn || mFirstLoginRotate)
 			{
 				OutputDebugStrF("Doing login\r\n");
 				gApp->mFacebookWidget->Login();
 
-				if ((!mFirstLoginRotate) && (!aBrowser->mDisplayAlpha.IsDoingCurve()))
+				if (!mFirstLoginRotate && !aBrowser->mDisplayAlpha.IsDoingCurve())
 					aBrowser->mDisplayAlpha.SetCurve("b;0,1,0.008333,1,####        +#### v~###");
 
 				mFirstLoginRotate = false;
@@ -296,18 +295,17 @@ void MainMenu::Update()
 			{
 				mWantsLoginScreen = false;
 			}
-		}*/
+		}
 	}
 
 	if (mWantsCloseBrowser)
 	{
-		// TODO: Figure out dependencies and uncomment
-		/*CustomBrowserWidget* aBrowser = gApp->mFacebookWidget->mWebBrowserWidgets[0];
-		if ((double)aBrowser->mDisplayAlpha.GetOutVal() * (double)aBrowser->mBrowserAlpha.GetOutVal() == 0)
+		CustomBrowserWidget* aBrowser = gApp->mFacebookWidget->mWebBrowserWidgets[0];
+		if (aBrowser->mDisplayAlpha.GetOutVal() * aBrowser->mBrowserAlpha.GetOutVal() == 0)
 		{
 			gApp->mFacebookWidget->CloseBrowser();
 			mWantsCloseBrowser = false;
-		}*/
+		}
 	}
 
 	//////////////////////////////////////////////////////////////////////////

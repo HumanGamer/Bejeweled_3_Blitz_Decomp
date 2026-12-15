@@ -137,6 +137,10 @@ namespace Sexy
 
         void CreateBrowsers();
 
+        void CloseBrowser();
+
+        void Login();
+
         // TODO: Implement
     };
 }
