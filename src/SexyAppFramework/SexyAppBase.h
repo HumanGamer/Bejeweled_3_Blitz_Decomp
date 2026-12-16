@@ -127,7 +127,7 @@ namespace Sexy
 
     typedef std::map<HANDLE, int> HandleToIntMap;
 
-    class SexyAppBase : public ButtonListener, DialogListener
+    class SexyAppBase : public ButtonListener, public DialogListener
     {
     public:
         ulong mRandSeed;

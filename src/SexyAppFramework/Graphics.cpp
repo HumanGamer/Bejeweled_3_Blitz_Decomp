@@ -340,6 +340,59 @@ void Graphics::FillRect(const Rect &theRect)
     FillRect(theRect.mX, theRect.mY, theRect.mWidth, theRect.mHeight);
 }
 
+void Graphics::DrawRect(int theX, int theY, int theWidth, int theHeight)
+{
+    const Color& aColor = (!mPushedColorVector.empty()) ? mFinalColor : mColor;
+    if (aColor.mAlpha == 0)
+        return;
+
+    Rect aDestRect = Rect(theX + mTransX, theY + mTransY, theWidth, theHeight);
+    Rect aFullDestRect = Rect(theX + mTransX, theY + mTransY, theWidth + 1, theHeight + 1);
+    Rect aFullClippedRect = aFullDestRect.Intersection(mClipRect);
+
+    if (aFullDestRect == aFullClippedRect)
+    {
+        SetAsCurrentContext();
+        mRenderDevice->DrawRect(aDestRect, aColor, mDrawMode);
+    }
+    else
+    {
+        FillRect(theX, theY, theWidth + 1, 1);
+        FillRect(theX, theY + theHeight, theWidth + 1, 1);
+        FillRect(theX, theY + 1, 1, theHeight - 1);
+        FillRect(theX + theWidth, theY + 1, 1, theHeight - 1);
+
+        /*if (aClippedRect.mX == aDestRect.mX)
+            mDestImage->FillRect(Rect(aClippedRect.mX, aClippedRect.mY, 1, aClippedRect.mHeight), mColor, mDrawMode);
+        if (aClippedRect.mY == aDestRect.mY)
+            mDestImage->FillRect(Rect(aClippedRect.mX, aClippedRect.mY, aClippedRect.mWidth, 1), mColor, mDrawMode);
+        if (aClippedRect.mX + aClippedRect.mWidth == aDestRect.mX + aDestRect.mWidth)
+            mDestImage->FillRect(Rect(aClippedRect.mX + aClippedRect.mWidth, aClippedRect.mY, 1, aClippedRect.mHeight), mColor, mDrawMode);
+        if (aClippedRect.mY + aClippedRect.mHeight == aDestRect.mY + aDestRect.mHeight)
+            mDestImage->FillRect(Rect(aClippedRect.mX, aClippedRect.mY + aClippedRect.mHeight, aClippedRect.mWidth, 1), mColor, mDrawMode);*/
+    }
+}
+
+void Graphics::DrawRect(const Rect &theRect)
+{
+	DrawRect(theRect.mX, theRect.mY, theRect.mWidth, theRect.mHeight);
+}
+
+void Graphics::ClearRect(int theX, int theY, int theWidth, int theHeight)
+{
+    Rect aDestRect = Rect(theX + mTransX, theY + mTransY, theWidth, theHeight).Intersection(mClipRect);
+
+    // TODO: This function is missing in the original binary, so implementation is inferred from other graphics functions but may be wrong.
+
+    SetAsCurrentContext();
+    mRenderDevice->ClearRect(aDestRect);
+}
+
+void Graphics::ClearRect(const Rect &theRect)
+{
+	ClearRect(theRect.mX, theRect.mY, theRect.mWidth, theRect.mHeight);
+}
+
 void Graphics::DrawString(const SexyString &theString, int theX, int theY)
 {
     if (mFont == nullptr)
@@ -677,6 +730,58 @@ void Graphics::SetScale(float theScaleX, float theScaleY, float theOrigX, float 
     mScaleOrigY = theOrigY + mTransY;
 }
 
+void Graphics::DrawImageBox(const Rect &theDest, Image *theComponentImage)
+{
+    DrawImageBox(Rect(0,0,theComponentImage->mWidth,theComponentImage->mHeight),theDest,theComponentImage);
+}
+
+void Graphics::DrawImageBox(const Rect &theSrc, const Rect &theDest, Image *theComponentImage)
+{
+    // TODO: Copied from PopcapFramework 1.34, needs to be verified against original binary
+
+    if (theSrc.mWidth<=0 || theSrc.mHeight<=0)
+		return;
+
+	int cw = theSrc.mWidth/3;
+	int ch = theSrc.mHeight/3;
+	int cx = theSrc.mX;
+	int cy = theSrc.mY;
+	int cmw = theSrc.mWidth - cw*2;
+	int cmh = theSrc.mHeight - ch*2;
+
+	// Draw 4 corners
+	DrawImage(theComponentImage, theDest.mX, theDest.mY, Rect(cx,cy, cw, ch));
+	DrawImage(theComponentImage, theDest.mX + theDest.mWidth-cw, theDest.mY, Rect(cx + cw + cmw, cy, cw, ch));
+	DrawImage(theComponentImage, theDest.mX, theDest.mY + theDest.mHeight-ch, Rect(cx, cy + ch + cmh, cw, ch));
+	DrawImage(theComponentImage, theDest.mX + theDest.mWidth-cw, theDest.mY + theDest.mHeight-ch, Rect(cx + cw + cmw, cy + ch + cmh, cw, ch));
+
+	// Draw top and bottom
+	Graphics aVertClip(*this);
+	aVertClip.ClipRect(theDest.mX + cw, theDest.mY, theDest.mWidth-cw*2, theDest.mHeight);
+	int aCol, aRow;
+	for (aCol = 0; aCol < (theDest.mWidth-cw*2+cmw-1)/cmw; aCol++)
+	{
+		aVertClip.DrawImage(theComponentImage, theDest.mX + cw + aCol*cmw, theDest.mY, Rect(cx + cw, cy, cmw, ch));
+		aVertClip.DrawImage(theComponentImage, theDest.mX + cw + aCol*cmw, theDest.mY + theDest.mHeight-ch, Rect(cx + cw, cy + ch + cmh, cmw, ch));
+	}
+
+	// Draw sides
+	Graphics aHorzClip(*this);
+	aHorzClip.ClipRect(theDest.mX, theDest.mY + ch, theDest.mWidth, theDest.mHeight-ch*2);
+	for (aRow = 0; aRow < (theDest.mHeight-ch*2+cmh-1)/cmh; aRow++)
+	{
+		aHorzClip.DrawImage(theComponentImage, theDest.mX, theDest.mY + ch + aRow*cmh, Rect(cx, cy + ch, cw, cmh));
+		aHorzClip.DrawImage(theComponentImage, theDest.mX + theDest.mWidth-cw, theDest.mY + ch + aRow*cmh, Rect(cx + cw + cmw, cy + ch, cw, cmh));
+	}
+
+	// Draw middle
+	Graphics aMidClip(*this);
+	aMidClip.ClipRect(theDest.mX + cw, theDest.mY + ch, theDest.mWidth-cw*2, theDest.mHeight-ch*2);
+	for (aCol = 0; aCol < (theDest.mWidth-cw*2+cmw-1)/cmw; aCol++)
+		for (aRow = 0; aRow < (theDest.mHeight-ch*2+cmh-1)/cmh; aRow++)
+			aMidClip.DrawImage(theComponentImage, theDest.mX + cw + aCol*cmw, theDest.mY + ch + aRow*cmh, Rect(cx + cw, cy + ch, cmw, cmh));
+}
+
 int Graphics::WriteString(const SexyString &theString, int theX, int theY, int theWidth, int theJustification, bool drawString, int theOffset, int theLength, int theOldColor)
 {
 	if (theOldColor==-1)
@@ -771,6 +876,204 @@ int Graphics::WriteString(const SexyString &theString, int theX, int theY, int t
 	aXOffset += GetFont()->StringWidth(aString);
 
 	return aXOffset;
+}
+
+static int WriteWordWrappedHelper(Graphics *g, const SexyString& theString, int theX, int theY, int theWidth, int theJustification, bool drawString, int theOffset, int theLength, int theOldColor, int theMaxChars)
+{
+    if (theOffset + theLength > theMaxChars)
+    {
+        theLength = theMaxChars - theOffset;
+        if (theLength <= 0)
+            return -1;
+    }
+
+    return g->WriteString(theString, theX, theY, theWidth, theJustification, drawString, theOffset, theLength, theOldColor);
+}
+
+int	Graphics::WriteWordWrapped(const Rect& theRect, const SexyString& theLine, int theLineSpacing, int theJustification, int *theMaxWidth, int theMaxChars, int *theLastWidth)
+{
+    // TODO: Copied from PopcapFramework 1.34, needs to be verified against decomp
+
+	Color anOrigColor = GetColor();
+	int anOrigColorInt = anOrigColor.ToInt();
+	if ((anOrigColorInt&0xFF000000)==0xFF000000)
+		anOrigColorInt &= ~0xFF000000;
+
+	if (theMaxChars<0)
+		theMaxChars = (int)theLine.length();
+
+	Font* aFont = GetFont();
+
+	int aYOffset = aFont->GetAscent() - aFont->GetAscentPadding();
+
+	if (theLineSpacing == -1)
+		theLineSpacing = aFont->GetLineSpacing();
+
+	SexyString aCurString;
+	ulong aCurPos = 0;
+	int aLineStartPos = 0;
+	int aCurWidth = 0;
+	SexyChar aCurChar = 0;
+	SexyChar aPrevChar = 0;
+	int aSpacePos = -1;
+	int aMaxWidth = 0;
+	int anIndentX = 0;
+
+	if (theLastWidth != nullptr)
+	{
+		anIndentX = *theLastWidth;
+		aCurWidth = anIndentX;
+	}
+
+	while (aCurPos < theLine.length())
+	{
+		aCurChar = theLine[aCurPos];
+		if(aCurChar==_S('^') && mWriteColoredString) // Handle special color modifier
+		{
+			if(aCurPos+1<theLine.length())
+			{
+				if(theLine[aCurPos+1]==_S('^'))
+					aCurPos++; // literal '^' -> just skip the extra '^'
+				else
+				{
+					aCurPos+=8;
+					continue; // skip the color specifier when calculating the width
+				}
+			}
+		}
+		else if(aCurChar==_S(' '))
+			aSpacePos = aCurPos;
+		else if(aCurChar==_S('\n'))
+		{
+			aCurWidth = theRect.mWidth+1; // force word wrap
+			aSpacePos = aCurPos;
+			aCurPos++; // skip enter on next go round
+		}
+
+		aCurWidth += aFont->CharWidthKern(aCurChar, aPrevChar);
+		aPrevChar = aCurChar;
+
+		if(aCurWidth > theRect.mWidth) // need to wrap
+		{
+			int aWrittenWidth;
+			if(aSpacePos!=-1)
+			{
+				//aWrittenWidth = WriteWordWrappedHelper(this, theLine, theRect.mX, theRect.mY + aYOffset, theRect.mWidth,
+				//	theJustification, true, aLineStartPos, aSpacePos-aLineStartPos, anOrigColorInt, theMaxChars);
+
+				int aPhysPos = theRect.mY + aYOffset + mTransY;
+				if ((aPhysPos >= mClipRect.mY) && (aPhysPos < mClipRect.mY + mClipRect.mHeight + theLineSpacing))
+				{
+					WriteWordWrappedHelper(this, theLine, theRect.mX + anIndentX, theRect.mY + aYOffset, theRect.mWidth,
+						theJustification, true, aLineStartPos, aSpacePos-aLineStartPos, anOrigColorInt, theMaxChars);
+
+					/*WriteString(theLine, theRect.mX + anIndentX, theRect.mY + aYOffset, theRect.mWidth,
+					theJustification, true, aLineStartPos, aSpacePos-aLineStartPos);*/
+				}
+
+				aWrittenWidth = aCurWidth + anIndentX;
+
+				if (aWrittenWidth<0)
+					break;
+
+				aCurPos = aSpacePos+1;
+				if (aCurChar != _S('\n'))
+				{
+					while (aCurPos<theLine.length() && theLine[aCurPos]==_S(' '))
+						aCurPos++;
+				}
+				aLineStartPos = aCurPos;
+			}
+			else
+			{
+				if((int)aCurPos<aLineStartPos+1)
+					aCurPos++; // ensure at least one character gets written
+
+				aWrittenWidth = WriteWordWrappedHelper(this, theLine, theRect.mX + anIndentX, theRect.mY + aYOffset, theRect.mWidth,
+					theJustification, true, aLineStartPos, aCurPos-aLineStartPos, anOrigColorInt, theMaxChars);
+
+				if (aWrittenWidth<0)
+					break;
+
+				if (theMaxWidth != nullptr && aWrittenWidth>*theMaxWidth)
+					*theMaxWidth = aWrittenWidth;
+				if (theLastWidth != nullptr)
+					*theLastWidth = aWrittenWidth;
+			}
+
+			if (aWrittenWidth > aMaxWidth)
+				aMaxWidth = aWrittenWidth;
+
+			aLineStartPos = aCurPos;
+			aSpacePos = -1;
+			aCurWidth = 0;
+			aPrevChar = 0;
+			anIndentX = 0;
+			aYOffset += theLineSpacing;
+		}
+		else
+			aCurPos++;
+	}
+
+	if(aLineStartPos<(int)theLine.length()) // write the last piece
+	{
+		int aWrittenWidth = WriteWordWrappedHelper(this, theLine, theRect.mX + anIndentX, theRect.mY + aYOffset, theRect.mWidth,
+			theJustification, true, aLineStartPos, theLine.length()-aLineStartPos, anOrigColorInt, theMaxChars);
+
+		if (aWrittenWidth>=0)
+		{
+			if (aWrittenWidth > aMaxWidth)
+				aMaxWidth = aWrittenWidth;
+
+			if (theMaxWidth != nullptr && aWrittenWidth>*theMaxWidth)
+				*theMaxWidth = aWrittenWidth;
+			if (theLastWidth != nullptr)
+				*theLastWidth = aWrittenWidth;
+
+			aYOffset += theLineSpacing;
+		}
+	}
+	else if (aCurChar == '\n')
+	{
+		aYOffset += theLineSpacing;
+		if (theLastWidth != nullptr)
+			*theLastWidth = 0;
+	}
+
+	SetColor(anOrigColor);
+
+	if (theMaxWidth != nullptr)
+		*theMaxWidth = aMaxWidth;
+
+	return aYOffset + aFont->GetDescent() - theLineSpacing;
+}
+
+int Graphics::DrawStringColor(const SexyString &theLine, int theX, int theY, int theOldColor)
+{
+    // TODO: Copied from PopcapFramework 1.34, needs to be verified against decomp
+
+    return WriteString(theLine, theX, theY, -1, -1,true,0,-1,theOldColor);
+}
+
+int Graphics::DrawStringWordWrapped(const SexyString &theLine, int theX, int theY, int theWrapWidth, int theLineSpacing, int theJustification, int *theMaxWidth)
+{
+    // TODO: Copied from PopcapFramework 1.34, needs to be verified against decomp
+
+    int aYOffset = mFont->GetAscent() - mFont->GetAscentPadding();
+
+    Rect aRect(theX,theY-aYOffset,theWrapWidth,0);
+    return WriteWordWrapped(aRect, theLine, theLineSpacing, theJustification, theMaxWidth);
+}
+
+int Graphics::GetWordWrappedHeight(int theWidth, const SexyString &theLine, int theLineSpacing, int *theMaxWidth)
+{
+    // TODO: Copied from PopcapFramework 1.34, needs to be verified against decomp
+
+    Graphics aTestG;
+    aTestG.SetFont(mFont);
+    int aHeight = aTestG.WriteWordWrapped(Rect(0, 0, theWidth, 0), theLine, theLineSpacing, -1, theMaxWidth);
+
+    return aHeight;
 }
 
 void Graphics::PushColorMult()

@@ -546,6 +546,21 @@ void MemoryImage::SetCurrentContext(const HRenderContext &context) {}
 void MemoryImage::PushState() {}
 void MemoryImage::PopState() {}
 
+void MemoryImage::ClearRect(const Rect &theRect)
+{
+    ulong* aBits = GetBits();
+
+    for (int aY = theRect.mY; aY < theRect.mY + theRect.mHeight; aY++)
+    {
+        ulong* aDestPixels = &aBits[aY * mWidth + theRect.mX];
+
+        for (int aX = 0; aX < theRect.mWidth; aX++)
+            *aDestPixels++ = 0;
+    }
+
+    BitsChanged();
+}
+
 void MemoryImage::FillRect(const Rect& theRect, const Color& theColor, int theDrawMode)
 {
     ulong src = theColor.ToInt();

@@ -81,6 +81,7 @@ namespace Sexy
         int GetHeight();
         int GetCelWidth();  // returns the width of just 1 cel in a strip of images
         int GetCelHeight(); // like above but for vertical strips
+        int GetCelCount();
 
         // TODO: Implement
 

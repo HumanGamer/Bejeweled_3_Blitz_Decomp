@@ -44,6 +44,12 @@ target_sources(${PROJECT_NAME} PRIVATE
     CrystalBall.h
     HelpDialog.cpp
     HelpDialog.h
+    WelcomeDialog.cpp
+    WelcomeDialog.h
+    FBWelcomeDialog.cpp
+    FBWelcomeDialog.h
+    NewUserDialog.cpp
+    NewUserDialog.h
     WebBrowserWidget.cpp
     WebBrowserWidget.h
     GraphicsRecorder.cpp

@@ -4,7 +4,9 @@
 #include <D3DTester.h>
 
 #include "Background.h"
+#include "Debug.h"
 #include "FacebookWidget.h"
+#include "FBWelcomeDialog.h"
 #include "GraphicsRecorder.h"
 #include "HighScores.h"
 #include "MainMenu.h"
@@ -15,6 +17,7 @@
 #include "SWTri.h"
 #include "UnderDialogWidget.h"
 #include "Utils.h"
+#include "WelcomeDialog.h"
 #include "WidgetManager.h"
 
 using namespace Sexy;
@@ -371,7 +374,29 @@ void Bej3App::DoUserSelectionDialog()
 
 void Bej3App::DoWelcomeDialog()
 {
-    // TODO: Implement
+    OutputDebugStrF("Bej3App::DoWelcomeDialog()\n");
+
+    SexyString welcomeType = GetString("WelcomeScreen", _S(""));
+
+    Dialog* welcomeDialog;
+    int height;
+    if (welcomeType == _S("Facebook"))
+    {
+        welcomeDialog = new FBWelcomeDialog();
+        height = 620;
+    }
+    else
+    {
+        welcomeDialog = new WelcomeDialog();
+        height = 700;
+    }
+
+    welcomeDialog->Resize(gApp->mWidth / 2 - S(450),
+                          S(420),
+                          S(900),
+                          S(height));
+
+    gApp->AddDialog(welcomeDialog);
 }
 
 void Bej3App::ShowBoostWidget(int theX, int theY, WidgetContainer *theParent, bool slideIn)

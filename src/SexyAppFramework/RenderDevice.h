@@ -34,6 +34,7 @@ namespace Sexy
 
         // TODO: Implement
 
+        virtual void ClearRect(const Rect& theRect) = 0;
         virtual void FillRect(const Rect& theRect, const Color& theColor, int theDrawMode) = 0;
 
         // TODO: Implement
@@ -47,6 +48,7 @@ namespace Sexy
         virtual void BltMirror(Image* theImage, int theX, int theY, const Rect& theSrcRect, const Color& theColor, int theDrawMode) = 0;
         virtual void BltStretched(Image* theImage, const Rect& theDestRect, const Rect& theSrcRect, const Rect& theClipRect, const Color& theColor, int theDrawMode, bool fastStretch, bool mirror) = 0;
 
+        virtual void DrawRect(const Rect& theRect, const Color& theColor, int theDrawMode);
 
         // TODO: Implement
     };
@@ -108,14 +110,16 @@ namespace Sexy
         void PushState() override {}
         void PopState() override {}
 
+        void ClearRect(const Rect &theRect) override {}
         void FillRect(const Rect &theRect, const Color &theColor, int theDrawMode) override {}
 
         void Blt(Image *theImage, int theX, int theY, const Rect &theSrcRect, const Color &theColor, int theDrawMode) override {}
         void BltF(Image* theImage, float theX, float theY, const Rect& theSrcRect, const Rect &theClipRect, const Color& theColor, int theDrawMode) override {}
-        void BltStretched(Image *theImage, const Rect &theDestRect, const Rect &theSrcRect, const Rect &theClipRect, const Color &theColor, int theDrawMode, bool fastStretch, bool unknown) override {}
         void BltRotated(Image *theImage, float theX, float theY, const Rect &theSrcRect, const Rect &theClipRect, const Color &theColor, int theDrawMode, double theRot, float theRotCenterX, float theRotCenterY) override {}
         void BltMatrix(Image *theImage, float x, float y, const SexyMatrix3 &theMatrix, const Rect &theClipRect, const Color &theColor, int theDrawMode, const Rect &theSrcRect, bool blend) override {}
 
         void BltMirror(Image *theImage, int theX, int theY, const Rect &theSrcRect, const Color &theColor, int theDrawMode) override {}
+        void BltStretched(Image *theImage, const Rect &theDestRect, const Rect &theSrcRect, const Rect &theClipRect, const Color &theColor, int theDrawMode, bool fastStretch, bool unknown) override {}
+
     };
 }

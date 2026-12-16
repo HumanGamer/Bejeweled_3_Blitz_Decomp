@@ -50,6 +50,11 @@ int Image::GetCelHeight()
 	return mHeight / mNumRows;
 }
 
+int Image::GetCelCount()
+{
+    return mNumRows * mNumCols;
+}
+
 Rect Image::GetCelRect(int theCel)
 {
     int h = GetCelHeight();

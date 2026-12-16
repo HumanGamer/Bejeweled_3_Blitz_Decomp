@@ -18,6 +18,7 @@ namespace Sexy
         void PushState() override;
         void PopState() override;
 
+        void ClearRect(const Rect &theRect) override;
         void FillRect(const Rect &theRect, const Color &theColor, int theDrawMode) override;
 
         void Blt(Image *theImage, int theX, int theY, const Rect &theSrcRect, const Color &theColor, int theDrawMode) override;

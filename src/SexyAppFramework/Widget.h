@@ -25,6 +25,8 @@ namespace Sexy
         Widget* mTabPrev;
         Widget* mTabNext;
 
+        static bool mWriteColoredString; // controls whether ^color^ works in calls to WriteString
+
         void WidgetRemovedHelper();
 
     public:
@@ -75,6 +77,10 @@ namespace Sexy
 
         virtual Rect WriteCenteredLine(Graphics* g, int anOffset, const SexyString& theLine);
         virtual Rect WriteCenteredLine(Graphics* g, int anOffset, const SexyString& theLine, Color theColor1, Color theColor2, const Point& theShadowOffset = Point(1,2));
+
+        virtual int WriteString(Graphics* g, const SexyString& theString, int theX, int theY, int theWidth = -1, int theJustification = -1, bool drawString = true, int theOffset = 0, int theLength = -1);
+        virtual int WriteWordWrapped(Graphics* g, const Rect& theRect, const SexyString& theLine, int theLineSpacing, int theJustification);
+        virtual int GetWordWrappedHeight(Graphics* g, int theWidth, const SexyString& theLine, int aLineSpacing);
 
         // TODO: Implement
 

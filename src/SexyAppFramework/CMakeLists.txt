@@ -26,6 +26,12 @@ target_sources(${PROJECT_NAME} PRIVATE
     ButtonListener.h
     DialogListener.cpp
     DialogListener.h
+    EditListener.cpp
+    EditListener.h
+    EditWidget.cpp
+    EditWidget.h
+    DialogButton.cpp
+    DialogButton.h
     SEHCatcher.cpp
     SEHCatcher.h
     SharedImage.cpp

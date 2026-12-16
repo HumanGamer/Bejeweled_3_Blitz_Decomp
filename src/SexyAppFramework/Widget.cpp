@@ -7,6 +7,8 @@
 
 using namespace Sexy;
 
+bool Widget::mWriteColoredString = true;
+
 Widget::Widget()
 {
     mWidgetManager = nullptr;
@@ -306,6 +308,31 @@ Rect Widget::WriteCenteredLine(Graphics *g, int anOffset, const SexyString &theL
         anOffset - aFont->GetAscent() + min(0,theShadowOffset.mY),
         aWidth + abs(theShadowOffset.mX),
         aFont->GetHeight() + abs(theShadowOffset.mY));
+}
+
+int Widget::WriteString(Graphics *g, const SexyString &theString, int theX, int theY, int theWidth, int theJustification, bool drawString, int theOffset, int theLength)
+{
+    bool oldColored = g->mWriteColoredString;
+    g->mWriteColoredString = mWriteColoredString;
+    int aXOffset = g->WriteString(theString,theX,theY,theWidth,theJustification,drawString,theOffset,theLength);
+    g->mWriteColoredString = oldColored;
+
+    return aXOffset;
+}
+
+int	Widget::WriteWordWrapped(Graphics* g, const Rect& theRect, const SexyString& theLine, int theLineSpacing, int theJustification)
+{
+    bool oldColored = g->mWriteColoredString;
+    g->mWriteColoredString = mWriteColoredString;
+    int aReturn = g->WriteWordWrapped(theRect,theLine,theLineSpacing,theJustification);
+    g->mWriteColoredString = oldColored;
+
+    return aReturn;
+}
+
+int Widget::GetWordWrappedHeight(Graphics *g, int theWidth, const SexyString &theLine, int aLineSpacing)
+{
+    return g->GetWordWrappedHeight(theWidth, theLine, aLineSpacing);
 }
 
 bool Widget::Contains(int theX, int theY)

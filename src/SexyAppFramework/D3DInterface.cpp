@@ -44,6 +44,11 @@ void D3DInterface::PopState()
     // TODO: Implement
 }
 
+void D3DInterface::ClearRect(const Rect &theRect)
+{
+    // TODO: Implement
+}
+
 void D3DInterface::FillRect(const Rect &theRect, const Color &theColor, int theDrawMode)
 {
     // TODO: Implement
