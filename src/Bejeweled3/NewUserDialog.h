@@ -12,6 +12,7 @@ namespace Sexy
 
     class NewUserDialog : public Bej3Dialog, EditListener
     {
+    public:
         EditWidget* mNameWidget;
         SexyString mOrigString;
         bool mHasForcedUppercase;

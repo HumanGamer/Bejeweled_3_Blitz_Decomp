@@ -29,6 +29,50 @@ namespace Sexy
     class ResizeWidget;
     class UpdaterWidget;
 
+    enum
+    {
+        DIALOG_INFO                   = 0x0,
+        DIALOG_NEW_USER               = 0x1,
+        DIALOG_FB_WELCOME             = 0x2,
+        DIALOG_RENAME_USER            = 0x3,
+        DIALOG_DELETE_USER            = 0x4,
+        DIALOG_USER_SELECTION         = 0x5,
+        DIALOG_NEW_FB_PROFILE         = 0x6,
+        DIALOG_SWITCH_FB_PROFILE      = 0x7,
+        DIALOG_FACEBOOK_SCORES        = 0x8,
+        DIALOG_FACEBOOK_REPLAY        = 0x9,
+        DIALOG_FACEBOOK_SAVE_REPLAY   = 0xA,
+        DIALOG_FACEBOOK_REPLAY_PLAY   = 0xB,
+        DIALOG_FACEBOOK_REPLAY_PAUSE  = 0xC,
+        DIALOG_FACEBOOK_REPLAY_TURTLE = 0xD,
+        DIALOG_FACEBOOK_REPLAY_RABBIT = 0xE,
+        DIALOG_FACEBOOK_REPLAY_SPEED  = 0xF,
+        DIALOG_FACEBOOK_REPLAY_NORMAL = 0x10,
+        DIALOG_FACEBOOK_REPOST        = 0x11,
+        DIALOG_FACEBOOK_ERROR         = 0x12,
+        DIALOG_TUTORIAL               = 0x13,
+        DIALOG_HELP                   = 0x14,
+        DIALOG_LOGIN                  = 0x15,
+        DIALOG_OPTIONS                = 0x16,
+        DIALOG_RESET                  = 0x17,
+        DIALOG_AWARD                  = 0x18,
+        DIALOG_OPTION_CONFIRM         = 0x19,
+        DIALOG_DISCONNECT             = 0x1A,
+        DIALOG_CONNECTING             = 0x1B,
+        DIALOG_NOT_CONNECTED          = 0x1C,
+        DIALOG_SAVE_REPLAY            = 0x1D,
+        DIALOG_SAVE_REPLAY_FACEBOOK   = 0x1E,
+        DIALOG_SAVE_REPLAY_YOUTUBE    = 0x1F,
+        DIALOG_SAVE_REPLAY_DISK       = 0x20,
+        DIALOG_SAVE_REPLAY_CANCEL     = 0x21,
+        DIALOG_QUIT                   = 0x22,
+        DIALOG_RANKBAR                = 0x23,
+        DIALOG_MAX_GAMES_PLAYED       = 0x24,
+        DIALOG_NEED_UPDATE            = 0x25,
+        DIALOG_STATS_LOGIN            = 0x26,
+        DIALOG_FB_NAG                 = 0x27,
+    };
+
     class Bej3App : public SexyApp
     {
     public:
@@ -135,6 +179,8 @@ namespace Sexy
 
         void LoadingThreadProc() override;
 
+        void DialogButtonDepress(int theDialogId, int theButtonId) override;
+
         void UpdateDebugViewHooks();
 
         void MakeShrunkenGems();
@@ -148,6 +194,8 @@ namespace Sexy
         void DoUserSelectionDialog();
 
         void DoWelcomeDialog();
+
+        void UserChanged();
 
         void ShowBoostWidget(int theX, int theY, WidgetContainer* theParent, bool slideIn);
 

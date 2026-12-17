@@ -13,7 +13,7 @@ using namespace Sexy;
 
 FBWelcomeDialog::FBWelcomeDialog()
     : Bej3Dialog(IMAGE_DIALOG_BACKGROUND, IMAGE_DIALOG_BUTTON,
-                 2, true, _S("WELCOME NEW USER"), _S(""), _S(""), BUTTONS_NONE)
+                 DIALOG_FB_WELCOME, true, _S("WELCOME NEW USER"), _S(""), _S(""), BUTTONS_NONE)
 {
     mButtonFlash.SetCurve("b;0,1,0.013333,1,#2%T         ~~###");
     mButtonFlash.SetMode(CurvedVal::MODE_REPEAT);
@@ -53,7 +53,7 @@ void FBWelcomeDialog::AddedToManager(WidgetManager *theWidgetManager)
     AddWidget(aFBButton);
 
     // Offline button
-    Bej3Button* anOfflineButton = new Bej3Button(1000, this);
+    Bej3Button* anOfflineButton = new Bej3Button(ID_YES, this);
     anOfflineButton->mButtonImage = IMAGE_DIALOG_OFFLINE_BUTTON;
     anOfflineButton->mNormalRect  = IMAGE_DIALOG_OFFLINE_BUTTON->GetCelRect(0);
     anOfflineButton->mOverRect    = IMAGE_DIALOG_OFFLINE_BUTTON->GetCelRect(1);

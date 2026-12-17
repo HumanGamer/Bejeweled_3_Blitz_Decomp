@@ -171,8 +171,7 @@ void MainMenu::ResizeButtons()
 		}
 	}
 
-	// TODO: Figure out what dialog '5' is supposed to be and use an enum
-	if (mFirstLoginRotate && gApp->mProfile->mFacebookAutoLogin && gApp->GetDialog(5) == nullptr)
+	if (mFirstLoginRotate && gApp->mProfile->mFacebookAutoLogin && gApp->GetDialog(DIALOG_USER_SELECTION) == nullptr)
 		mWantsLoginScreen = true;
 
 	mLeftButton->SetDisabled(false);
@@ -571,9 +570,8 @@ void MainMenu::Update()
 		gApp->mProfile->mNeedMoveProfileFiles = true;
 	}
 
-	// TODO: Figure out dialog ids enum
 	bool noDialogs = (gApp->mDialogList.size() == 0) ||
-		((gApp->mDialogList.size() == 1) && (gApp->GetDialog(27) != nullptr));
+		((gApp->mDialogList.size() == 1) && (gApp->GetDialog(DIALOG_CONNECTING) != nullptr));
 
 	if ((gApp->mProfile->mProfileName.length() > 0) && (gApp->mFacebookWidget->mMyUserName.length() > 0) &&
 		(gApp->mProfile->mFacebookName != gApp->mFacebookWidget->mMyUserName) && (noDialogs))
@@ -596,13 +594,13 @@ void MainMenu::Update()
 
 		if (!aPlayerName.empty())
 		{
-			gApp->DoDialog(7, true, L"SWITCH PROFILE",
+			gApp->DoDialog(DIALOG_SWITCH_FB_PROFILE, true, L"SWITCH PROFILE",
 				StrFormat(L"This Facebook Login already exists under the profile name '%s'.  Would you like to switch to that profile?", aPlayerName.c_str()),
 				L"", Dialog::BUTTONS_YES_NO);
 		}
 		else if (!gApp->mProfile->mFacebookName.empty())
 		{
-			gApp->DoDialog(6, true, L"NEW PROFILE",
+			gApp->DoDialog(DIALOG_NEW_FB_PROFILE, true, L"NEW PROFILE",
 				L"This profile is already associated with a different Facebook Login.  Would you like to create a new profile?",
 				L"", Dialog::BUTTONS_YES_NO);
 		}
@@ -614,11 +612,10 @@ void MainMenu::Update()
 		gApp->mSwitchProfileName = aPlayerName;
 	}
 
-	// TODO: Figure out dialog ids enum
-	if ((mFinishedLoadSequence) && (mRotation.GetOutVal() == 0) && (gApp->GetDialog(1) == nullptr))
+	if ((mFinishedLoadSequence) && (mRotation.GetOutVal() == 0) && (gApp->GetDialog(DIALOG_NEW_USER) == nullptr))
 	{
 		FacebookWidget* aFB = gApp->mFacebookWidget;
-		if ((aFB->mState == 0) && (aFB->mGetDone) &&
+		if ((aFB->mState == FacebookWidget::STATE_IDLE) && (aFB->mGetDone) &&
 			((!aFB->mNeedsPageLoadedCallback) || (aFB->mGetURL == "about:blank")))
 		{
 			Profile* aProfile = gApp->mProfile;
@@ -631,8 +628,7 @@ void MainMenu::Update()
 					(mFacebookButton->mVisible) && (mFacebookButton->mAlpha == 1.0f))
 				{
 					aProfile->mTutorialFlags |= 2;
-					// TODO: Figure out dialog ids enum
-					gApp->DoDialog(39, false, L"PLAYING OFFLINE?",
+					gApp->DoDialog(DIALOG_FB_NAG, false, L"PLAYING OFFLINE?",
 						L"Try connecting to Facebook to compete with your friends.  It's easy!  Just click the big, blue button below to sign in or create a new account.",
 						L"OK", Dialog::BUTTONS_FOOTER);
 				}
@@ -1058,7 +1054,7 @@ void MainMenu::ButtonDepress(int theId)
 	if (!mFinishedLoadSequence || gApp->mBoard != nullptr)
 		return;
 
-	gApp->KillDialog(39); // DIALOG_FB_NAG
+	gApp->KillDialog(DIALOG_FB_NAG);
 
 	bool wasLoggedIn = gApp->mFacebookWidget->mLoggedIn;
 
@@ -1103,8 +1099,7 @@ void MainMenu::ButtonDepress(int theId)
 
 	case 3:
 	{
-		// DIALOG_QUIT
-		Dialog* aDialog = gApp->NewDialog(34, true, L"QUIT", L"Do you want to quit Bejeweled Blitz?", L"", Dialog::BUTTONS_YES_NO);
+		Dialog* aDialog = gApp->NewDialog(DIALOG_QUIT, true, L"QUIT", L"Do you want to quit Bejeweled Blitz?", L"", Dialog::BUTTONS_YES_NO);
 		gApp->AddDialog(aDialog);
 		aDialog->mY = mHeight / 2 - S(250);
 		break;

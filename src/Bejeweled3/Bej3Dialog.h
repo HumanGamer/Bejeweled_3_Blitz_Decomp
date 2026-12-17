@@ -21,7 +21,28 @@ namespace Sexy
 
     public:
         Bej3Dialog(Image* theComponentImage, Image* theButtonComponentImage, int theId, bool isModal, const SexyString& theDialogHeader, const SexyString& theDialogLines, const SexyString& theDialogFooter, int theButtonMode);
+        ~Bej3Dialog() override;
+
+        int GetPreferredHeight(int theWidth) override;
+
+        void Draw(Graphics *g) override;
+        void Update() override;
+
+        void KeyDown(KeyCode theKey) override;
+        void MouseDown(int x, int y, int theBtnNum, int theClickCount) override;
+
+        void ButtonPress(int theId) override;
+        void ButtonDepress(int theId) override;
+
+        void Kill();
+
         // TODO: Implement
+
+        void PreDraw(Graphics *g);
+
+        void DrawAll(ModalFlags *theFlags, Graphics *g) override;
+
+        void SetChildrenMouseVisible(bool isVisible);
 
         Bej3DialogButton* NewButton(int theId, int theWidth, ButtonListener* theListener, Image* theButtonImage);
     };
@@ -35,7 +56,13 @@ namespace Sexy
 
     public:
         Bej3DialogButton(Image* theComponentImage, int theId, ButtonListener* theListener, Image* theButtonImage = nullptr); // TODO: Figure out constant folded `theButtonImage` argument
+        ~Bej3DialogButton() override;
 
-        // TODO: Implement
+        void DrawAll(ModalFlags *theFlags, Graphics *g) override;
+
+        void Update() override;
+
+        void MouseEnter() override;
+        void MouseLeave() override;
     };
 }

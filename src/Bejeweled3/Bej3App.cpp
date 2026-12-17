@@ -5,6 +5,7 @@
 
 #include "Background.h"
 #include "Debug.h"
+#include "EditWidget.h"
 #include "FacebookWidget.h"
 #include "FBWelcomeDialog.h"
 #include "GraphicsRecorder.h"
@@ -342,6 +343,40 @@ LABEL_8:
     }
 }
 
+void Bej3App::DialogButtonDepress(int theDialogId, int theButtonId)
+{
+    switch (theDialogId)
+    {
+        // TODO: Implement
+        case DIALOG_FB_WELCOME:
+        {
+            FBWelcomeDialog* dlg = (FBWelcomeDialog*)GetDialog(theDialogId);
+            if (theButtonId == Dialog::ID_YES)
+            {
+                NewUserDialog* newUserDialog = new NewUserDialog(true, false);
+                AddDialog(newUserDialog);
+                mWidgetManager->SetFocus(newUserDialog->mNameWidget);
+            }
+            else
+            {
+                mLastUser = mProfile->mProfileName;
+                mProfile->CreateProfile(_S(""), true);
+
+                UserChanged();
+                mCreatingFBUser = true;
+                mFacebookWidget->Login();
+            }
+
+            dlg->Kill();
+            break;
+        }
+        // TODO: Implement
+
+        default:
+            break;
+    }
+}
+
 void Bej3App::UpdateDebugViewHooks()
 {
     // TODO: Implement
@@ -397,6 +432,11 @@ void Bej3App::DoWelcomeDialog()
                           S(height));
 
     gApp->AddDialog(welcomeDialog);
+}
+
+void Bej3App::UserChanged()
+{
+    // TODO: Implemented
 }
 
 void Bej3App::ShowBoostWidget(int theX, int theY, WidgetContainer *theParent, bool slideIn)

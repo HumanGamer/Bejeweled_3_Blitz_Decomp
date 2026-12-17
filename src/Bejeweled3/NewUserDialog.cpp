@@ -12,7 +12,7 @@ using namespace Sexy;
 
 NewUserDialog::NewUserDialog(bool doButtons, bool isRename)
     : Bej3Dialog(IMAGE_DIALOG_BACKGROUND, IMAGE_DIALOG_BUTTON,
-        isRename ? 3 : 1, true,
+        isRename ? DIALOG_RENAME_USER : DIALOG_NEW_USER, true,
         isRename ? _S("RENAME USER") : _S("NEW USER"),
         _S(""), _S(""), doButtons ? BUTTONS_OK_CANCEL : BUTTONS_NONE)
 {

@@ -6,6 +6,7 @@
 #include "Image.h"
 #include "Resources.h"
 #include "Utils.h"
+#include "WidgetManager.h"
 
 using namespace Sexy;
 
@@ -69,6 +70,132 @@ Bej3Dialog::Bej3Dialog(Image *theComponentImage, Image *theButtonComponentImage,
     mScale.SetCurve("b+0,2,0.033333,1,####        cY### >P###");
 }
 
+Bej3Dialog::~Bej3Dialog() = default;
+
+int Bej3Dialog::GetPreferredHeight(int theWidth)
+{
+    return S(20) + Dialog::GetPreferredHeight(theWidth);
+}
+
+void Bej3Dialog::Draw(Graphics *g)
+{
+    Dialog::Draw(g);
+}
+
+void Bej3Dialog::Update()
+{
+    Dialog::Update();
+
+    if (!mScale.HasBeenTriggered())
+        MarkDirty();
+
+    if (mScale.IncInVal() != 0 || mScale.mRamp == CurvedVal::RAMP_LINEAR)
+    {
+        if (mScale.mRamp == CurvedVal::RAMP_CURVEDATA)
+            SetChildrenMouseVisible(false);
+    }
+    else if (mScale.GetOutVal() == 0.0)
+    {
+        gApp->KillDialog(this);
+    }
+    else if (mScale.GetOutVal() == 1.0)
+    {
+        SetChildrenMouseVisible(true);
+        mWidgetManager->RehupMouse();
+    }
+}
+
+void Bej3Dialog::KeyDown(KeyCode theKey)
+{
+    if (theKey == KEYCODE_ESCAPE && mCanEscape)
+    {
+        if (mNoButton != nullptr)
+            mNoButton->mButtonListener->ButtonDepress(mNoButton->mId);
+        else if (mYesButton != nullptr)
+            mYesButton->mButtonListener->ButtonDepress(mYesButton->mId);
+    }
+}
+
+void Bej3Dialog::MouseDown(int x, int y, int theBtnNum, int theClickCount)
+{
+    if (!mScale.IsDoingCurve() && mAllowDrag)
+        Dialog::MouseDown(x, y, theBtnNum, theClickCount);
+}
+
+void Bej3Dialog::ButtonPress(int theId)
+{
+    if (!mIsKilling)
+    {
+        gApp->PlaySample(SOUND_BUTTON_PRESS, 0, 1.0, 0.0);
+        Dialog::ButtonPress(theId);
+    }
+}
+
+void Bej3Dialog::ButtonDepress(int theId)
+{
+    if (!mIsKilling)
+    {
+        gApp->PlaySample(SOUND_BUTTON_RELEASE, 0, 1.0, 0.0);
+        Dialog::ButtonDepress(theId);
+    }
+}
+
+void Bej3Dialog::Kill()
+{
+    if (!mIsKilling)
+    {
+        mIsKilling = true;
+
+        double outVal = mScale.GetOutVal();
+        mScale.SetCurve("b+0,1,0.05,1,~###         ~#A5t");
+        mScale.mOutMax = outVal;
+    }
+}
+
+void Bej3Dialog::PreDraw(Graphics *g)
+{
+    mWidgetManager->FlushDeferredOverlayWidgets(mFlushPriority);
+
+    Graphics3D* g3D = nullptr;
+    if (g != nullptr)
+        g3D = g->Get3D();
+
+    if (mScale.GetOutVal() != 1.0 && g3D != nullptr)
+    {
+        // TODO: Implement
+    }
+
+    Utils::SetFontLayerColor((ImageFont*)mHeaderFont, "OUTLINE", Color(64, 0, 32));
+    Utils::SetFontLayerColor((ImageFont*)mHeaderFont, "GLOW", Color(224, 64, 160));
+
+    Utils::SetFontLayerColor((ImageFont*)FONT_DIALOG_BUTTONS, "OUTLINE", Color(64, 0, 32));
+    Utils::SetFontLayerColor((ImageFont*)FONT_DIALOG_BUTTONS, "GLOW", Color(224, 64, 160));
+}
+
+void Bej3Dialog::DrawAll(ModalFlags *theFlags, Graphics *g)
+{
+    PreDraw(g);
+    WidgetContainer::DrawAll(theFlags, g);
+    Graphics3D* g3D = nullptr;
+    if (g != nullptr)
+        g3D = g->Get3D();
+
+    if (mScale.GetOutVal() != 1.0 && g3D != nullptr)
+        g3D->PopTransform();
+}
+
+void Bej3Dialog::SetChildrenMouseVisible(bool isVisible)
+{
+    WidgetList::iterator anItr = mWidgets.begin();
+    while (anItr != mWidgets.end())
+    {
+        Widget* aWidget = *anItr;
+
+        aWidget->mMouseVisible = isVisible;
+        ++anItr;
+    }
+}
+
 Bej3DialogButton *Bej3Dialog::NewButton(int theId, int theWidth, ButtonListener *theListener, Image *theButtonImage)
 {
     Image* btnImage = theButtonImage;
@@ -96,4 +223,37 @@ Bej3DialogButton::Bej3DialogButton(Image* theComponentImage, int theId, ButtonLi
     : DialogButton(theComponentImage, theId, theListener)
 {
     mAlpha = 1.0;
+}
+
+Bej3DialogButton::~Bej3DialogButton() = default;
+
+void Bej3DialogButton::DrawAll(ModalFlags *theFlags, Graphics *g)
+{
+    g->SetColor(Color(255, 255, 255, mAlpha * 255));
+    g->PushColorMult();
+    WidgetContainer::DrawAll(theFlags, g);
+    g->PopColorMult();
+}
+
+void Bej3DialogButton::Update()
+{
+    ButtonWidget::Update();
+    if (mIsOver && !mTooltip.empty())
+    {
+        // TODO: Implement
+    }
+}
+
+void Bej3DialogButton::MouseEnter()
+{
+    ButtonWidget::MouseEnter();
+    gApp->PlaySample(SOUND_BUTTON_MOUSEOVER, 0, 1.0, 0.0);
+}
+
+void Bej3DialogButton::MouseLeave()
+{
+    ButtonWidget::MouseLeave();
+    gApp->PlaySample(SOUND_BUTTON_MOUSELEAVE, 0, 1.0, 0.0);
+
+    gApp->mPauseFrames = -10;
 }

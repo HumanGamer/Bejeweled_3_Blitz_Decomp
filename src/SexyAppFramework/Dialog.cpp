@@ -305,20 +305,35 @@ void Dialog::Resize(int theX, int theY, int theWidth, int theHeight)
 {
     Widget::Resize(theX, theY, theWidth, theHeight);
 
-    if ((mYesButton != nullptr) && (mNoButton != nullptr))
+    if (mYesButton != nullptr)
     {
-        int aBtnWidth = (mWidth - mContentInsets.mLeft - mContentInsets.mRight - mBackgroundInsets.mLeft - mBackgroundInsets.mRight - mButtonSidePadding*2 - mButtonHorzSpacing) / 2;
-        int aBtnHeight = mButtonHeight;
+        if (mNoButton != nullptr)
+        {
+            // Two buttons side by side, each getting half of the free width
+            int aBtnWidth = (mWidth
+                             - mContentInsets.mLeft    - mContentInsets.mRight
+                             - mBackgroundInsets.mLeft - mBackgroundInsets.mRight
+                             - mButtonSidePadding * 2
+                             - mButtonHorzSpacing) / 2;
+            int aBtnHeight = mButtonHeight;
 
-        mYesButton->Resize(mX + mBackgroundInsets.mLeft + mContentInsets.mLeft + mButtonSidePadding, mY + mHeight - mContentInsets.mBottom - mBackgroundInsets.mBottom - aBtnHeight, aBtnWidth, aBtnHeight);
-        mNoButton->Resize(mYesButton->mX + aBtnWidth + mButtonHorzSpacing, mYesButton->mY, aBtnWidth, aBtnHeight);
-    }
-    else if (mYesButton != nullptr)
-    {
-        int aBtnHeight = mButtonHeight;
+            mYesButton->Resize(mBackgroundInsets.mLeft + mContentInsets.mLeft + mButtonSidePadding,
+                               mHeight - mContentInsets.mBottom - mBackgroundInsets.mBottom - aBtnHeight,
+                               aBtnWidth, aBtnHeight);
 
-        mYesButton->Resize(mX + mContentInsets.mLeft + mBackgroundInsets.mLeft, mY + mHeight - mContentInsets.mBottom - mBackgroundInsets.mBottom - aBtnHeight,
-            mWidth - mContentInsets.mLeft - mContentInsets.mRight - mBackgroundInsets.mLeft - mBackgroundInsets.mRight, aBtnHeight);
+            mNoButton->Resize(mYesButton->mX + aBtnWidth + mButtonHorzSpacing,
+                              mYesButton->mY,
+                              aBtnWidth, aBtnHeight);
+        }
+        else
+        {
+            // Only one button: it spans the whole content width (no side padding)
+            mYesButton->Resize(mBackgroundInsets.mLeft + mContentInsets.mLeft,
+                               mHeight - mContentInsets.mBottom - mBackgroundInsets.mBottom - mButtonHeight,
+                               mWidth - mContentInsets.mLeft - mContentInsets.mRight
+                                      - mBackgroundInsets.mLeft - mBackgroundInsets.mRight,
+                               mButtonHeight);
+        }
     }
 }
 

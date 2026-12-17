@@ -61,8 +61,6 @@ namespace Sexy
         ButtonWidget(int theId, ButtonListener* theButtonListener);
         ~ButtonWidget() override;
 
-        // TODO: Implement
-
         virtual void SetFont(Font* theFont);
         virtual bool IsButtonDown();
         void Draw(Graphics* g) override;
