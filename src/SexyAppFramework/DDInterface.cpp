@@ -939,11 +939,11 @@ LABEL_51:
 
                     if (aDestRect.left > 0)
                     {
-                        mSecondarySurfaceImage->NormalFillRect(rect1, Color::White);
+                        mSecondarySurfaceImage->NormalFillRect(rect1, Color::Black);
                     }
                     if (mDisplayWidth - aDestRect.right > 0)
                     {
-                        mSecondarySurfaceImage->NormalFillRect(rect2, Color::White);
+                        mSecondarySurfaceImage->NormalFillRect(rect2, Color::Black);
                     }
                 }
 

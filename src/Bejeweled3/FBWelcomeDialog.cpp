@@ -92,7 +92,7 @@ void FBWelcomeDialog::Draw(Graphics *g)
     Dialog::Draw(g);
 
     g->SetFont(FONT_DIALOG_SMALL_TEXT);
-    g->SetColor(Color::White);
+    g->SetColor(Color::Black);
 
     Rect rect;
     rect.mX = S(250);

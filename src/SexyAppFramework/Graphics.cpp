@@ -892,160 +892,127 @@ static int WriteWordWrappedHelper(Graphics *g, const SexyString& theString, int 
 
 int	Graphics::WriteWordWrapped(const Rect& theRect, const SexyString& theLine, int theLineSpacing, int theJustification, int *theMaxWidth, int theMaxChars, int *theLastWidth)
 {
-    // TODO: Copied from PopcapFramework 1.34, needs to be verified against decomp
+    Color anOrigColor = GetColor();
+    int anOrigColorInt = anOrigColor.ToInt();
+    if ((anOrigColorInt & 0xFF000000) == 0xFF000000)
+        anOrigColorInt &= ~0xFF000000;
 
-	Color anOrigColor = GetColor();
-	int anOrigColorInt = anOrigColor.ToInt();
-	if ((anOrigColorInt&0xFF000000)==0xFF000000)
-		anOrigColorInt &= ~0xFF000000;
+    int aMaxChars = theLine.length();              // what this build passes to the helper
 
-	if (theMaxChars<0)
-		theMaxChars = (int)theLine.length();
+    Font* aFont = GetFont();
+    int aYOffset = aFont->GetAscent() - aFont->GetAscentPadding();
 
-	Font* aFont = GetFont();
+    if (theLineSpacing == -1)
+        theLineSpacing = aFont->GetLineSpacing();
 
-	int aYOffset = aFont->GetAscent() - aFont->GetAscentPadding();
+    SexyString aCurString;                         // constructed/destroyed, otherwise unused
+    ulong      aCurPos       = 0;
+    int        aLineStartPos = 0;
+    int        aCurWidth     = 0;
+    SexyChar   aCurChar      = 0;
+    SexyChar   aPrevChar     = 0;
+    int        aSpacePos     = -1;
+    int        aMaxWidth     = 0;
 
-	if (theLineSpacing == -1)
-		theLineSpacing = aFont->GetLineSpacing();
+    while (aCurPos < theLine.length())
+    {
+        aCurChar = theLine[aCurPos];
 
-	SexyString aCurString;
-	ulong aCurPos = 0;
-	int aLineStartPos = 0;
-	int aCurWidth = 0;
-	SexyChar aCurChar = 0;
-	SexyChar aPrevChar = 0;
-	int aSpacePos = -1;
-	int aMaxWidth = 0;
-	int anIndentX = 0;
+        if (aCurChar == _S('^'))
+        {
+            if (mWriteColoredString && aCurPos + 1 < theLine.length())
+            {
+                if (theLine[aCurPos + 1] != _S('^'))
+                {
+                    aCurPos += 8;                  // skip ^RRGGBB^ color code
+                    continue;
+                }
+                aCurPos++;                         // "^^" -> literal '^'
+            }
+        }
+        else if (aCurChar == _S(' '))
+        {
+            aSpacePos = aCurPos;
+        }
+        else if (aCurChar == _S('\n'))
+        {
+            aSpacePos = aCurPos;
+            aCurWidth = theRect.mWidth + 1;        // force a wrap
+            aCurPos++;
+        }
 
-	if (theLastWidth != nullptr)
-	{
-		anIndentX = *theLastWidth;
-		aCurWidth = anIndentX;
-	}
+        aCurWidth += aFont->CharWidthKern(aCurChar, aPrevChar);
+        aPrevChar = aCurChar;
 
-	while (aCurPos < theLine.length())
-	{
-		aCurChar = theLine[aCurPos];
-		if(aCurChar==_S('^') && mWriteColoredString) // Handle special color modifier
-		{
-			if(aCurPos+1<theLine.length())
-			{
-				if(theLine[aCurPos+1]==_S('^'))
-					aCurPos++; // literal '^' -> just skip the extra '^'
-				else
-				{
-					aCurPos+=8;
-					continue; // skip the color specifier when calculating the width
-				}
-			}
-		}
-		else if(aCurChar==_S(' '))
-			aSpacePos = aCurPos;
-		else if(aCurChar==_S('\n'))
-		{
-			aCurWidth = theRect.mWidth+1; // force word wrap
-			aSpacePos = aCurPos;
-			aCurPos++; // skip enter on next go round
-		}
+        if (aCurWidth <= theRect.mWidth)
+        {
+            aCurPos++;
+            continue;
+        }
 
-		aCurWidth += aFont->CharWidthKern(aCurChar, aPrevChar);
-		aPrevChar = aCurChar;
+        // need to wrap
+        int aWrittenWidth;
+        if (aSpacePos != -1)
+        {
+            int aPhysPos = (int)(theRect.mY + aYOffset + mTransY);
+            if (aPhysPos >= mClipRect.mY &&
+                aPhysPos <  mClipRect.mY + mClipRect.mHeight + theLineSpacing)
+            {
+                WriteWordWrappedHelper(this, theLine, theRect.mX, theRect.mY + aYOffset,
+                                       theRect.mWidth, theJustification, true,
+                                       aLineStartPos, aSpacePos - aLineStartPos,
+                                       anOrigColorInt, aMaxChars);
+            }
 
-		if(aCurWidth > theRect.mWidth) // need to wrap
-		{
-			int aWrittenWidth;
-			if(aSpacePos!=-1)
-			{
-				//aWrittenWidth = WriteWordWrappedHelper(this, theLine, theRect.mX, theRect.mY + aYOffset, theRect.mWidth,
-				//	theJustification, true, aLineStartPos, aSpacePos-aLineStartPos, anOrigColorInt, theMaxChars);
+            aWrittenWidth = aCurWidth;
+            if (aWrittenWidth < 0)
+                break;
 
-				int aPhysPos = theRect.mY + aYOffset + mTransY;
-				if ((aPhysPos >= mClipRect.mY) && (aPhysPos < mClipRect.mY + mClipRect.mHeight + theLineSpacing))
-				{
-					WriteWordWrappedHelper(this, theLine, theRect.mX + anIndentX, theRect.mY + aYOffset, theRect.mWidth,
-						theJustification, true, aLineStartPos, aSpacePos-aLineStartPos, anOrigColorInt, theMaxChars);
+            aCurPos = aSpacePos + 1;
+            if (aCurChar != _S('\n'))
+            {
+                while (aCurPos < theLine.length() && theLine[aCurPos] == _S(' '))
+                    aCurPos++;                     // eat leading spaces on next line
+            }
+        }
+        else
+        {
+            if ((int)aCurPos < aLineStartPos + 1)
+                aCurPos++;                         // always emit at least one char
 
-					/*WriteString(theLine, theRect.mX + anIndentX, theRect.mY + aYOffset, theRect.mWidth,
-					theJustification, true, aLineStartPos, aSpacePos-aLineStartPos);*/
-				}
+            aWrittenWidth = WriteWordWrappedHelper(this, theLine, theRect.mX, theRect.mY + aYOffset,
+                                                   theRect.mWidth, theJustification, true,
+                                                   aLineStartPos, aCurPos - aLineStartPos,
+                                                   anOrigColorInt, aMaxChars);
+            if (aWrittenWidth < 0)
+                break;
+        }
 
-				aWrittenWidth = aCurWidth + anIndentX;
+        if (aWrittenWidth > aMaxWidth)
+            aMaxWidth = aWrittenWidth;
 
-				if (aWrittenWidth<0)
-					break;
+        aYOffset     += theLineSpacing;
+        aLineStartPos = aCurPos;
+        aSpacePos     = -1;
+        aCurWidth     = 0;
+        aPrevChar     = 0;
+    }
 
-				aCurPos = aSpacePos+1;
-				if (aCurChar != _S('\n'))
-				{
-					while (aCurPos<theLine.length() && theLine[aCurPos]==_S(' '))
-						aCurPos++;
-				}
-				aLineStartPos = aCurPos;
-			}
-			else
-			{
-				if((int)aCurPos<aLineStartPos+1)
-					aCurPos++; // ensure at least one character gets written
+    if (aLineStartPos < (int)theLine.length())
+    {
+        if (WriteWordWrappedHelper(this, theLine, theRect.mX, theRect.mY + aYOffset,
+                                   theRect.mWidth, theJustification, true,
+                                   aLineStartPos, theLine.length() - aLineStartPos,
+                                   anOrigColorInt, aMaxChars) >= 0)
+            aYOffset += theLineSpacing;
+    }
+    else if (aCurChar == _S('\n'))
+    {
+        aYOffset += theLineSpacing;
+    }
 
-				aWrittenWidth = WriteWordWrappedHelper(this, theLine, theRect.mX + anIndentX, theRect.mY + aYOffset, theRect.mWidth,
-					theJustification, true, aLineStartPos, aCurPos-aLineStartPos, anOrigColorInt, theMaxChars);
-
-				if (aWrittenWidth<0)
-					break;
-
-				if (theMaxWidth != nullptr && aWrittenWidth>*theMaxWidth)
-					*theMaxWidth = aWrittenWidth;
-				if (theLastWidth != nullptr)
-					*theLastWidth = aWrittenWidth;
-			}
-
-			if (aWrittenWidth > aMaxWidth)
-				aMaxWidth = aWrittenWidth;
-
-			aLineStartPos = aCurPos;
-			aSpacePos = -1;
-			aCurWidth = 0;
-			aPrevChar = 0;
-			anIndentX = 0;
-			aYOffset += theLineSpacing;
-		}
-		else
-			aCurPos++;
-	}
-
-	if(aLineStartPos<(int)theLine.length()) // write the last piece
-	{
-		int aWrittenWidth = WriteWordWrappedHelper(this, theLine, theRect.mX + anIndentX, theRect.mY + aYOffset, theRect.mWidth,
-			theJustification, true, aLineStartPos, theLine.length()-aLineStartPos, anOrigColorInt, theMaxChars);
-
-		if (aWrittenWidth>=0)
-		{
-			if (aWrittenWidth > aMaxWidth)
-				aMaxWidth = aWrittenWidth;
-
-			if (theMaxWidth != nullptr && aWrittenWidth>*theMaxWidth)
-				*theMaxWidth = aWrittenWidth;
-			if (theLastWidth != nullptr)
-				*theLastWidth = aWrittenWidth;
-
-			aYOffset += theLineSpacing;
-		}
-	}
-	else if (aCurChar == '\n')
-	{
-		aYOffset += theLineSpacing;
-		if (theLastWidth != nullptr)
-			*theLastWidth = 0;
-	}
-
-	SetColor(anOrigColor);
-
-	if (theMaxWidth != nullptr)
-		*theMaxWidth = aMaxWidth;
-
-	return aYOffset + aFont->GetDescent() - theLineSpacing;
+    SetColor(anOrigColor);
+    return aYOffset - theLineSpacing + aFont->GetDescent();
 }
 
 int Graphics::DrawStringColor(const SexyString &theLine, int theX, int theY, int theOldColor)

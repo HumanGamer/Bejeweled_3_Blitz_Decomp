@@ -22,7 +22,7 @@ NewUserDialog::NewUserDialog(bool doButtons, bool isRename)
     mNameWidget->SetColor(1, Color(0, 0, 0, 0));
     mNameWidget->SetColor(2, Color::White);
     mNameWidget->SetColor(3, Color::White);
-    mNameWidget->SetColor(4, Color::White);
+    mNameWidget->SetColor(4, Color::Black);
     mNameWidget->mMaxPixels = S(500);
     mNameWidget->mCursorOffset = -5;
     AddWidget(mNameWidget);
@@ -54,26 +54,26 @@ void NewUserDialog::Draw(Graphics *g)
 {
     Dialog::Draw(g);
     g->SetFont(FONT_DIALOG_SMALL_TEXT);
-    g->SetColor(Color::White);
+    g->SetColor(Color::Black);
 
-    SexyString text;
-    if (mId == 3)
-        text = _S("Enter your new name:");
+    SexyString aText;
+    if (mId == DIALOG_RENAME_USER)
+        aText = _S("Enter your new name:");
     else
-        text = _S("Enter your name:");
+        aText = _S("Enter your name:");
 
-    Rect rect;
-    rect.mX = S(50);
-    rect.mY = mNameWidget->mY - S(80);
-    rect.mWidth = mWidth - S(100);
-    rect.mHeight = mHeight;
-    g->WriteWordWrapped(rect, text);
+    Rect aRect;
+    aRect.mX = S(50);
+    aRect.mY = mNameWidget->mY - S(80);
+    aRect.mWidth = mWidth - S(100);
+    aRect.mHeight = mHeight;
+    g->WriteWordWrapped(aRect, aText, -1, 0);
 
-    rect.mX = mWidth / 2 - S(270);
-    rect.mY = mNameWidget->mY - S(5);
-    rect.mWidth = S(540);
-    rect.mHeight = IMAGE_DIALOG_EDITBOX->GetHeight();
-    g->DrawImageBox(rect, IMAGE_DIALOG_EDITBOX);
+    aRect.mX = mWidth / 2 - S(270);
+    aRect.mY = mNameWidget->mY - S(5);
+    aRect.mWidth = S(540);
+    aRect.mHeight = IMAGE_DIALOG_EDITBOX->GetHeight();
+    g->DrawImageBox(aRect, IMAGE_DIALOG_EDITBOX);
 }
 
 SexyString NewUserDialog::GetName()
