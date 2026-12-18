@@ -58,12 +58,41 @@ namespace Sexy
         int mLastModifyIdx;
 
     protected:
-        // TODO: Implement
+        virtual void ProcessKey(KeyCode theKey, SexyChar theChar);
+        SexyString& GetDisplayString();
+        virtual void HiliteWord();
+        void UpdateCaretPos();
 
     public:
         virtual void SetFont(Font* theFont, Font* theWidthCheckFont = nullptr);
+        virtual void SetText(const SexyString& theText, bool leftPosToZero = true);
+        virtual bool IsPartOfWord(SexyChar theChar);
+        virtual int GetCharAt(int x, int y);
 
-        // TODO: Implement
+        void Resize(int theX, int theY, int theWidth, int theHeight) override;
+        void Draw(Graphics* g) override; // Already translated;
+
+        void Update() override;
+        void MarkDirty() override;
+        bool WantsFocus() override;
+        void GotFocus() override;
+        void LostFocus() override;
+        virtual void FocusCursor(bool bigJump);
+
+        void KeyDown(KeyCode theKey) override;
+        void KeyChar(SexyChar theChar) override;
+
+        void MouseDown(int x, int y, int theClickCount) override { Widget::MouseDown(x, y, theClickCount); }
+        void MouseDown(int x, int y, int theBtnNum, int theClickCount) override;
+        void MouseUp(int x, int y) override { Widget::MouseUp(x, y); }
+        void MouseUp(int x, int y, int theClickCount) override { Widget::MouseUp(x, y, theClickCount); }
+        void MouseUp(int x, int y, int theBtnNum, int theClickCount) override;
+        void MouseDrag(int x, int y) override;
+        void MouseEnter() override;
+        void MouseLeave() override;
+        void ClearWidthCheckFonts();
+        void AddWidthCheckFont(Font *theFont, int theMaxPixels = -1); // defaults to mMaxPixels
+        void EnforceMaxPixels();
 
     public:
         EditWidget(int theId, EditListener* theEditListener);

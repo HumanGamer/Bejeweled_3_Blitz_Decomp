@@ -473,6 +473,9 @@ namespace Sexy
         void StartLoadingThread();
 	    virtual double GetLoadingThreadProgress();
 
+        void CopyToClipboard(const std::string& theString);
+        std::string GetClipboard();
+
         virtual bool KeyDown(KeyCode key);
 
         virtual bool CheckSignature(const Buffer& theBuffer, const std::string& theFileName);
@@ -510,6 +513,7 @@ namespace Sexy
         bool PrepareDemoCommand(bool required);
         void WriteDemoTimingBlock();
 	    bool ReadDemoBuffer(std::string &theError);//UNICODE
+        void DemoSyncString(std::string* theString);
 
         bool Is3DAccelerated();
         void DemoSyncRefreshRate();

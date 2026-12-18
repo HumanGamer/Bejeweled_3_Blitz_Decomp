@@ -3315,6 +3315,72 @@ void SexyAppBase::Redraw(Rect *theClipRect)
 	mFPSFlipCount++;
 }
 
+void SexyAppBase::CopyToClipboard(const std::string &theString)
+{
+    // TODO: Copied from PopCapFramework v1.34, needs to be verified against original binary
+
+    if (mPlayingDemoBuffer)
+        return;
+
+    HGLOBAL				aGlobalHandle;
+    char*				theData;
+    WCHAR*				theWData;
+
+    if (OpenClipboard(mHWnd))
+    {
+        EmptyClipboard();
+
+        aGlobalHandle = GlobalAlloc(GMEM_MOVEABLE | GMEM_DDESHARE, theString.length()+1);
+        theData = (char*) GlobalLock(aGlobalHandle);
+        strcpy(theData, theString.c_str());
+        GlobalUnlock(aGlobalHandle);
+        SetClipboardData(CF_TEXT, aGlobalHandle);
+        SetClipboardData(CF_OEMTEXT, aGlobalHandle);
+        SetClipboardData(CF_LOCALE, aGlobalHandle);
+
+        int aSize = MultiByteToWideChar(CP_ACP, MB_PRECOMPOSED, theString.c_str(), theString.length(), NULL, 0);
+        aGlobalHandle = GlobalAlloc(GMEM_MOVEABLE | GMEM_DDESHARE, (aSize + 1) * sizeof(WCHAR));
+        theWData = (WCHAR*) GlobalLock(aGlobalHandle);
+        MultiByteToWideChar(CP_ACP, MB_PRECOMPOSED, theString.c_str(), theString.length(), theWData, aSize);
+        theWData[aSize] = '\0';
+        GlobalUnlock(aGlobalHandle);
+        SetClipboardData(CF_UNICODETEXT, aGlobalHandle);
+
+        CloseClipboard();
+    }
+}
+
+std::string SexyAppBase::GetClipboard()
+{
+    // TODO: Copied from PopCapFramework v1.34, needs to be verified against original binary
+
+    HGLOBAL				aGlobalHandle;
+    std::string			aString;
+
+    if (!mPlayingDemoBuffer)
+    {
+        if (OpenClipboard(mHWnd))
+        {
+            aGlobalHandle = GetClipboardData(CF_TEXT);
+            if (aGlobalHandle != nullptr)
+            {
+                char* theData = (char*) GlobalLock(aGlobalHandle);
+                if (theData != nullptr)
+                {
+                    aString = theData;
+                    GlobalUnlock(aGlobalHandle);
+                }
+            }
+
+            CloseClipboard();
+        }
+    }
+
+    DemoSyncString(&aString);
+
+    return aString;
+}
+
 bool SexyAppBase::KeyDown(KeyCode key)
 {
     if (key == KEYCODE_F1)
@@ -3641,6 +3707,12 @@ bool SexyAppBase::ReadDemoBuffer(std::string &theError)
 {
     // TODO: Implement
     return false;
+}
+
+
+void SexyAppBase::DemoSyncString(std::string* theString)
+{
+    // TODO: Implement
 }
 
 bool SexyAppBase::Is3DAccelerated()
