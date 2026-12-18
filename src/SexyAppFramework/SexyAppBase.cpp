@@ -1320,495 +1320,442 @@ void SexyAppBase::ClearKeysDown()
 //  it won't keep crashing and stuff
 bool SexyAppBase::ProcessDeferredMessages(bool singleMessage)
 {
-    PerfTimer perfTimer;
-    if (mShowFPS && mShowFPSMode <= FPS_ShowCoords)
-        perfTimer.Start();
+	PerfTimer aTimer;
+	if (mShowFPS && ((mShowFPSMode == FPS_ShowFPS) || (mShowFPSMode == FPS_ShowCoords)))
+		aTimer.Start();
 
-    if (!mDeferredMessages.empty())
-    {
-        MSG aMsg = mDeferredMessages.front();
-        mDeferredMessages.pop_front();
+	while (mDeferredMessages.size() > 0)
+	{
+		MSG aMsg = mDeferredMessages.front();
+		mDeferredMessages.pop_front();
 
-        UINT uMsg = aMsg.message;
-        LPARAM lParam = aMsg.lParam;
-        WPARAM wParam = aMsg.wParam;
-        HWND hWnd = aMsg.hwnd;
+		UINT uMsg = aMsg.message;
+		LPARAM lParam = aMsg.lParam;
+		WPARAM wParam = aMsg.wParam;
+		HWND hWnd = aMsg.hwnd;
 
-        if (mRecordingDemoBuffer && !mShutdown)
-        {
-            if (uMsg > WM_KEYDOWN)
-            {
-                if (uMsg > WM_MBUTTONUP)
-                {
-                    if (uMsg == WM_MOUSEWHEEL)
-                    {
-                        int aZDelta = ((short)HIWORD(wParam)) / 120;
+		if ((mRecordingDemoBuffer) && (!mShutdown))
+		{
+			switch (uMsg)
+			{
+			case WM_ACTIVATEAPP:
+				if (hWnd == mHWnd)
+				{
+					WriteDemoTimingBlock();
+					mDemoBuffer.WriteNumBits(0, 1);
+					mDemoBuffer.WriteNumBits(DEMO_ACTIVATE_APP, 5);
+					mDemoBuffer.WriteNumBits((wParam != 0) ? 1 : 0, 1);
+				}
+				break;
 
-                        WriteDemoTimingBlock();
-                        mDemoBuffer.WriteNumBits(0, 1);
-                        mDemoBuffer.WriteNumBits(DEMO_MOUSE_WHEEL, 5);
-                        mDemoBuffer.WriteNumBits(aZDelta, 8);
-                    }
-                }
-                else if (uMsg >= WM_MOUSEMOVE)
-                {
-                    int aCurX = (short) LOWORD(lParam);
-                    int aCurY = (short) HIWORD(lParam);
-
-                    int aDiffX = aCurX - mLastDemoMouseX;
-                    int aDiffY = aCurY - mLastDemoMouseY;
-
-                    if ((abs(aCurX - mLastDemoMouseX) < 32) && (abs(aCurY - mLastDemoMouseY) < 32))
-                    {
-                        if ((aDiffX != 0) || (aDiffY != 0))
-                        {
-                            WriteDemoTimingBlock();
-                            mDemoBuffer.WriteNumBits(1, 1);
-                            mDemoBuffer.WriteNumBits(0, 1);
-                            mDemoBuffer.WriteNumBits(aDiffX, 6);
-                            mDemoBuffer.WriteNumBits(aDiffY, 6);
-                        }
-                    }
-                    else
-                    {
-                        WriteDemoTimingBlock();
-                        mDemoBuffer.WriteNumBits(0, 1);
-                        mDemoBuffer.WriteNumBits(DEMO_MOUSE_POSITION, 5);
-                        mDemoBuffer.WriteNumBits(aCurX, 12);
-                        mDemoBuffer.WriteNumBits(aCurY, 12);
-                    }
-
-                    bool down = true;
-                    int aBtnNum = 0;
-                    switch (uMsg)
-                    {
-                        case WM_LBUTTONDOWN:
-                            aBtnNum = 1;
-                            break;
-                        case WM_RBUTTONDOWN:
-                            aBtnNum = -1;
-                            break;
-                        case WM_MBUTTONDOWN:
-                            aBtnNum = 3;
-                            break;
-                        case WM_LBUTTONDBLCLK:
-                            aBtnNum = 2;
-                            break;
-                        case WM_RBUTTONDBLCLK:
-                            aBtnNum = -2;
-                            break;
-                        case WM_LBUTTONUP:
-                            aBtnNum = 1;
-                            down = false;
-                            break;
-                        case WM_RBUTTONUP:
-                            aBtnNum = -1;
-                            down = false;
-                            break;
-                        case WM_MBUTTONUP:
-                            aBtnNum = 3;
-                            down = false;
-                            break;
-                    }
-
-                    if (aBtnNum != 0)
-                    {
-                        WriteDemoTimingBlock();
-                        mDemoBuffer.WriteNumBits(1, 1);
-                        mDemoBuffer.WriteNumBits(1, 1);
-                        mDemoBuffer.WriteNumBits(down ? 1 : 0, 1);
-                        mDemoBuffer.WriteNumBits(aBtnNum, 3);
-                    }
-
-                    mLastDemoMouseX = aCurX;
-                    mLastDemoMouseY = aCurY;
-                }
-                else
-                {
-                    switch (uMsg)
-                    {
-                        case WM_KEYUP:
-                        case WM_SYSKEYUP:
-                        {
-                            KeyCode aKeyCode = (KeyCode) wParam;
-
-                            WriteDemoTimingBlock();
-                            mDemoBuffer.WriteNumBits(0, 1);
-                            mDemoBuffer.WriteNumBits(DEMO_KEY_UP, 5);
-                            mDemoBuffer.WriteNumBits((int) aKeyCode, 8);
-                            break;
-                        }
-                        case WM_CHAR:
-                        {
-					        SexyChar aChar = (SexyChar) wParam;
-
-                            WriteDemoTimingBlock();
-                            mDemoBuffer.WriteNumBits(0, 1);
-                            mDemoBuffer.WriteNumBits(DEMO_KEY_CHAR, 5);
-                            mDemoBuffer.WriteNumBits(sizeof(SexyChar) == 2, 1);
-                            mDemoBuffer.WriteNumBits(aChar, sizeof(SexyChar) * 8);
-                            break;
-                        }
-                        case WM_SYSKEYDOWN:
-                            goto LABEL_26;
-                        default:
-                            break;
-                    }
-                }
-            }
-            else
-            {
-                switch (uMsg)
-                {
-                    case WM_KEYDOWN:
-                    {
-LABEL_26:
-					    KeyCode aKeyCode = (KeyCode) wParam;
-                        WriteDemoTimingBlock();
-                        mDemoBuffer.WriteNumBits(0, 1);
-                        mDemoBuffer.WriteNumBits(DEMO_KEY_DOWN, 5);
-                        mDemoBuffer.WriteNumBits(aKeyCode, 8);
-                        break;
-                    }
-                    case WM_SIZE:
-                    {
-                        bool isMinimized = wParam == SIZE_MINIMIZED;
-                        WriteDemoTimingBlock();
-                        mDemoBuffer.WriteNumBits(0, 1);
-                        mDemoBuffer.WriteNumBits(DEMO_SIZE, 5);
-                        mDemoBuffer.WriteBoolean(isMinimized);
-                        break;
-                    }
-                    case WM_CLOSE:
-                    {
-                        if (hWnd == mHWnd || hWnd == mInvisHWnd)
-                        {
-                            WriteDemoTimingBlock();
-                            mDemoBuffer.WriteNumBits(0, 1);
-                            mDemoBuffer.WriteNumBits(DEMO_CLOSE, 5);
-                        }
-                        break;
-                    }
-                    default:
-                    {
-                        if (uMsg == WM_ACTIVATEAPP && hWnd == mHWnd)
-                        {
-                            WriteDemoTimingBlock();
-                            mDemoBuffer.WriteNumBits(0, 1);
-                            mDemoBuffer.WriteNumBits(DEMO_ACTIVATE_APP, 5);
-                            mDemoBuffer.WriteNumBits((wParam != 0) ? 1 : 0, 1);
-                        }
-                        break;
-                    }
-                }
-            }
-        }
-
-        if (mPlayingDemoBuffer)
-        {
-LABEL_161:
-            if (uMsg == WM_CLOSE && (hWnd == mHWnd || hWnd == mInvisHWnd))
-            {
-                mManualShutdown = true;
-                Shutdown();
-            }
-
-            return !mDeferredMessages.empty();
-        }
-
-        if (uMsg <= WM_KEYDOWN)
-        {
-            switch (uMsg)
-            {
-                case WM_MOVE:
-                {
-                    if (hWnd == mHWnd && mIsWindowed)
-                    {
-                        WINDOWPLACEMENT wndpl;
-                        wndpl.length = sizeof(wndpl);
-
-                        GetWindowPlacement(hWnd, &wndpl);
-                        if (wndpl.showCmd == SW_SHOW || wndpl.showCmd == SW_SHOWNORMAL)
-                        {
-                            mPreferredX = wndpl.rcNormalPosition.left;
-                            mPreferredY = wndpl.rcNormalPosition.top;
-                        }
-                    }
-                    break;
-                }
-                case WM_SIZE:
-                {
+			case WM_SIZE:
+				{
 					bool isMinimized = wParam == SIZE_MINIMIZED;
-                    if (hWnd == mHWnd && !mShutdown && isMinimized != mMinimized)
-                    {
-                        mMinimized = isMinimized;
 
-                        // We don't want any sounds (or music) playing while its minimized
-                        if (mMinimized)
-                        {
-                            if (mMuteOnLostFocus)
-                                Mute(true);
-                        }
-                        else
-                        {
-                            if (mMuteOnLostFocus)
-                                Unmute(true);
+					WriteDemoTimingBlock();
+					mDemoBuffer.WriteNumBits(0, 1);
+					mDemoBuffer.WriteNumBits(DEMO_SIZE, 5);
+					mDemoBuffer.WriteBoolean(isMinimized);
+				}
+				break;
+			case WM_LBUTTONDOWN:
+			case WM_RBUTTONDOWN:
+			case WM_MBUTTONDOWN:
+			case WM_LBUTTONDBLCLK:
+			case WM_RBUTTONDBLCLK:
+			case WM_LBUTTONUP:
+			case WM_RBUTTONUP:
+			case WM_MBUTTONUP:
+			case WM_MOUSEMOVE:
+				{
+					int aCurX = (short) LOWORD(lParam);
+					int aCurY = (short) HIWORD(lParam);
 
-                            mWidgetManager->MarkAllDirty();
-                        }
-                    }
+					int aDiffX = aCurX - mLastDemoMouseX;
+					int aDiffY = aCurY - mLastDemoMouseY;
 
-                    RehupFocus();
-                    if (wParam == SIZE_MAXIMIZED)
-                    {
-                        SwitchScreenMode(false);
-                    }
-                    else if (wParam == SIZE_RESTORED && hWnd == mHWnd && mIsWindowed)
-                    {
-                        mPreferredWidth = LOWORD(lParam);
-                        mPreferredHeight = HIWORD(lParam);
-                    }
+					if ((abs(aDiffX) < 32) && (abs(aDiffY) < 32))
+					{
+						if ((aDiffX != 0) || (aDiffY != 0))
+						{
+							WriteDemoTimingBlock();
+							mDemoBuffer.WriteNumBits(1, 1);
+							mDemoBuffer.WriteNumBits(0, 1);
+							mDemoBuffer.WriteNumBits(aDiffX, 6);
+							mDemoBuffer.WriteNumBits(aDiffY, 6);
+						}
+					}
+					else
+					{
+						WriteDemoTimingBlock();
+						mDemoBuffer.WriteNumBits(0, 1);
+						mDemoBuffer.WriteNumBits(DEMO_MOUSE_POSITION, 5);
+						mDemoBuffer.WriteNumBits(aCurX, 12);
+						mDemoBuffer.WriteNumBits(aCurY, 12);
+					}
 
-                    break;
-                }
-                case WM_SYSCOLORCHANGE:
-                case WM_DISPLAYCHANGE:
-                {
-                    mWidgetManager->SysColorChangedAll();
-                    mWidgetManager->MarkAllDirty();
-                    break;
-                }
-                case WM_ACTIVATEAPP:
-                {
-                    if (hWnd == mHWnd && !gInAssert && !mSEHOccured && !mShutdown)
-                    {
-                        RehupFocus();
+					bool down = true;
+					int aBtnNum = 0;
+					switch (uMsg)
+					{
+						case WM_LBUTTONDOWN:	aBtnNum = 1; break;
+						case WM_RBUTTONDOWN:	aBtnNum = -1; break;
+						case WM_MBUTTONDOWN:	aBtnNum = 3; break;
+						case WM_LBUTTONDBLCLK:	aBtnNum = 2; break;
+						case WM_RBUTTONDBLCLK:	aBtnNum = -2; break;
+						case WM_LBUTTONUP:		aBtnNum = 1; down = false; break;
+						case WM_RBUTTONUP:		aBtnNum = -1; down = false; break;
+						case WM_MBUTTONUP:		aBtnNum = 3; down = false; break;
+					}
 
-                        if (mActive && !mIsWindowed)
-                            mWidgetManager->MarkAllDirty();
+					if (aBtnNum != 0)
+					{
+						WriteDemoTimingBlock();
+						mDemoBuffer.WriteNumBits(1, 1);
+						mDemoBuffer.WriteNumBits(1, 1);
+						mDemoBuffer.WriteNumBits(down ? 1 : 0, 1);
+						mDemoBuffer.WriteNumBits(aBtnNum, 3);
+					}
 
-                        if (mIsOpeningURL && !mActive)
-                            URLOpenSucceeded(mOpeningURL);
-                    }
-                    break;
-                }
-                case WM_KEYDOWN:
-                {
-LABEL_88:
-                    mLastUserInputTick = mLastTimerTime;
-                    if (wParam == VK_RETURN)
-                    {
-                        if (uMsg == WM_SYSKEYDOWN && !mForceFullscreen && !mForceWindowed && mAllowAltEnter)
-                        {
-                            SwitchScreenMode(!mIsWindowed);
-                            ClearKeysDown();
-                            return !mDeferredMessages.empty();
-                        }
-                    }
-                    else if (wParam == 'D')
-                    {
-                        if (mWidgetManager != nullptr && mWidgetManager->mKeyDown[KEYCODE_CONTROL] && mWidgetManager->mKeyDown[KEYCODE_MENU])
-                        {
-                            PlaySoundA("c:\\windows\\media\\Windows XP Menu Command.wav", nullptr, SND_ASYNC);
-                            mDebugKeysEnabled = !mDebugKeysEnabled;
-                        }
-                    }
+					mLastDemoMouseX = aCurX;
+					mLastDemoMouseY = aCurY;
+				}
+				break;
+			case WM_MOUSEWHEEL:
+				{
+					int aZDelta = ((short)HIWORD(wParam)) / 120;
 
-                    if (!KeyDown((KeyCode) wParam))
-                    {
-LABEL_101:
-                        mWidgetManager->KeyDown((KeyCode) wParam);
-                        mWidgetManager->KeyMessageRaw(hWnd, uMsg, wParam, lParam);
-                    }
+					WriteDemoTimingBlock();
+					mDemoBuffer.WriteNumBits(0, 1);
+					mDemoBuffer.WriteNumBits(DEMO_MOUSE_WHEEL, 5);
+					mDemoBuffer.WriteNumBits(aZDelta, 8);
+				}
+				break;
+			case WM_KEYDOWN:
+			case WM_SYSKEYDOWN:
+				{
+					KeyCode aKeyCode = (KeyCode) wParam;
 
-                    break;
-                }
-                default:
-                    goto LABEL_161;
-            }
+					WriteDemoTimingBlock();
+					mDemoBuffer.WriteNumBits(0, 1);
+					mDemoBuffer.WriteNumBits(DEMO_KEY_DOWN, 5);
+					mDemoBuffer.WriteNumBits(aKeyCode, 8);
+				}
+				break;
+			case WM_KEYUP:
+			case WM_SYSKEYUP:
+				{
+					KeyCode aKeyCode = (KeyCode) wParam;
 
-            goto LABEL_161;
-        }
+					WriteDemoTimingBlock();
+					mDemoBuffer.WriteNumBits(0, 1);
+					mDemoBuffer.WriteNumBits(DEMO_KEY_UP, 5);
+					mDemoBuffer.WriteNumBits((int) aKeyCode, 8);
+				}
+				break;
+			case WM_CHAR:
+				{
+					SexyChar aChar = (SexyChar) wParam;
 
-        if (uMsg > WM_TIMER)
-        {
-            if (uMsg >= WM_MOUSEMOVE)
-            {
-                if (uMsg <= WM_MBUTTONUP)
-                {
-                    if (!gInAssert && !mSEHOccured)
-                    {
-                        int x = (short) LOWORD(lParam);
-                        int y = (short) HIWORD(lParam);
+					WriteDemoTimingBlock();
+					mDemoBuffer.WriteNumBits(0, 1);
+					mDemoBuffer.WriteNumBits(DEMO_KEY_CHAR, 5);
+					mDemoBuffer.WriteNumBits(sizeof(SexyChar) == 2, 1);
+					mDemoBuffer.WriteNumBits(aChar, sizeof(SexyChar)*8);
+				}
+				break;
+			case WM_CLOSE:
+				if ((hWnd == mHWnd) || (hWnd == mInvisHWnd))
+				{
+					WriteDemoTimingBlock();
+					mDemoBuffer.WriteNumBits(0, 1);
+					mDemoBuffer.WriteNumBits(DEMO_CLOSE, 5);
+				}
+				break;
+			}
+		}
 
-                        mWidgetManager->RemapMouse(x, y);
+		if (!mPlayingDemoBuffer)
+		{
+			switch (uMsg)
+			{
+			case WM_ACTIVATEAPP:
+				if ((hWnd == mHWnd) && (!gInAssert) && (!mSEHOccured) && (!mShutdown))
+				{
+					RehupFocus();
 
-					    mLastUserInputTick = mLastTimerTime;
+					if ((mActive) && (!mIsWindowed))
+						mWidgetManager->MarkAllDirty();
 
-					    mWidgetManager->MouseMove(x, y);
+					if ((mIsOpeningURL) && (!mActive))
+						URLOpenSucceeded(mOpeningURL);
+				}
+				break;
+			case WM_LBUTTONDOWN:
+			case WM_RBUTTONDOWN:
+			case WM_MBUTTONDOWN:
+			case WM_LBUTTONDBLCLK:
+			case WM_RBUTTONDBLCLK:
+			case WM_LBUTTONUP:
+			case WM_RBUTTONUP:
+			case WM_MBUTTONUP:
+			case WM_MOUSEMOVE:
+				if ((!gInAssert) && (!mSEHOccured))
+				{
+					int x = (short) LOWORD(lParam);
+					int y = (short) HIWORD(lParam);
+					mWidgetManager->RemapMouse(x, y);
 
-                        if (!mMouseIn)
-                        {
-                            if (mRecordingDemoBuffer)
-                            {
-                                WriteDemoTimingBlock();
-                                mDemoBuffer.WriteNumBits(0, 1);
-                                mDemoBuffer.WriteNumBits(DEMO_MOUSE_ENTER, 5);
-                            }
+					mLastUserInputTick = mLastTimerTime;
 
-                            mMouseIn = true;
-                            EnforceCursor();
-                        }
+					mWidgetManager->MouseMove(x, y);
 
-                        switch (uMsg)
-                        {
-                            case WM_LBUTTONDOWN:
-                                SetCapture(hWnd);
-                                mWidgetManager->MouseDown(x, y, 1);
-                                break;
-                            case WM_LBUTTONUP:
-                                if ((mWidgetManager->mDownButtons & ~1) == 0)
-                                    ReleaseCapture();
-                                mWidgetManager->MouseUp(x, y, 1);
-                                break;
-                            case WM_LBUTTONDBLCLK:
-                                SetCapture(hWnd);
-                                mWidgetManager->MouseDown(x, y, 2);
-                                break;
-                            case WM_RBUTTONDOWN:
-                                SetCapture(hWnd);
-                                mWidgetManager->MouseDown(x, y, -1);
-                                break;
-                            case WM_RBUTTONUP:
-                                if ((mWidgetManager->mDownButtons & ~2) == 0)
-                                    ReleaseCapture();
-                                mWidgetManager->MouseUp(x, y, -1);
-                                break;
-                            case WM_RBUTTONDBLCLK:
-                                SetCapture(hWnd);
-                                mWidgetManager->MouseDown(x, y, -2);
-                                break;
-                            case WM_MBUTTONDOWN:
-                                SetCapture(hWnd);
-                                mWidgetManager->MouseDown(x, y, 3);
-                                break;
-                            case WM_MBUTTONUP:
-                                if ((mWidgetManager->mDownButtons & ~4) == 0)
-                                    ReleaseCapture();
-                                mWidgetManager->MouseUp(x, y, 3);
-                                break;
-                            default:
-                                break;
-                        }
-                    }
-                }
-                else if (uMsg == WM_MOUSEWHEEL)
-                {
-                    char aZDelta = ((short)HIWORD(wParam)) / 120;
-                    if (mShowWidgetInspector)
-                        mWidgetInspectorScrollOffset -= aZDelta;
-                    else
-                        mWidgetManager->MouseWheel(aZDelta);
+					if (!mMouseIn)
+					{
+						if (mRecordingDemoBuffer)
+						{
+							WriteDemoTimingBlock();
+							mDemoBuffer.WriteNumBits(0, 1);
+							mDemoBuffer.WriteNumBits(DEMO_MOUSE_ENTER, 5);
+						}
 
-                    return !mDeferredMessages.empty();
-                }
-            }
+						mMouseIn = true;
+						EnforceCursor();
+					}
 
-            goto LABEL_161;
-        }
+					switch (uMsg)
+					{
+					case WM_LBUTTONDOWN:
+						SetCapture(hWnd);
+						mWidgetManager->MouseDown(x, y, 1);
+						break;
+					case WM_RBUTTONDOWN:
+						SetCapture(hWnd);
+						mWidgetManager->MouseDown(x, y, -1);
+						break;
+					case WM_MBUTTONDOWN:
+						SetCapture(hWnd);
+						mWidgetManager->MouseDown(x, y, 3);
+						break;
+					case WM_LBUTTONDBLCLK:
+						SetCapture(hWnd);
+						mWidgetManager->MouseDown(x, y, 2);
+						break;
+					case WM_RBUTTONDBLCLK:
+						SetCapture(hWnd);
+						mWidgetManager->MouseDown(x, y, -2);
+						break;
+					case WM_LBUTTONUP:
+						if ((mWidgetManager->mDownButtons & ~1) == 0)
+							ReleaseCapture();
+						mWidgetManager->MouseUp(x, y, 1);
+						break;
+					case WM_RBUTTONUP:
+						if ((mWidgetManager->mDownButtons & ~2) == 0)
+							ReleaseCapture();
+						mWidgetManager->MouseUp(x, y, -1);
+						break;
+					case WM_MBUTTONUP:
+						if ((mWidgetManager->mDownButtons & ~4) == 0)
+							ReleaseCapture();
+						mWidgetManager->MouseUp(x, y, 3);
+						break;
+					}
+				}
+				break;
+			case WM_MOUSEWHEEL:
+				{
+					char aZDelta = ((short)HIWORD(wParam)) / 120;
+					if (mShowWidgetInspector)
+						mWidgetInspectorScrollOffset -= aZDelta;
+					else
+						mWidgetManager->MouseWheel(aZDelta);
+				}
+				break;
+			case WM_KEYDOWN:
+			case WM_SYSKEYDOWN:
+				mLastUserInputTick = mLastTimerTime;
 
-        switch (uMsg)
-        {
-            case WM_KEYUP:
-            case WM_SYSKEYUP:
-            {
-                mLastUserInputTick = mLastTimerTime;
-                mWidgetManager->KeyUp((KeyCode) wParam);
-                goto LABEL_101;
-            }
-            case WM_CHAR:
-            {
-                mLastUserInputTick = mLastTimerTime;
-                mWidgetManager->KeyChar((SexyChar) wParam);
-                goto LABEL_101;
-            }
-            case WM_SYSKEYDOWN:
-                goto LABEL_88;
-            case WM_TIMER:
-            {
-                if (!gInAssert && !mSEHOccured && mRunning)
-                {
-                    DWORD aTimeNow = GetTickCount();
-                    if (aTimeNow - mLastTimerTime > 500)
-                        mLastBigDelayTime = aTimeNow;
+				if (wParam == VK_RETURN)
+				{
+					if (uMsg == WM_SYSKEYDOWN && !mForceFullscreen && !mForceWindowed && mAllowAltEnter)
+					{
+						SwitchScreenMode(!mIsWindowed);
+						ClearKeysDown();
+						break;
+					}
+				}
+				else if ((wParam == 'D') && (mWidgetManager != NULL) && (mWidgetManager->mKeyDown[KEYCODE_CONTROL]) && (mWidgetManager->mKeyDown[KEYCODE_MENU]))
+				{
+					PlaySoundA("c:\\windows\\media\\Windows XP Menu Command.wav", NULL, SND_ASYNC);
+					mDebugKeysEnabled = !mDebugKeysEnabled;
+				}
 
-                    mLastTimerTime = aTimeNow;
+				if (!KeyDown((KeyCode)wParam))
+				{
+					mWidgetManager->KeyDown((KeyCode) wParam);
+					mWidgetManager->KeyMessageRaw(hWnd, uMsg, wParam, lParam);
+				}
+				break;
 
-                    if (mIsOpeningURL && aTimeNow - mLastBigDelayTime > 5000)
-                    {
-                        if (aTimeNow - mOpeningURLTime > 8000 && !mActive)
-                        {
-                            URLOpenSucceeded(mOpeningURL);
-                        }
-                        else if (aTimeNow - mOpeningURLTime > 12000 && mActive)
-                        {
-                            URLOpenFailed(mOpeningURL);
-                        }
-                    }
+			case WM_KEYUP:
+			case WM_SYSKEYUP:
+				mLastUserInputTick = mLastTimerTime;
+				mWidgetManager->KeyUp((KeyCode) wParam);
+				mWidgetManager->KeyMessageRaw(hWnd, uMsg, wParam, lParam);
+				break;
+			case WM_CHAR:
+				mLastUserInputTick = mLastTimerTime;
+				mWidgetManager->KeyChar((SexyChar) wParam);
+				mWidgetManager->KeyMessageRaw(hWnd, uMsg, wParam, lParam);
+				break;
+			case WM_MOVE:
+				{
+					if ((hWnd == mHWnd) && (mIsWindowed))
+					{
+						WINDOWPLACEMENT aWindowPlacment;
+						aWindowPlacment.length = sizeof(aWindowPlacment);
 
-                    RECT clientRect;
-                    GetClientRect(hWnd, &clientRect);
+						GetWindowPlacement(hWnd, &aWindowPlacment);
+						if ((aWindowPlacment.showCmd == SW_SHOW) ||
+							(aWindowPlacment.showCmd == SW_SHOWNORMAL))
+						{
+							mPreferredX = aWindowPlacment.rcNormalPosition.left;
+							mPreferredY = aWindowPlacment.rcNormalPosition.top;
+						}
+					}
+				}
+				break;
+			case WM_SIZE:
+				{
+					bool isMinimized = wParam == SIZE_MINIMIZED;
+					int aWidth = LOWORD(lParam);
+					int aHeight = HIWORD(lParam);
 
-                    POINT aULCorner = {0, 0};
-                    ClientToScreen(hWnd, &aULCorner);
+					if ((hWnd == mHWnd) && (!mShutdown) && (isMinimized != mMinimized))
+					{
+						mMinimized = isMinimized;
 
-                    POINT aBRCorner = {clientRect.right, clientRect.bottom};
-                    ClientToScreen(hWnd, &aBRCorner);
+						// We don't want any sounds (or music) playing while its minimized
+						if (mMinimized)
+						{
+							if (mMuteOnLostFocus)
+								Mute(true);
+						}
+						else
+						{
+							if (mMuteOnLostFocus)
+								Unmute(true);
 
-                    POINT aPoint;
-                    GetCursorPos(&aPoint);
+							mWidgetManager->MarkAllDirty();
+						}
+					}
 
-                    HWND aWindow = ::WindowFromPoint(aPoint);
-                    bool isMouseIn = (aWindow == hWnd) &&
-                        (aPoint.x >= aULCorner.x) && (aPoint.y >= aULCorner.y) &&
-                        (aPoint.x < aBRCorner.x) && (aPoint.y < aBRCorner.y);
+					RehupFocus();
+					if (wParam == SIZE_MAXIMIZED)
+						SwitchScreenMode(false);
+					else if ((wParam == SIZE_RESTORED) && (hWnd == mHWnd) && (mIsWindowed))
+					{
+						mPreferredWidth = aWidth;
+						mPreferredHeight = aHeight;
+					}
+				}
+				break;
+			case WM_TIMER:
+				if ((!gInAssert) && (!mSEHOccured) && (mRunning))
+				{
+					DWORD aTimeNow = GetTickCount();
+					if (aTimeNow - mLastTimerTime > 500)
+						mLastBigDelayTime = aTimeNow;
 
-                    if (mMouseIn != isMouseIn)
-                    {
-                        if (mRecordingDemoBuffer && !mShutdown)
-                        {
-                            WriteDemoTimingBlock();
-                            mDemoBuffer.WriteNumBits(0, 1);
+					mLastTimerTime = aTimeNow;
 
-                            if (isMouseIn)
-                                mDemoBuffer.WriteNumBits(DEMO_MOUSE_ENTER, 5);
-                            else
-                                mDemoBuffer.WriteNumBits(DEMO_MOUSE_EXIT, 5);
-                        }
+					if ((mIsOpeningURL) &&
+						(aTimeNow - mLastBigDelayTime > 5000))
+					{
+						if ((aTimeNow - mOpeningURLTime > 8000) && (!mActive))
+						{
+							//TODO: Have some demo message thing
+							URLOpenSucceeded(mOpeningURL);
+						}
+						else if ((aTimeNow - mOpeningURLTime > 12000) && (mActive))
+						{
+							URLOpenFailed(mOpeningURL);
+						}
+					}
 
-                        if (!isMouseIn)
-                        {
-                            int x = aPoint.x - aULCorner.x;
-                            int y = aPoint.y - aULCorner.y;
-                            mWidgetManager->RemapMouse(x, y);
-                            mWidgetManager->MouseExit(x, y);
-                        }
+					RECT aClientRect;
+					::GetClientRect(hWnd, &aClientRect);
 
-                        mMouseIn = isMouseIn;
-                        EnforceCursor();
+					POINT aULCorner = {0, 0};
+					::ClientToScreen(hWnd, &aULCorner);
 
-                        return !mDeferredMessages.empty();
-                    }
-                }
-                break;
-            }
+					POINT aBRCorner = {aClientRect.right, aClientRect.bottom};
+					::ClientToScreen(hWnd, &aBRCorner);
 
-            default:
-                goto LABEL_161;
-        }
-    }
+					POINT aPoint;
+					::GetCursorPos(&aPoint);
 
-    return !mDeferredMessages.empty();
+					HWND aWindow = ::WindowFromPoint(aPoint);
+					bool isMouseIn = (aWindow == hWnd) &&
+						(aPoint.x >= aULCorner.x) && (aPoint.y >= aULCorner.y) &&
+						(aPoint.x < aBRCorner.x) && (aPoint.y < aBRCorner.y);
+
+					if (mMouseIn != isMouseIn)
+					{
+						if ((mRecordingDemoBuffer) && (!mShutdown))
+						{
+							WriteDemoTimingBlock();
+							mDemoBuffer.WriteNumBits(0, 1);
+
+							if (isMouseIn)
+								mDemoBuffer.WriteNumBits(DEMO_MOUSE_ENTER, 5);
+							else
+								mDemoBuffer.WriteNumBits(DEMO_MOUSE_EXIT, 5);
+						}
+
+						if (!isMouseIn)
+						{
+							int x = aPoint.x - aULCorner.x;
+							int y = aPoint.y - aULCorner.y;
+							mWidgetManager->RemapMouse(x, y);
+							mWidgetManager->MouseExit(x, y);
+						}
+
+						mMouseIn = isMouseIn;
+						EnforceCursor();
+					}
+				}
+				break;
+
+			case WM_SYSCOLORCHANGE:
+			case WM_DISPLAYCHANGE:
+				mWidgetManager->SysColorChangedAll();
+				mWidgetManager->MarkAllDirty();
+				break;
+			}
+		}
+
+		switch (uMsg)
+		{
+		case WM_CLOSE:
+			if ((hWnd == mHWnd) || (hWnd == mInvisHWnd))
+			{
+				// This should short-circuit all demo calls, otherwise we will get
+				//  all sorts of weird asserts because we are changing
+				//  program flow
+				mManualShutdown = true;
+
+				Shutdown();
+			}
+			break;
+		}
+
+		if (singleMessage)
+			break;
+	}
+
+	return (mDeferredMessages.size() > 0);
 }
 
 void SexyAppBase::UpdateFTimeAcc()
