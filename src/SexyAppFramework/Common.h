@@ -162,6 +162,9 @@ namespace Sexy
     std::wstring XMLDecodeString(const std::wstring& theString);
     std::wstring XMLEncodeString(const std::wstring& theString);
 
+    bool Deltree(const std::string& thePath);
+    bool FileExists(const std::string& theFileName);
+    void MkDir(const std::string& theDir);
     std::string GetFileName(const std::string& thePath, bool noExtension = false);
     std::string GetFileDir(const std::string& thePath, bool withSlash = false);
 
@@ -170,6 +173,9 @@ namespace Sexy
     std::string GetCurDir();
     std::string GetFullPath(const std::string& theRelPath);
     std::string GetPathFrom(const std::string& theRelPath, const std::string& theDir);
+
+    int GetNextUTF8CharFromStream(const char** theBuffer, int theLen, wchar_t* theChar);
+    std::wstring UTF8StringToWString(const std::string& theUTF8String);
 
     std::string GetOSVersionString();
     void GetProcessorInfoStrings(std::vector<std::string>& strings);

@@ -40,10 +40,16 @@ namespace Sexy
 
         //static BrowserLib::IwebApi* sWebApi; // TODO: Implement
 
+        static std::wstring sCookieStoreFileName;
+        static std::wstring sCacheDir;
+
     public:
         // TODO: Implement
 
         void RegisterCallback(const std::string& theName);
+
+        static void SetCookieStoreFileName(const std::wstring& theName) { sCookieStoreFileName = theName; }
+        static void SetCacheDir(const std::wstring& dir) { sCacheDir = dir; }
     };
 
     class CustomBrowserWidget : public WebBrowserWidget, Bej3ButtonListener

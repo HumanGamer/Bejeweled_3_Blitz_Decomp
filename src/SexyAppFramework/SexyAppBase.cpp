@@ -3401,6 +3401,13 @@ void SexyAppBase::ShowResourceError(bool doExit)
         DoExit(0);
 }
 
+bool SexyAppBase::WriteBufferToFile(const std::string& theFileName, const Buffer* theBuffer)
+{
+	// TODO: Copied from PopcapFramework 1.34, needs to be verified against original binary
+
+	return WriteBytesToFile(theFileName,theBuffer->GetDataPtr(),theBuffer->GetDataLen());
+}
+
 bool SexyAppBase::ReadBufferFromFile(const std::string& theFileName, Buffer* theBuffer, bool dontWriteToDemo)
 {
 	if ((mPlayingDemoBuffer) && (!dontWriteToDemo))
@@ -3514,6 +3521,58 @@ bool SexyAppBase::ReadBufferFromFile(const std::string& theFileName, Buffer* the
 
 		return true;
 	}
+}
+
+bool SexyAppBase::WriteBytesToFile(const std::string& theFileName, const void *theData, unsigned long theDataLen)
+{
+	// TODO: Copied from PopcapFramework 1.34, needs to be verified against original binary
+
+	if (mPlayingDemoBuffer)
+	{
+		if (mManualShutdown)
+			return true;
+
+		PrepareDemoCommand(true);
+		mDemoNeedsCommand = true;
+
+		DBG_ASSERTE(!mDemoIsShortCmd);
+		DBG_ASSERTE(mDemoCmdNum == DEMO_FILE_WRITE);
+
+		bool success = mDemoBuffer.ReadNumBits(1, false) != 0;
+		if (!success)
+			return false;
+
+		return true;
+	}
+
+	MkDir(GetFileDir(theFileName));
+	FILE* aFP = fopen(theFileName.c_str(), "w+b");
+
+	if (aFP == nullptr)
+	{
+		if (mRecordingDemoBuffer)
+		{
+			WriteDemoTimingBlock();
+			mDemoBuffer.WriteNumBits(0, 1);
+			mDemoBuffer.WriteNumBits(DEMO_FILE_WRITE, 5);
+			mDemoBuffer.WriteNumBits(0, 1); // failure
+		}
+
+		return false;
+	}
+
+	fwrite(theData, 1, theDataLen, aFP);
+	fclose(aFP);
+
+	if (mRecordingDemoBuffer)
+	{
+		WriteDemoTimingBlock();
+		mDemoBuffer.WriteNumBits(0, 1);
+		mDemoBuffer.WriteNumBits(DEMO_FILE_WRITE, 5);
+		mDemoBuffer.WriteNumBits(1, 1); // success
+	}
+
+	return true;
 }
 
 void SexyAppBase::SetBoolean(const std::string& theId, bool theValue)
@@ -3633,10 +3692,46 @@ SexyString SexyAppBase::GetString(const std::string& theId, const SexyString& th
         return theDefault;
 }
 
+bool SexyAppBase::RegistryReadString(const std::string &theValueName, std::string *theString)
+{
+	// TODO: Implement
+	return false;
+}
+
+bool SexyAppBase::RegistryReadString(const std::string &theValueName, std::wstring *theString)
+{
+	// TODO: Implement
+	return false;
+}
+
+bool SexyAppBase::RegistryReadInteger(const std::string &theValueName, int *theValue)
+{
+	// TODO: Implement
+	return false;
+}
+
 bool SexyAppBase::RegistryReadBoolean(const std::string& theKey, bool* theValue)
 {
     // TODO: Implement
     return false;
+}
+
+bool SexyAppBase::RegistryWriteString(const std::string &theValueName, const std::string &theString)
+{
+	// TODO: Implement
+	return false;
+}
+
+bool SexyAppBase::RegistryWriteString(const std::string &theValueName, const std::wstring &theString)
+{
+	// TODO: Implement
+	return false;
+}
+
+bool SexyAppBase::RegistryWriteInteger(const std::string &theValueName, int theValue)
+{
+	// TODO: Implement
+	return false;
 }
 
 bool SexyAppBase::PrepareDemoCommand(bool required)

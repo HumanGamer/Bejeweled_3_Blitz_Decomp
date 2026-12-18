@@ -146,14 +146,17 @@ namespace Sexy
         std::string mWantOpenURL;
 
     public:
-        FacebookWidget();
+        FacebookWidget(bool unknown = false); // TODO: Constant folded bool
         ~FacebookWidget() override;
 
         // TODO: Implement
 
+        void ClearFriends();
+
         void ButtonDepress(int theId) override;
 
         void CreateBrowsers();
+        void DestroyBrowsers();
 
         void CloseBrowser();
 

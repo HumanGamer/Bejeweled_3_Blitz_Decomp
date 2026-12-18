@@ -19,5 +19,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         delete gApp;
     }
 
+    delete gApp;
+
     return 0;
 }

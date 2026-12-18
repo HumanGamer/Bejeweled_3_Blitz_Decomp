@@ -20,6 +20,8 @@ target_sources(${PROJECT_NAME} PRIVATE
     MainMenu.h
     Board.cpp
     Board.h
+    BlitzBoard.cpp
+    BlitzBoard.h
     Menu.cpp
     Menu.h
     BoostWidget.cpp
@@ -54,6 +56,8 @@ target_sources(${PROJECT_NAME} PRIVATE
     UserSelectionDialog.h
     WebBrowserWidget.cpp
     WebBrowserWidget.h
+    ReplayRenderer.cpp
+    ReplayRenderer.h
     GraphicsRecorder.cpp
     GraphicsRecorder.h
     UnderDialogWidget.cpp

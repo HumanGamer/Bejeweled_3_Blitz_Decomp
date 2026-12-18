@@ -1,12 +1,14 @@
 #include "FacebookWidget.h"
 
+#include "BlitzBoard.h"
+#include "ReplayRenderer.h"
 #include "Resources.h"
 
 using namespace Sexy;
 
 SecondaryListener Sexy::gSecondaryListener;
 
-FacebookWidget::FacebookWidget()
+FacebookWidget::FacebookWidget(bool unknown) // TODO: Constant folded bool
 {
     mMyId = 0;
     mMyCoins = 0;
@@ -50,7 +52,17 @@ FacebookWidget::FacebookWidget()
 
 FacebookWidget::~FacebookWidget()
 {
-    // TODO: Implement
+	if (mReplayRenderer != nullptr)
+		delete mReplayRenderer->mBoard;
+	delete mReplayRenderer;
+
+	ClearFriends();
+	RemoveAllWidgets(true, false);
+}
+
+void FacebookWidget::ClearFriends()
+{
+	// TODO: Implement
 }
 
 void FacebookWidget::ButtonDepress(int theId)
@@ -110,6 +122,21 @@ void FacebookWidget::CreateBrowsers()
 		aBrowser->RegisterCallback("SetBuyCoinsURL");
 		aBrowser->RegisterCallback("RecordsFailed");
 		aBrowser->RegisterCallback("LoginComplete");
+	}
+}
+
+void FacebookWidget::DestroyBrowsers()
+{
+	for (int i = 0; i < 2; i++)
+	{
+		if (mWebBrowserWidgets[i] != nullptr)
+		{
+			if (mWebBrowserWidgets[i]->mParent != nullptr)
+				mWebBrowserWidgets[i]->mParent->RemoveWidget(mWebBrowserWidgets[i]);
+
+			delete mWebBrowserWidgets[i];
+			mWebBrowserWidgets[i] = nullptr;
+		}
 	}
 }
 

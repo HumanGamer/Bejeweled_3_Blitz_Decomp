@@ -202,7 +202,51 @@ Bej3App::Bej3App()
 
 Bej3App::~Bej3App()
 {
-    // TODO: Implement
+    // Give pending Facebook commands up to ~4 seconds to drain
+    for (int i = 0; i < 200; i++)
+    {
+        if ((gSecondaryListener.mState == 0) && (mFacebookWidget->mQueuedFacebookCommandVector.empty()))
+            break;
+
+        mWidgetManager->mUpdateCnt++;
+        ModalFlags aModalFlags;
+        mWidgetManager->InitModalFlags(&aModalFlags);
+        mFacebookWidget->UpdateAll(&aModalFlags);
+        Sleep(20);
+    }
+
+    // Cancel an outstanding stats web request
+    if (mStatsGetHandle != (uint) -1)
+    {
+        // TODO: This is likely an inlined PopDRMComm function
+        PopDRMComm::Web* aWeb = mDRMComm->mWeb;
+        if (IsWindow(aWeb->mComm->mDRMHwnd))
+            SendMessageA(aWeb->mComm->mDRMHwnd, aWeb->mFinishGetMsg, mStatsGetHandle, 0);
+        mStatsGetHandle = (uint) -1;
+    }
+
+    if (mFacebookWidget != nullptr)
+    {
+        if (mFacebookWidget->mParent != nullptr)
+            mFacebookWidget->mParent->RemoveWidget(mFacebookWidget);
+        delete mFacebookWidget;
+        mFacebookWidget = nullptr;
+    }
+
+    if (mShrunkenGems != nullptr)
+    {
+        for (int i = 0; i < 7; i++)
+            for (int j = 0; j < 15; j++)
+                delete mShrunkenGems[i][j];
+    }
+
+    delete mProfile;
+    delete mTempleObject;
+    delete mBlitzBackground;
+    delete mBlitzBackgroundLo;
+    delete mBlitzBackgroundReplay;
+    delete mHighScores;
+    delete mDRMComm;
 }
 
 void Bej3App::Init()
@@ -239,6 +283,14 @@ void Bej3App::Init()
     // TODO: Implement
 
     mProfile = new Profile();
+    std::wstring profileName = L"Test";
+    mProfile->ReadProfileList(profileName);
+    RegistryReadString("LastUser", &profileName);
+    if (!mProfile->LoadProfile(profileName))
+        mProfile->GetAnyProfile();
+
+    std::wstring profileDir = StringToWString(mProfile->GetProfileDir(mProfile->mProfileName));
+    std::wstring cookieFile = profileDir + L"\\cookies.dat";
 
     // TODO: Implement
 
@@ -488,7 +540,22 @@ void Bej3App::DoWelcomeDialog()
 
 void Bej3App::UserChanged()
 {
-    // TODO: Implement
+    mFacebookWidget->DestroyBrowsers();
+
+    WebBrowserWidget::SetCookieStoreFileName(StringToWString(mProfile->GetProfileDir(mProfile->mProfileName)) + L"\\cookies.dat");
+    WebBrowserWidget::SetCacheDir(StringToWString(GetFullPath(mProfile->GetProfileDir(mProfile->mProfileName))) + L"\\webcache");
+
+    mFacebookWidget->CreateBrowsers();
+
+    if (mBoard != nullptr)
+        mFacebookWidget->mDeferredCloseBrowserCmd = "MainMenu";
+
+    if (mProfile->mFacebookAutoLogin)
+    {
+        mFacebookWidget->Login();
+        gApp->mMainMenu->mWantsLoginScreen = false;
+        gApp->mMainMenu->mFirstLoginRotate = false;
+    }
 }
 
 void Bej3App::ShowBoostWidget(int theX, int theY, WidgetContainer *theParent, bool slideIn)

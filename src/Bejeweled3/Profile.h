@@ -41,15 +41,37 @@ namespace Sexy
         int mOfflineBoostCounts[NUM_BOOSTS];
         WStringWStringMap mLocalDataMap;
 
+    protected:
+        void ClearProfile();
+
+        bool LoadProfileHelper(const std::wstring& theProfileName);
+
     public:
-        // TODO: Implement
+        Profile();
+        ~Profile();
 
         bool CreateProfile(const std::wstring& theProfileName, bool clearProfile);
 
         void ReadProfileList(std::wstring& theProfileList);
+        void WriteProfileList();
 
         bool LoadProfile(const std::wstring& theProfileName);
 
+        bool ListAddName(const std::wstring& theName);
+        bool ListRemoveName(const std::wstring& theName);
+
+        bool WriteProfile();
+
+        bool DeleteProfile(const std::wstring& theProfileName);
+
+        float GetRankAtPoints(int64 thePoints);
+
+        bool GetAnyProfile();
+
+        void MoveProfileFilesHelper(const std::string& theFrom, const std::string& theTo);
+        void MoveProfileFiles();
+
         std::wstring GetProfile(int id);
+        std::string GetProfileDir(const std::wstring& theProfileName);
     };
 }

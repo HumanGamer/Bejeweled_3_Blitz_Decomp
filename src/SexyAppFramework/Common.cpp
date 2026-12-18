@@ -663,6 +663,92 @@ bool Sexy::StringToDouble(const std::wstring theString, double* theDoubleVal)
 	return true;
 }
 
+bool Sexy::Deltree(const std::string& thePath)
+{
+	// TODO: Copied from PopcapFramework 1.34, needs to be verified against original binary
+
+	bool success = true;
+
+	std::string aSourceDir = thePath;
+
+	if (aSourceDir.length() < 2)
+		return false;
+
+	if ((aSourceDir[aSourceDir.length() - 1] != '\\') ||
+		(aSourceDir[aSourceDir.length() - 1] != '/'))
+		aSourceDir += "\\";
+
+	WIN32_FIND_DATAA aFindData;
+
+	HANDLE aFindHandle = FindFirstFileA((aSourceDir + "*.*").c_str(), &aFindData);
+	if (aFindHandle == INVALID_HANDLE_VALUE)
+		return false;
+
+	do
+	{
+		if ((aFindData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0)
+		{
+			if ((strcmp(aFindData.cFileName, ".") != 0) &&
+				(strcmp(aFindData.cFileName, "..") != 0))
+			{
+				// Follow the directory
+				if (!Deltree(aSourceDir + aFindData.cFileName))
+					success = false;
+			}
+		}
+		else
+		{
+			std::string aFullName = aSourceDir + aFindData.cFileName;
+			if (!DeleteFileA(aFullName.c_str()))
+				success = false;
+		}
+	}
+	while (FindNextFileA(aFindHandle, &aFindData));
+	FindClose(aFindHandle);
+
+	if (rmdir(thePath.c_str()) == 0)
+		success = false;
+
+	return success;
+}
+
+bool Sexy::FileExists(const std::string& theFileName)
+{
+	// TODO: Copied from PopcapFramework 1.34, needs to be verified against original binary
+
+	WIN32_FIND_DATAA aFindData;
+
+	HANDLE aFindHandle = FindFirstFileA(theFileName.c_str(), &aFindData);
+	if (aFindHandle == INVALID_HANDLE_VALUE)
+		return false;
+
+	FindClose(aFindHandle);
+	return true;
+}
+
+void Sexy::MkDir(const std::string& theDir)
+{
+	// TODO: Copied from PopcapFramework 1.34, needs to be verified against original binary
+
+	std::string aPath = theDir;
+
+	int aCurPos = 0;
+	for (;;)
+	{
+		int aSlashPos = aPath.find_first_of("\\/", aCurPos);
+		if (aSlashPos == -1)
+		{
+			_mkdir(aPath.c_str());
+			break;
+		}
+
+		aCurPos = aSlashPos+1;
+
+		std::string aCurPath = aPath.substr(0, aSlashPos);
+		_mkdir(aCurPath.c_str());
+	}
+}
+
 std::string Sexy::GetFileName(const std::string& thePath, bool noExtension)
 {
     // TODO: Copied from PopcapFramework 1.34, needs to be verified against decomp
@@ -824,6 +910,113 @@ std::string Sexy::GetPathFrom(const std::string& theRelPath, const std::string& 
 	}
 
 	return aNewPath;
+}
+
+int Sexy::GetNextUTF8CharFromStream(const char** theBuffer, int theLen, wchar_t* theChar)
+{
+	static const ushort aMaskData[] = { 0xC0, 0xE0, 0xF0, 0xF8, 0xFC };
+
+	if (theLen == 0)
+		return 0;
+
+	const char* aBuffer = *theBuffer;
+	int aTempChar = (int) (uchar) *aBuffer++;
+
+	if ((aTempChar & 0x80) != 0)
+	{
+		if ((aTempChar & 0xC0) != 0xC0)
+			return 0; // stray continuation byte
+
+		int aBytesRead[6];
+		int* aBytesReadPtr = &aBytesRead[0];
+		*aBytesReadPtr++ = aTempChar;
+
+		int aLen;
+		for (aLen = 0; aLen < (int) (sizeof(aMaskData) / sizeof(*aMaskData)); ++aLen)
+		{
+			if ((aTempChar & aMaskData[aLen]) == ((aMaskData[aLen] << 1) & aMaskData[aLen]))
+				break;
+		}
+		if (aLen >= (int) (sizeof(aMaskData) / sizeof(*aMaskData)))
+			return 0;
+
+		aTempChar &= ~aMaskData[aLen];
+		int aTotalLen = aLen + 1;
+		if ((aTotalLen < 2) || (aTotalLen > 6))
+			return 0;
+
+		while ((aLen > 0) && ((aBuffer - *theBuffer) < theLen))
+		{
+			int anExtraChar = (int) (uchar) *aBuffer++;
+			if ((anExtraChar & 0xC0) != 0x80)
+				return 0; // bad continuation byte
+
+			*aBytesReadPtr++ = anExtraChar;
+			aTempChar = (aTempChar << 6) | (anExtraChar & 0x3F);
+			--aLen;
+		}
+		if (aLen > 0)
+			return 0; // ran out of data
+
+		// Reject overlong encodings
+		switch (aTotalLen)
+		{
+		case 2:
+			if ((aBytesRead[0] & 0x3E) == 0)
+				return 0;
+			break;
+		case 3:
+			if (((aBytesRead[0] & 0x1F) == 0) && ((aBytesRead[1] & 0x20) == 0))
+				return 0;
+			break;
+		case 4:
+			if (((aBytesRead[0] & 0x0F) == 0) && ((aBytesRead[1] & 0x30) == 0))
+				return 0;
+			break;
+		case 5:
+			if (((aBytesRead[0] & 0x07) == 0) && ((aBytesRead[1] & 0x38) == 0))
+				return 0;
+			break;
+		case 6:
+			if (((aBytesRead[0] & 0x03) == 0) && ((aBytesRead[1] & 0x3C) == 0))
+				return 0;
+			break;
+		default:
+			abort();
+		}
+	}
+
+	// Reject surrogates and the non-characters U+FFFE / U+FFFF
+	if (((aTempChar >= 0xD800) && (aTempChar <= 0xDFFF)) || ((aTempChar >= 0xFFFE) && (aTempChar <= 0xFFFF)))
+		return 0;
+
+	*theChar = (wchar_t) aTempChar;
+
+	int aConsumed = (int) (aBuffer - *theBuffer);
+	*theBuffer = aBuffer;
+	return aConsumed;
+}
+
+std::wstring Sexy::UTF8StringToWString(const std::string& theUTF8String)
+{
+	std::wstring aString;
+
+	const char* aData = theUTF8String.c_str();
+	int aLen = (int) theUTF8String.length();
+	const char* aDataEnd = aData + aLen;
+
+	while ((aLen > 0) && (aData < aDataEnd))
+	{
+		wchar_t aChar = 0;
+		int aConsumed = GetNextUTF8CharFromStream(&aData, aLen, &aChar);
+		if (aConsumed == 0)
+			break;
+		aLen -= aConsumed;
+
+		aString += aChar;
+	}
+
+	return aString;
 }
 
 SexyString Sexy::CommaSeperate(int theValue)

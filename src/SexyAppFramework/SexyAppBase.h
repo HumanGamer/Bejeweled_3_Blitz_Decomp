@@ -491,7 +491,10 @@ namespace Sexy
         void LoadResourceManifest();
         void ShowResourceError(bool doExit = false);
 
+        // File access methods
+        bool WriteBufferToFile(const std::string& theFileName, const Buffer* theBuffer);
         bool ReadBufferFromFile(const std::string& theFileName, Buffer* theBuffer, bool dontWriteToDemo = false);//UNICODE
+        bool WriteBytesToFile(const std::string& theFileName, const void *theData, unsigned long theDataLen);
 
         void SetBoolean(const std::string& theId, bool theValue);
         void SetInteger(const std::string& theId, int theValue);
@@ -507,7 +510,15 @@ namespace Sexy
         SexyString GetString(const std::string& theId);
         SexyString GetString(const std::string& theId, const SexyString& theDefault);
 
+        // Registry access methods
+        bool RegistryReadString(const std::string& theValueName, std::string* theString);
+        bool RegistryReadString(const std::string& theValueName, std::wstring* theString);
+        bool RegistryReadInteger(const std::string& theValueName, int* theValue);
         bool RegistryReadBoolean(const std::string& theValueName, bool* theValue);
+        // TODO: Implement
+        bool RegistryWriteString(const std::string& theValueName, const std::string& theString);
+        bool RegistryWriteString(const std::string& theValueName, const std::wstring& theString);
+        bool RegistryWriteInteger(const std::string& theValueName, int theValue);
 
         // Demo access methods
         bool PrepareDemoCommand(bool required);

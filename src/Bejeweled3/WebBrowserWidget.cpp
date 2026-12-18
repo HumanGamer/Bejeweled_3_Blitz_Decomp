@@ -2,6 +2,9 @@
 
 using namespace Sexy;
 
+std::wstring WebBrowserWidget::sCookieStoreFileName;
+std::wstring WebBrowserWidget::sCacheDir;
+
 void WebBrowserWidget::RegisterCallback(const std::string &theName)
 {
     // TODO: Implement

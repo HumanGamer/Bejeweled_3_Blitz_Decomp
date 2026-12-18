@@ -21,39 +21,40 @@ namespace Sexy
     	void SeekFront() const;
 		void Clear();
 
-        // TODO: Implement
-
+    	void FromWebString(const std::string& theString);
     	void WriteByte(uchar theByte);
         void WriteNumBits(int theNum, int theBits);
-        // TODO: Implement
+		static int GetBitsRequired(int theNum, bool isSigned);
     	void WriteBoolean(bool theBool);
     	void WriteShort(short theShort);
     	void WriteLong(long theLong);
-
-        // TODO: Implement
-
+    	void WriteString(const std::string& theString);
+    	void WriteUTF8String(const std::wstring& theString);
+    	void WriteLine(const std::string& theString);
+    	void WriteBuffer(const ByteVector& theBuffer);
     	void WriteBytes(const uchar* theByte, int theCount);
     	void SetData(const ByteVector& theBuffer);
     	void SetData(uchar* thePtr, int theCount);
 
-        // TODO: Implement
-
+    	std::string ToWebString() const;
     	std::wstring UTF8ToWideString() const;
         uchar ReadByte() const;
 	    int ReadNumBits(int theBits, bool isSigned) const;
         bool ReadBoolean() const;
 	    short ReadShort() const;
 	    long ReadLong() const;
-
-    	// TODO: Implement
+    	std::string ReadString() const;
+    	std::wstring ReadUTF8String() const;
+    	std::string ReadLine() const;
+    	void ReadBytes(uchar* theData, int theLen) const;
+    	void ReadBuffer(ByteVector* theByteVector) const;
 
     	const uchar* GetDataPtr() const;
     	int GetDataLen() const;
-
-    	// TODO: Implement
+    	int GetDataLenBits() const;
+    	ulong GetCRC32(ulong theSeed = 0) const;
 
 		bool AtEnd() const;
-
-    	// TODO: Implement
+		bool PastEnd() const;
     };
 }
