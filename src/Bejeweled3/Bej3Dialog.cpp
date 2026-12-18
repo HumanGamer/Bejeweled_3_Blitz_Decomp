@@ -5,6 +5,8 @@
 #include "DialogButton.h"
 #include "Image.h"
 #include "Resources.h"
+#include "SexyMatrix.h"
+#include "Tooltip.h"
 #include "Utils.h"
 #include "WidgetManager.h"
 
@@ -162,7 +164,12 @@ void Bej3Dialog::PreDraw(Graphics *g)
 
     if (mScale.GetOutVal() != 1.0 && g3D != nullptr)
     {
-        // TODO: Implement
+        SexyTransform2D transform;
+        transform.Translate(gApp->mScreenBounds.mX - (mWidth / 2 + mX), -mY - mHeight / 2);
+        transform.Scale(mScale.GetOutVal(), mScale.GetOutVal());
+        transform.Translate(mWidth / 2 + mX - gApp->mScreenBounds.mX, mHeight / 2 + mY);
+
+        g3D->PushTransform(transform);
     }
 
     Utils::SetFontLayerColor((ImageFont*)mHeaderFont, "OUTLINE", Color(64, 0, 32));
@@ -240,7 +247,14 @@ void Bej3DialogButton::Update()
     ButtonWidget::Update();
     if (mIsOver && !mTooltip.empty())
     {
-        // TODO: Implement
+        gApp->mTooltipManager->RequestTooltip(
+            this,
+            mTooltipHeader,
+            _S("^FFAACC^") + mTooltip,
+            Point(mX + mWidth / 2, mY),
+            S(400),
+            TooltipManager::TOOLTIP_ARROW_DOWN,
+            10);
     }
 }
 
