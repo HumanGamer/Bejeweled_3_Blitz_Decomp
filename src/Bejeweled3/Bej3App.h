@@ -202,6 +202,8 @@ namespace Sexy
         void DrawMoney(Graphics* g, long theMoney, int theX, int theY, bool useDefaultFont, bool forceOfflineDraw);
 
         void DrawWaiter(Graphics* g, int theX, int theY, int theUpdateCnt, int theAlpha);
+
+        Dialog *NewDialog(int theDialogId, bool isModal, const SexyString &theDialogHeader, const SexyString &theDialogLines, const SexyString &theDialogFooter, int theButtonMode) override;
     };
 
     extern Bej3App* gApp;

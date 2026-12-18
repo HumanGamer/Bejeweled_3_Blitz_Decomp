@@ -17,6 +17,7 @@
 #include "Resources.h"
 #include "SWTri.h"
 #include "UnderDialogWidget.h"
+#include "UserSelectionDialog.h"
 #include "Utils.h"
 #include "WelcomeDialog.h"
 #include "WidgetManager.h"
@@ -348,6 +349,52 @@ void Bej3App::DialogButtonDepress(int theDialogId, int theButtonId)
     switch (theDialogId)
     {
         // TODO: Implement
+        case DIALOG_NEW_USER:
+        {
+            NewUserDialog* dlg = (NewUserDialog*)GetDialog(theDialogId);
+            UserSelectionDialog* userSelect = (UserSelectionDialog*)GetDialog(DIALOG_USER_SELECTION);
+            SexyString name = Trim(dlg->GetName());
+
+            if (theButtonId == Dialog::ID_YES)
+            {
+                if (name.empty())
+                {
+                    gApp->DoDialog(DIALOG_INFO, true, _S("ENTER NAME"), _S("You must enter your name!"), _S("OK"), Dialog::BUTTONS_FOOTER);
+                    break;
+                }
+
+                mFacebookWidget->Logout();
+
+                if (!mProfile->CreateProfile(name, true))
+                    break;
+
+                if (userSelect != nullptr)
+                {
+                    userSelect->ClearUserList();
+                    for (int i = 0; i < mProfile->mProfileList.size(); i++)
+                    {
+                        SexyString& profile = mProfile->mProfileList[i];
+                        userSelect->AddUser(profile);
+                    }
+                }
+
+                UserChanged();
+
+                if (userSelect != nullptr)
+                    userSelect->SetCurrentUser(mProfile->mProfileName);
+            }
+            else if (theButtonId == 0)
+            {
+                mLastUser = mProfile->mProfileName;
+                mProfile->CreateProfile(_S(""), true);
+                UserChanged();
+                mCreatingFBUser = true;
+                mFacebookWidget->Login();
+            }
+
+            dlg->Kill();
+            break;
+        }
         case DIALOG_FB_WELCOME:
         {
             FBWelcomeDialog* dlg = (FBWelcomeDialog*)GetDialog(theDialogId);
@@ -373,7 +420,12 @@ void Bej3App::DialogButtonDepress(int theDialogId, int theButtonId)
         // TODO: Implement
 
         default:
+        {
+            // TODO: Is it possible to have a non Bej3Dialog here? If so this might be wrong.
+            Bej3Dialog* dlg = (Bej3Dialog*)GetDialog(theDialogId);
+            dlg->Kill();
             break;
+        }
     }
 }
 
@@ -496,4 +548,9 @@ void Bej3App::DrawWaiter(Graphics* g, int theX, int theY, int theUpdateCnt, int 
     g->DrawImage(IMAGE_WAIT_BRIGHT, theX + ImgXOfs(IMAGE_WAIT_BRIGHT_ID) - aHalfWidth, theY + ImgYOfs(IMAGE_WAIT_BRIGHT_ID) - aHalfHeight);
 
     g->PopState();
+}
+
+Dialog *Bej3App::NewDialog(int theDialogId, bool isModal, const SexyString &theDialogHeader, const SexyString &theDialogLines, const SexyString &theDialogFooter, int theButtonMode)
+{
+    return new Bej3Dialog(IMAGE_DIALOG_BACKGROUND, IMAGE_DIALOG_BUTTON, theDialogId, isModal, theDialogHeader, theDialogLines, theDialogFooter, theButtonMode);
 }

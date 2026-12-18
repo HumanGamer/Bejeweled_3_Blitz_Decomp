@@ -50,6 +50,8 @@ target_sources(${PROJECT_NAME} PRIVATE
     FBWelcomeDialog.h
     NewUserDialog.cpp
     NewUserDialog.h
+    UserSelectionDialog.cpp
+    UserSelectionDialog.h
     WebBrowserWidget.cpp
     WebBrowserWidget.h
     GraphicsRecorder.cpp
