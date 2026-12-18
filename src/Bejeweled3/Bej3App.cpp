@@ -488,7 +488,7 @@ void Bej3App::DoWelcomeDialog()
 
 void Bej3App::UserChanged()
 {
-    // TODO: Implemented
+    // TODO: Implement
 }
 
 void Bej3App::ShowBoostWidget(int theX, int theY, WidgetContainer *theParent, bool slideIn)
