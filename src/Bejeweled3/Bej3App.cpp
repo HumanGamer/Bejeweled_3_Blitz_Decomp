@@ -193,7 +193,7 @@ Bej3App::Bej3App()
 
     mDRMComm = new PopDRMComm();
 
-    // TODO: Could this be an inlined function?
+    // TODO: This is an inlined PopDRMComm function (Confirmed by Bejeweled Twist)
     if (!mDRMComm->mConnected)
     {
         mDRMComm->mEvent = CreateEvent(nullptr, false, false, nullptr);
@@ -269,7 +269,7 @@ void Bej3App::Init()
 
     if (!mBuildUnlocked)
     {
-        // TODO: Is this an inlined function?
+        // TODO: This is an inlined PopDRMComm function (Confirmed by Bejeweled Twist)
         if (IsWindow(mDRMComm->mDRMHwnd))
         {
             mIsRegistered = SendMessage(mDRMComm->mDRMHwnd, mDRMComm->mQueryMsg, 4, 0) != 0;
