@@ -121,6 +121,12 @@ bool SexyApp::CheckSignature(const Buffer &theBuffer, const std::string &theFile
     return true;
 }
 
+void SexyApp::UpdateFrames()
+{
+    SexyAppBase::UpdateFrames();
+    mInternetManager->Update();
+}
+
 void SexyApp::Init()
 {
     SexyString crashMessage =

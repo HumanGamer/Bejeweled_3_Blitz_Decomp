@@ -35,6 +35,8 @@ namespace Sexy
         virtual ~InternetManager();
 
         void Init();
+
+        void Update();
     };
 
     enum AdType

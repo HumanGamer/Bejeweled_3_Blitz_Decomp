@@ -5,6 +5,7 @@
 #include <__msvc_filebuf.hpp>
 
 #include "Background.h"
+#include "Board.h"
 #include "BoostWidget.h"
 #include "CustomBassMusicInterface.h"
 #include "Debug.h"
@@ -12,6 +13,7 @@
 #include "FacebookWidget.h"
 #include "FBWelcomeDialog.h"
 #include "GraphicsRecorder.h"
+#include "HelpDialog.h"
 #include "HighScores.h"
 #include "MainMenu.h"
 #include "PopDRMComm.h"
@@ -554,7 +556,31 @@ void Bej3App::DialogButtonDepress(int theDialogId, int theButtonId)
 {
     switch (theDialogId)
     {
-        // TODO: Implement
+        case DIALOG_QUIT:
+        {
+            if (theButtonId == Dialog::ID_YES)
+                QueueQuit();
+
+            Bej3Dialog* dlg = (Bej3Dialog*)GetDialog(theDialogId);
+            dlg->Kill();
+            break;
+        }
+        case DIALOG_HELP:
+        {
+            if (mBoard == nullptr)
+            {
+                HelpDialog* dlg = (HelpDialog*)GetDialog(theDialogId);
+                if (dlg->mShowCheckbox)
+                {
+                    dlg->Kill();
+                    mMainMenu->StartGame();
+                }
+            }
+
+            Bej3Dialog* dlg = (Bej3Dialog*)GetDialog(theDialogId);
+            dlg->Kill();
+            break;
+        }
         case DIALOG_NEW_USER:
         {
             NewUserDialog* dlg = (NewUserDialog*)GetDialog(theDialogId);
@@ -804,6 +830,47 @@ void Bej3App::DrawWaiter(Graphics* g, int theX, int theY, int theUpdateCnt, int 
     g->DrawImage(IMAGE_WAIT_BRIGHT, theX + ImgXOfs(IMAGE_WAIT_BRIGHT_ID) - aHalfWidth, theY + ImgYOfs(IMAGE_WAIT_BRIGHT_ID) - aHalfHeight);
 
     g->PopState();
+}
+
+void Bej3App::QueueQuit()
+{
+    if (mQuitCountdown == 0)
+    {
+        mQuitCountdown = 125;
+        PlayVoice(SOUND_VOICE_GOODBYE, -2, 1.0, 0);
+    }
+}
+
+void Bej3App::UpdateFrames()
+{
+    // TODO: Implement
+
+    if (mHasFocus || !mFocusedAfterLoad || GetDialog(DIALOG_FACEBOOK_SAVE_REPLAY) != nullptr || mFacebookWidget->mState != FacebookWidget::STATE_IDLE)
+    {
+        mPauseFrames = 0;
+    }
+    else
+    {
+        mPauseFrames++;
+    }
+
+    int num = 0;
+    if (mBoard != nullptr && mBoard->WantsHideOnPause())
+        num = 35;
+
+    if (mPauseFrames > num)
+        mFacebookWidget->Update();
+    else
+        SexyApp::UpdateFrames();
+
+    // TODO: Implement
+
+    if (mQuitCountdown > 0)
+    {
+        mQuitCountdown--;
+        if (mQuitCountdown == 1)
+            Shutdown();
+    }
 }
 
 Dialog *Bej3App::NewDialog(int theDialogId, bool isModal, const SexyString &theDialogHeader, const SexyString &theDialogLines, const SexyString &theDialogFooter, int theButtonMode)

@@ -42,6 +42,8 @@ namespace Sexy
 
         // TODO: Implement
 
+        void UpdateFrames() override;
+
         void Init() override;
         void InitPropertiesHook() override;
     };

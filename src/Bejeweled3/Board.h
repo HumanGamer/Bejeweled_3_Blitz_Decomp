@@ -84,5 +84,10 @@ namespace Sexy
         Point mCursorSelectPos;
 
         // TODO: Implement
+
+    public:
+        // TODO: Implement
+
+        virtual bool WantsHideOnPause();
     };
 }

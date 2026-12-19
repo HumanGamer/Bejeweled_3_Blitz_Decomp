@@ -17,6 +17,11 @@ void InternetManager::Init()
     // TODO: Implement
 }
 
+void InternetManager::Update()
+{
+    // TODO: Implement
+}
+
 void InternetManager::ParseAdLine(const std::string &line, bool unknown)
 {
     // TODO: Implement

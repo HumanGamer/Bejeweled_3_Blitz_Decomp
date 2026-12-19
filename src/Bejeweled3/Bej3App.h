@@ -208,6 +208,10 @@ namespace Sexy
 
         void DrawWaiter(Graphics* g, int theX, int theY, int theUpdateCnt, int theAlpha);
 
+        void QueueQuit();
+
+        void UpdateFrames() override;
+
         Dialog *NewDialog(int theDialogId, bool isModal, const SexyString &theDialogHeader, const SexyString &theDialogLines, const SexyString &theDialogFooter, int theButtonMode) override;
     };
 
