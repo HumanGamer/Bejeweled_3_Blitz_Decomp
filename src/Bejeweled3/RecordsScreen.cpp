@@ -2,3 +2,11 @@
 
 using namespace Sexy;
 
+RecordsScreen::RecordsScreen()
+{
+    // TODO: Implement
+
+    mMouseVisible = false;
+
+    // TODO: Implement
+}

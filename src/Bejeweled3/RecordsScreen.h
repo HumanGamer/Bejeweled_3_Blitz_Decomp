@@ -17,6 +17,7 @@ namespace Sexy
         // TODO: Implement
 
     public:
+        RecordsScreen();
         // TODO: Implement
     };
 }
