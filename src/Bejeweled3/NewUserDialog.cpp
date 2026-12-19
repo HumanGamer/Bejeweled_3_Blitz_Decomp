@@ -145,3 +145,8 @@ bool NewUserDialog::AllowText(int theId, const SexyString &theText)
 
     return true;
 }
+
+void NewUserDialog::EditWidgetText(int theId, const SexyString &theString)
+{
+    ButtonDepress(ID_OK);
+}

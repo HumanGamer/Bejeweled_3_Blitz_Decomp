@@ -28,5 +28,7 @@ namespace Sexy
         SexyString GetName();
         bool AllowChar(int theId, SexyChar theChar) override;
         bool AllowText(int theId, const SexyString& theText) override;
+
+        void EditWidgetText(int theId, const SexyString &theString) override;
     };
 }
