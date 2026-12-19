@@ -54,6 +54,7 @@ namespace Sexy
         virtual void SetFocus(Widget* theWidget);
 	    virtual bool IsBelow(Widget* theWidget1, Widget* theWidget2);
         virtual void MarkAllDirty();
+        virtual void BringToFront(Widget* theWidget);
 
         // TODO: Implement
 

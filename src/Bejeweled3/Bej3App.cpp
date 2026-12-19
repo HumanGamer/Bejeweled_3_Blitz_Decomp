@@ -5,6 +5,7 @@
 #include <__msvc_filebuf.hpp>
 
 #include "Background.h"
+#include "BoostWidget.h"
 #include "CustomBassMusicInterface.h"
 #include "Debug.h"
 #include "EditWidget.h"
@@ -721,7 +722,34 @@ void Bej3App::UserChanged()
 
 void Bej3App::ShowBoostWidget(int theX, int theY, WidgetContainer *theParent, bool slideIn)
 {
-    // TODO: Implement
+    if (gApp->mBoostWidget != nullptr)
+    {
+        if (gApp->mBoostWidget->mParent != nullptr)
+            gApp->mBoostWidget->mParent->RemoveWidget(gApp->mBoostWidget);
+        gApp->SafeDeleteWidget(gApp->mBoostWidget);
+        gApp->mBoostWidget = nullptr;
+    }
+
+    if (theParent == nullptr)
+        theParent = gApp->mWidgetManager;
+
+    // Does the player own any boosts? Use the online counts if logged in to Facebook, else the offline ones.
+    bool hasBoosts = false;
+    for (int i = 0; i < NUM_BOOSTS; i++)
+    {
+        int aCount = gApp->mFacebookWidget->mLoggedIn
+            ? gApp->mFacebookWidget->mBoostCounts[i]
+            : gApp->mProfile->mOfflineBoostCounts[i];
+        hasBoosts = hasBoosts || aCount != 0;
+    }
+    if (hasBoosts)
+        gApp->mProfile->mTutorialFlags |= 0x100; // TODO: Figure out tutorial flags enum
+
+    gApp->mBoostWidget = new BoostWidget(slideIn);
+    gApp->mBoostWidget->Resize(theX, theY, IMAGE_BOOSTBAR_BKG->mWidth, IMAGE_BOOSTBAR_BKG->mHeight);
+    gApp->mBoostWidget->mZOrder = 1;
+    theParent->AddWidget(gApp->mBoostWidget);
+    gApp->mWidgetManager->BringToFront(gApp->mBoostWidget);
 }
 
 // TODO: useDefaultFont was constant-folded, try to figure out what the original source may have done

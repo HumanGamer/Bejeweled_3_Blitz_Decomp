@@ -250,6 +250,26 @@ void WidgetContainer::MarkAllDirty()
     }
 }
 
+void WidgetContainer::BringToFront(Widget *theWidget)
+{
+	// TODO: Copied from PopcapFramework 1.34, needs to be verified against original binary
+
+	WidgetList::iterator anItr = std::find(mWidgets.begin(), mWidgets.end(), theWidget);
+	if (anItr != mWidgets.end())
+	{
+		if (anItr == mUpdateIterator)
+		{
+			mUpdateIterator++;
+			mUpdateIteratorModified = true;
+		}
+
+		mWidgets.erase(anItr);
+		InsertWidgetHelper(mWidgets.end(),theWidget);
+
+		theWidget->OrderInManagerChanged();
+	}
+}
+
 void WidgetContainer::PutInfront(Widget *theWidget, Widget *theRefWidget)
 {
     // TODO: Copied from PopcapFramework 1.34, needs to be verified against decomp

@@ -621,7 +621,7 @@ void MainMenu::Update()
 			Profile* aProfile = gApp->mProfile;
 			if (aProfile->mProfileName.length() > 0)
 			{
-				// TODO: Figure out profile stats enum
+				// TODO: Figure out profile stats enum and tutorial flags enum
 				if ((aProfile->mFacebookName.length() == 0) && (gApp->mBoard == nullptr) &&
 					((aProfile->mTutorialFlags & 2) == 0) && (aProfile->mStats[0] >= 1800) &&
 					(gApp->mDialogMap.size() == 0) &&

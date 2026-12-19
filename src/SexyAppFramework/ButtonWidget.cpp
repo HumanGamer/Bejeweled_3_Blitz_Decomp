@@ -3,6 +3,7 @@
 #include "ButtonListener.h"
 #include "Font.h"
 #include "Graphics.h"
+#include "Image.h"
 #include "SysFont.h"
 #include "WidgetManager.h"
 
@@ -73,12 +74,10 @@ void ButtonWidget::DrawButtonImage(Graphics *g, Image *theImage, const Rect &the
 
 void ButtonWidget::Draw(Graphics* g)
 {
-	// TODO: Copied from PopcapFramework 1.34, needs to be verified against decomp
-
 	if (mBtnNoDraw)
 		return;
 
-	if ((mFont == nullptr) && (mLabel.length() > 0))
+	if ((mFont == nullptr) && (!mLabel.empty()))
 		mFont = new SysFont(mWidgetManager->mApp, "Arial Unicode MS", 10);
 
 	bool isDown = mIsDown && mIsOver && !mDisabled;
@@ -94,9 +93,18 @@ void ButtonWidget::Draw(Graphics* g)
 		else if (mLabelJustify == BUTTON_LABEL_RIGHT)
 			aFontX = mWidth - mFont->StringWidth(mLabel);
 		aFontY = (mHeight + mFont->GetAscent() - mFont->GetAscent()/6 - 1)/2;
+	}
 
-		//aFontX = (mWidth - mFont->StringWidth(mLabel))/2;
-		//aFontY = (mHeight - mFont->GetHeight())/2 + mFont->GetAscent() - 1;
+	int aIconX = 0; // BUTTON_LABEL_LEFT
+	int aIconY = 0;
+
+	if (mIconImage != nullptr)
+	{
+		if (mLabelJustify == BUTTON_LABEL_CENTER)
+			aIconX = mLabelOffsetX + (mWidth - mIconImage->GetWidth())/2;
+		else if (mLabelJustify == BUTTON_LABEL_RIGHT)
+			aIconX = mWidth - mIconImage->GetWidth();
+		aIconY = mLabelOffsetY + (mHeight - mIconImage->GetHeight())/2;
 	}
 
 	g->SetFont(mFont);
@@ -131,7 +139,10 @@ void ButtonWidget::Draw(Graphics* g)
 			else
 				g->SetColor(mColors[COLOR_LABEL]);
 
-			g->DrawString(mLabel, aFontX+1, aFontY+1);
+			if (mIconImage != nullptr)
+				g->DrawImage(mIconImage, aIconX+1, aIconY+1);
+			else
+				g->DrawString(mLabel, aFontX+1, aFontY+1);
 		}
 		else
 		{
@@ -155,49 +166,58 @@ void ButtonWidget::Draw(Graphics* g)
 			else
 				g->SetColor(mColors[COLOR_LABEL]);
 
-			g->DrawString(mLabel, aFontX, aFontY);
+			if (mIconImage != nullptr)
+				g->DrawImage(mIconImage, aIconX, aIconY);
+			else
+				g->DrawString(mLabel, aFontX, aFontY);
 		}
 	}
 	else
 	{
 		if (!isDown)
 		{
-			if (mDisabled && HaveButtonImage(mDisabledImage,mDisabledRect))
-				DrawButtonImage(g,mDisabledImage,mDisabledRect,0,0);
-			else if ((mOverAlpha > 0) && HaveButtonImage(mOverImage,mOverRect))
+			if (mDisabled && HaveButtonImage(mDisabledImage, mDisabledRect))
+				DrawButtonImage(g, mDisabledImage, mDisabledRect, 0, 0);
+			else if ((mOverAlpha > 0) && HaveButtonImage(mOverImage, mOverRect))
 			{
-				if (HaveButtonImage(mButtonImage, mNormalRect)  && mOverAlpha<1)
-					DrawButtonImage(g,mButtonImage,mNormalRect,0,0);
+				if (HaveButtonImage(mButtonImage, mNormalRect) && mOverAlpha < 1)
+					DrawButtonImage(g, mButtonImage, mNormalRect, 0, 0);
 
 				g->SetColorizeImages(true);
-				g->SetColor(Color(255,255,255,(int)(mOverAlpha * 255)));
-				DrawButtonImage(g,mOverImage,mOverRect,0,0);
+				g->SetColor(Color(255, 255, 255, (int)(mOverAlpha * 255)));
+				DrawButtonImage(g, mOverImage, mOverRect, 0, 0);
 				g->SetColorizeImages(false);
 			}
-			else if ((mIsOver || mIsDown) && HaveButtonImage(mOverImage,mOverRect))
-			{
-				DrawButtonImage(g,mOverImage,mOverRect,0,0);
-			}
-			else if (HaveButtonImage(mButtonImage,mNormalRect))
-				DrawButtonImage(g,mButtonImage,mNormalRect,0,0);
+			else if ((mIsOver || mIsDown) && HaveButtonImage(mOverImage, mOverRect))
+				DrawButtonImage(g, mOverImage, mOverRect, 0, 0);
+			else if (HaveButtonImage(mButtonImage, mNormalRect))
+				DrawButtonImage(g, mButtonImage, mNormalRect, 0, 0);
 
 			if (mIsOver)
 				g->SetColor(mColors[COLOR_LABEL_HILITE]);
 			else
 				g->SetColor(mColors[COLOR_LABEL]);
-			g->DrawString(mLabel, aFontX, aFontY);
+
+			if (mIconImage != nullptr)
+				g->DrawImage(mIconImage, aIconX, aIconY);
+			else
+				g->DrawString(mLabel, aFontX, aFontY);
 		}
 		else
 		{
 			if (HaveButtonImage(mDownImage, mDownRect))
 				DrawButtonImage(g, mDownImage, mDownRect, 0, 0);
-			else if (HaveButtonImage(mOverImage,mOverRect))
+			else if (HaveButtonImage(mOverImage, mOverRect))
 				DrawButtonImage(g, mOverImage, mOverRect, 1, 1);
 			else
 				DrawButtonImage(g, mButtonImage, mNormalRect, 1, 1);
 
 			g->SetColor(mColors[COLOR_LABEL_HILITE]);
-			g->DrawString(mLabel, aFontX+1, aFontY+1);
+
+			if (mIconImage != nullptr)
+				g->DrawImage(mIconImage, aIconX+1, aIconY+1);
+			else
+				g->DrawString(mLabel, aFontX+1, aFontY+1);
 		}
 	}
 }
