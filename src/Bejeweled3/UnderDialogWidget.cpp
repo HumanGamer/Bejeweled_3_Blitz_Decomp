@@ -18,3 +18,8 @@ UnderDialogWidget::~UnderDialogWidget()
     delete mShrunkScreen1;
     delete mShrunkScreen2;
 }
+
+void UnderDialogWidget::CreateImages()
+{
+    // TODO: Implement
+}

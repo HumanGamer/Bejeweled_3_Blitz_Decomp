@@ -1116,6 +1116,21 @@ bool DDInterface::SetCursorImage(Image *theImage)
     return false;
 }
 
+D3DObject *DDInterface::Load3DObject(const std::string &theFileName, D3DObjectListener *theListener)
+{
+    AutoCrit anAutoCrit(mCritSect);
+
+    D3DObject* obj = new D3DObject();
+    obj->mListener = theListener;
+    obj->mFileName = theFileName;
+
+    if (mRenderDevice3D == nullptr || mRenderDevice3D->Load3DObject(obj))
+        return obj;
+
+    delete obj;
+    return nullptr;
+}
+
 RenderEffectDefinition *DDInterface::CreateRenderEffectDefinition(ulong size, void const *bytes, const char *srcPath)
 {
     // TODO: Implement

@@ -445,6 +445,8 @@ namespace Sexy
         void CleanSharedImages();
         SharedRenderTarget::Pool* GetSharedRenderTargetPool();
 
+        void SetCursorImage(int theCursorNum, Image* theImage);
+
         virtual void BeginPopup();
         virtual void EndPopup();
         virtual int MsgBox(const std::string &theText, const std::string &theTitle = "Message", int theFlags = MB_OK);

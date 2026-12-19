@@ -2,6 +2,8 @@
 
 using namespace Sexy;
 
+BrowserLib::IWebApi* WebBrowserWidget::sWebApi = nullptr;
+
 std::wstring WebBrowserWidget::sCookieStoreFileName;
 std::wstring WebBrowserWidget::sCacheDir;
 

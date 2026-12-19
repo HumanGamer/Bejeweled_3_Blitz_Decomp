@@ -98,6 +98,8 @@ namespace Sexy
         virtual void ClearColorBuffer(const Color& color) = 0;
 
         virtual bool RecoverImageBitsFromRenderData(MemoryImage* theImage) = 0;
+
+        virtual bool Load3DObject(D3DObject* theObject) = 0;
     };
 
     class NullRenderDevice : public RenderDevice

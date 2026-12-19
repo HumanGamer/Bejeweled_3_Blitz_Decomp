@@ -13,7 +13,10 @@ namespace Sexy
         DDImage* mShrunkScreen1;
         DDImage* mShrunkScreen2;
 
+    public:
         UnderDialogWidget();
         ~UnderDialogWidget();
+
+        void CreateImages();
     };
 }

@@ -22,6 +22,8 @@ target_sources(${PROJECT_NAME} PRIVATE
     Widget.h
     WinInetHTTPTransfer.cpp
     WinInetHTTPTransfer.h
+    D3DObjectListener.cpp
+    D3DObjectListener.h
     ButtonListener.cpp
     ButtonListener.h
     DialogListener.cpp

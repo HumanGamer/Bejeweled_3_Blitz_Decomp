@@ -10,6 +10,10 @@ namespace Sexy
     class SharedRenderTarget
     {
     public:
+        DDImage* mImage;
+        IUnknown* mScreenSurface;
+        DWORD mLockHandle;
+
         class Pool
         {
             class Entry
@@ -25,5 +29,12 @@ namespace Sexy
         public:
             std::string GetInfoString();
         };
+
+    public:
+        SharedRenderTarget();
+        // TODO: Implement
+
+        DDImage* Lock(int, int, ulong, const char*);
+        bool Unlock();
     };
 }

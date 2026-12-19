@@ -1,5 +1,6 @@
 add_subdirectory(ImageLib)
 add_subdirectory(PakLib)
+add_subdirectory(BrowserLib)
 add_subdirectory(SexyAppFramework)
 add_subdirectory(Bejeweled3)
 add_subdirectory(PopPak)

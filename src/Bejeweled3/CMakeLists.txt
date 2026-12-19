@@ -72,4 +72,4 @@ target_sources(${PROJECT_NAME} PRIVATE
     PopDRMComm.h
 )
 
-target_link_libraries(${PROJECT_NAME} Sexy::AppFramework)
+target_link_libraries(${PROJECT_NAME} Sexy::AppFramework Sexy::BrowserLib)

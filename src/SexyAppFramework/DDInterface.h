@@ -173,6 +173,8 @@ namespace Sexy
 
 	    bool SetCursorImage(Image* theImage);
 
+        D3DObject* Load3DObject(const std::string& theFileName, D3DObjectListener* theListener);
+
         RenderEffectDefinition* CreateRenderEffectDefinition(ulong size, void const* bytes, const char* srcPath);
     };
 

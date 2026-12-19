@@ -2114,6 +2114,15 @@ bool SexyAppBase::DoUpdateFrames()
     }
 }
 
+void SexyAppBase::SetCursorImage(int theCursorNum, Image* theImage)
+{
+	if ((theCursorNum >= 0) && (theCursorNum < NUM_CURSORS))
+	{
+		mCursorImages[theCursorNum] = theImage;
+		EnforceCursor();
+	}
+}
+
 void SexyAppBase::BeginPopup()
 {
     if (!mIsPhysWindowed)

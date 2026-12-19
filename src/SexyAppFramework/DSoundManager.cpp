@@ -29,6 +29,16 @@ void DSoundManager::ReleaseSound(unsigned int theSfxID)
     // TODO: Implement
 }
 
+void DSoundManager::SetVolume(uint theSfxID, double theVolume)
+{
+    // TODO: Implement
+}
+
+void DSoundManager::SetVolume(double theVolume)
+{
+    // TODO: Implement
+}
+
 SoundInstance *DSoundManager::GetSoundInstance(unsigned int theSfxID)
 {
     // TODO: Implement

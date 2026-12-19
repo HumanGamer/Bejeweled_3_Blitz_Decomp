@@ -43,8 +43,11 @@ namespace Sexy
         CurvedVal mArrowOffset;
 
     public:
-        // TODO: Implement
+        TooltipManager();
 
         void RequestTooltip(Widget* theCallingWidget, std::wstring theHeaderText, std::wstring theBodyText, Point thePos, int theWidth, int theArrowDir, int theTimer);
+
+        void Update() override;
+        void Draw(Graphics *g) override;
     };
 }

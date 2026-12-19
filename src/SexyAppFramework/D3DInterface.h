@@ -40,6 +40,8 @@ namespace Sexy
 
         bool RecoverImageBitsFromRenderData(MemoryImage *theImage) override;
 
+        bool Load3DObject(D3DObject *theObject) override;
+
         static std::string sErrorString;
     };
 }

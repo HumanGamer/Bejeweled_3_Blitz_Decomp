@@ -3,6 +3,9 @@
 #include <Common.h>
 #include <SexyApp.h>
 
+#include "ButtonWidget.h"
+#include "D3DObjectListener.h"
+
 #define NUM_BOOSTS 5
 
 class PopDRMComm;
@@ -185,6 +188,8 @@ namespace Sexy
 
         void MakeShrunkenGems();
 
+        void ResizeWindowedButton();
+
         void DoNewBlitzGame(int theMinutes);
 
         void PlaySample(int theSoundId, int thePan, double theVolume, double theNumSteps);
@@ -207,6 +212,27 @@ namespace Sexy
     };
 
     extern Bej3App* gApp;
+
+    class Bej3P3DListener : public D3DObjectListener
+    {
+    public:
+        DDImage* mFrontPillarsImage;
+        Graphics* g;
+    };
+
+    class WindowedButtonWidget : public ButtonWidget
+    {
+    public:
+        WindowedButtonWidget(int theId, ButtonListener* theButtonListener)
+            : ButtonWidget(theId, theButtonListener) {}
+        void Draw(Graphics *g) override;
+    };
+
+    class ResizeWidget : public Widget
+    {
+    public:
+        void Draw(Graphics *g) override;
+    };
 
     // Originally this was just int and wasn't inlined (in most cases).
     // But this is a better way of doing it.

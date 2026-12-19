@@ -15,6 +15,8 @@ namespace Sexy
         CustomBassMusicInterface(HWND hWnd);
         ~CustomBassMusicInterface() override;
 
+        bool ReadMusicXML();
+
         void QueueEvent(const std::wstring& string1, const std::wstring& string2, bool bool1);
     };
 }

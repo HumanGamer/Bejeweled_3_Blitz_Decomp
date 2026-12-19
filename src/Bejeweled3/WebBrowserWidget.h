@@ -8,20 +8,28 @@
 #include <ButtonWidget.h>
 
 #include "Bej3ButtonListener.h"
+#include "BrowserLib.h"
 
 namespace Sexy
 {
     class WebBrowserListener
     {
+    public:
         // TODO: Implement
+    };
+
+    class WebBrowserWidgetListenerProxy : public BrowserLib::IWebViewListener
+    {
+    public:
+        WebBrowserListener* mListener;
     };
 
     class WebBrowserWidget : public Widget
     {
     public:
         MemoryImage *mImage;
-        //BrowserLib::IWebView *mWebView; // TODO: Implement
-        //WebBrowserWidgetListenerProxy *mListenerProxy; // TODO: Implement
+        BrowserLib::IWebView *mWebView;
+        WebBrowserWidgetListenerProxy *mListenerProxy;
         std::vector<ulong> mBackgroundBufferBig;
         unsigned int mBackgroundBufferBigWidth;
         unsigned int mBackgroundBufferBigHeight;
@@ -38,7 +46,7 @@ namespace Sexy
         bool mBackgroundNeedInject;
         bool mAllowTransparentMousethrough;
 
-        //static BrowserLib::IwebApi* sWebApi; // TODO: Implement
+        static BrowserLib::IWebApi* sWebApi;
 
         static std::wstring sCookieStoreFileName;
         static std::wstring sCacheDir;
@@ -50,6 +58,8 @@ namespace Sexy
 
         static void SetCookieStoreFileName(const std::wstring& theName) { sCookieStoreFileName = theName; }
         static void SetCacheDir(const std::wstring& dir) { sCacheDir = dir; }
+
+        static BrowserLib::IWebApi* GetWebAPI() { return sWebApi; }
     };
 
     class CustomBrowserWidget : public WebBrowserWidget, Bej3ButtonListener

@@ -2,8 +2,10 @@
 
 #include <CfgMachine.h>
 #include <D3DTester.h>
+#include <__msvc_filebuf.hpp>
 
 #include "Background.h"
+#include "CustomBassMusicInterface.h"
 #include "Debug.h"
 #include "EditWidget.h"
 #include "FacebookWidget.h"
@@ -15,7 +17,9 @@
 #include "Profile.h"
 #include "ResourceManager.h"
 #include "Resources.h"
+#include "SoundManager.h"
 #include "SWTri.h"
+#include "Tooltip.h"
 #include "UnderDialogWidget.h"
 #include "UserSelectionDialog.h"
 #include "Utils.h"
@@ -280,8 +284,105 @@ void Bej3App::Init()
     mResourceManager->mBaseArtRes = 1200;
     mResourceManager->mCurArtRes = mArtRes;
 
-    // TODO: Implement
+    // ---- properties\ranks.txt : one rank name per line ----
+    EncodingParser aRanksParser;
+    SexyString aCurString;
+    wchar_t aChar;
 
+    if (!aRanksParser.OpenFile("properties\\ranks.txt"))
+        Popup("Failed to open properties\\ranks.txt");
+
+    while (aRanksParser.GetChar(&aChar) == EncodingParser::SUCCESSFUL || aCurString.length() > 0)
+    {
+        if (aChar == L'\n' || aChar == L'\r' || aRanksParser.EndOfFile())
+        {
+            aCurString = Trim(aCurString);
+            if (aCurString.length() > 0)
+                mRankNames.push_back(aCurString);
+            aCurString.erase(aCurString.begin(), aCurString.end());
+        }
+        else
+            aCurString += aChar;
+    }
+
+    // ---- properties\tips.txt : one tip per line ----
+    EncodingParser aTipsParser;
+    aCurString.clear();
+
+    if (!aTipsParser.OpenFile("properties\\tips.txt"))
+        Popup("Failed to open properties\\tips.txt");
+
+    while (aTipsParser.GetChar(&aChar) == EncodingParser::SUCCESSFUL || aCurString.length() > 0)
+    {
+        if (aChar == L'\n' || aChar == L'\r' || aTipsParser.EndOfFile())
+        {
+            aCurString = Trim(aCurString);
+            if (aCurString.length() > 0)
+                mTips.push_back(aCurString);
+            aCurString.erase(aCurString.begin(), aCurString.end());
+        }
+        else
+            aCurString += aChar;
+    }
+
+    // ---- properties\badges.txt : "Name: p[,s] / p[,s] / ..." ----
+    EncodingParser aBadgeParser;
+    aCurString.clear();
+
+    if (!aBadgeParser.OpenFile("properties\\badges.txt"))
+        Popup("Failed to open properties\\badges.txt");
+
+    while (aBadgeParser.GetChar(&aChar) == EncodingParser::SUCCESSFUL || aCurString.length() > 0)
+    {
+        if (aChar != L'\n' && aChar != L'\r' && !aBadgeParser.EndOfFile())
+        {
+            aCurString += aChar;
+            continue;
+        }
+
+        aCurString = Trim(aCurString);
+
+        int aColonPos = aCurString.find(L':');
+        if (aColonPos != SexyString::npos)
+        {
+            mBadgeNames.push_back(aCurString.substr(0, aColonPos));
+
+            std::vector<int> anIntVector;
+            std::vector<int> aSecondaryIntVector;
+
+            int aCurPos = aColonPos + 1;
+            while (aCurPos < (int)aCurString.length())
+            {
+                SexyString aStr;
+                int aSlashPos = aCurString.find(L"/", aCurPos);
+                if (aSlashPos == SexyString::npos)
+                    aStr = Trim(aCurString.substr(aCurPos));
+                else
+                    aStr = Trim(aCurString.substr(aCurPos, aSlashPos - aCurPos));
+
+                int aCommaPos = aStr.find(L",");
+                if (aCommaPos == SexyString::npos)
+                {
+                    anIntVector.push_back(_wtoi(aStr.c_str()));
+                    aSecondaryIntVector.push_back(0);
+                }
+                else
+                {
+                    anIntVector.push_back(_wtoi(Trim(aStr.substr(0, aCommaPos)).c_str()));
+                    aSecondaryIntVector.push_back(_wtoi(Trim(aStr.substr(aCommaPos + 1)).c_str()));
+                }
+
+                aCurPos += aStr.length() + 1; // advances by the *trimmed* token length
+            }
+
+            mBadgeCutoffs.push_back(anIntVector);
+            mBadgeSecondaryCutoffs.push_back(aSecondaryIntVector);
+        }
+
+        aCurString.clear();
+    }
+
+    // ---- profile ----
     mProfile = new Profile();
     std::wstring profileName = L"Test";
     mProfile->ReadProfileList(profileName);
@@ -289,10 +390,10 @@ void Bej3App::Init()
     if (!mProfile->LoadProfile(profileName))
         mProfile->GetAnyProfile();
 
-    std::wstring profileDir = StringToWString(mProfile->GetProfileDir(mProfile->mProfileName));
-    std::wstring cookieFile = profileDir + L"\\cookies.dat";
-
-    // TODO: Implement
+    if (WebBrowserWidget::GetWebAPI() == nullptr)
+        WebBrowserWidget::SetCookieStoreFileName(StringToWString(mProfile->GetProfileDir(mProfile->mProfileName)) + L"\\cookies.dat");
+    if (WebBrowserWidget::GetWebAPI() == nullptr)
+        WebBrowserWidget::SetCacheDir(StringToWString(GetFullPath(mProfile->GetProfileDir(mProfile->mProfileName))) + L"\\webcache");
 
     mHighScores = new HighScores();
 
@@ -305,8 +406,10 @@ void Bej3App::Init()
     SWTri_AddAllDrawTriFuncs();
     LoadResourceManifest();
 
-    // TODO: Implement
+    mCustomBassMusicInterface->ReadMusicXML();
+    mCustomBassMusicInterface->QueueEvent(_S("Play"), _S("LoadingScreen"), false);
 
+    // ---- resource groups ----
     mResourceManager->LoadResources("Init");
     if (!ExtractInitResources(mResourceManager))
         ShowResourceError(true);
@@ -322,8 +425,20 @@ void Bej3App::Init()
             ShowResourceError(true);
     }
 
-    // TODO: Implement
+    SetCursorImage(CURSOR_POINTER,  IMAGE_CURSOR_POINTER);
+    SetCursorImage(CURSOR_HAND,     IMAGE_CURSOR_HAND);
+    SetCursorImage(CURSOR_DRAGGING, IMAGE_CURSOR_DRAGGING);
 
+    static Bej3P3DListener sListener;
+
+    mTempleObject = mDDInterface->Load3DObject("temple.p3d", &sListener);
+    if (mTempleObject == nullptr)
+    {
+        MsgBox("temple.p3d!", "Fail!", MB_OK);
+        Shutdown();
+    }
+
+    // ---- widgets ----
     mFacebookWidget = new FacebookWidget();
     mFacebookWidget->Resize(0, 0, mWidth, mHeight);
     mFacebookWidget->mZOrder = 2;
@@ -367,7 +482,45 @@ void Bej3App::Init()
     mWidgetManager->AddWidget(mMainMenu);
     mWidgetManager->SetFocus(mMainMenu);
 
-    // TODO: Implement
+    mTooltipManager = new TooltipManager();
+    mTooltipManager->Resize(0, 0, S(1600), S(1200));
+    mTooltipManager->mZOrder = 10;
+    mWidgetManager->AddWidget(mTooltipManager);
+
+    mUnderDialogWidget->CreateImages();
+    mUnderDialogWidget->Resize(0, 0, mWidth, mHeight);
+    mWidgetManager->AddWidget(mUnderDialogWidget);
+    mUnderDialogWidget->SetVisible(false);
+    mUnderDialogWidget->CreateImages();
+
+    mWindowedButton = new WindowedButtonWidget(1001, this);
+    mWindowedButton->mButtonImage = IMAGE_WINDOWED_BUTTON;
+    mWindowedButton->mNormalRect  = IMAGE_WINDOWED_BUTTON->GetCelRect(0);
+    mWindowedButton->mOverRect    = IMAGE_WINDOWED_BUTTON->GetCelRect(1);
+    mWindowedButton->mDownRect    = IMAGE_WINDOWED_BUTTON->GetCelRect(2);
+    ResizeWindowedButton();
+    mWindowedButton->mZOrder = 20;
+    mWindowedButton->SetVisible(!mIsWindowed && !mForceFullscreen);
+    mWidgetManager->AddWidget(mWindowedButton);
+
+    mResizeWidget = new ResizeWidget();
+    mResizeWidget->mZOrder = 20;
+    mResizeWidget->Resize(S(ImgXOfs(IMAGE_MAIN_MENU_RESIZER_ID)),
+                          S(ImgYOfs(IMAGE_MAIN_MENU_RESIZER_ID)),
+                          IMAGE_MAIN_MENU_RESIZER->GetCelWidth(),
+                          IMAGE_MAIN_MENU_RESIZER->GetCelHeight());
+    mWidgetManager->AddWidget(mResizeWidget);
+
+    mSoundManager->SetVolume(1, mVoiceVolume);
+
+    // pre-warm the shared render-target pool
+    SharedRenderTarget aRT;
+    aRT.Lock(mScreenBounds.mWidth, mScreenBounds.mHeight, 0, nullptr);
+    aRT.Unlock();
+
+    SharedRenderTarget aHSRT1;
+    aHSRT1.Lock(mWidth / 2, mHeight / 2, 8, nullptr);
+    aHSRT1.Unlock();
 }
 
 void Bej3App::LoadingThreadProc()
@@ -491,6 +644,14 @@ void Bej3App::MakeShrunkenGems()
     // TODO: Implement
 }
 
+void Bej3App::ResizeWindowedButton()
+{
+    mWindowedButton->Resize(mScreenBounds.mX + mScreenBounds.mWidth - S(55),
+                            0,
+                            IMAGE_WINDOWED_BUTTON->GetWidth(),
+                            IMAGE_WINDOWED_BUTTON->GetHeight());
+}
+
 void Bej3App::DoNewBlitzGame(int theMinutes)
 {
     // TODO: Implement
@@ -606,7 +767,7 @@ void Bej3App::DrawWaiter(Graphics* g, int theX, int theY, int theUpdateCnt, int 
     g->DrawImageCel(IMAGE_GEMS_BLUE, theX - IMAGE_GEMS_BLUE->GetCelWidth() / 2, theY - IMAGE_GEMS_BLUE->GetCelWidth() / 2, (int)(aTime * 0.2f) % 20);
 
     float anAng = aTime * 0.1f;
-    float aRadius = (float)(78 * mArtRes / 1200);
+    float aRadius = (float)S(78);
     g->DrawImage(IMAGE_WAIT_BALL,
         (int)(cosf(anAng) * aRadius + theX - IMAGE_WAIT_BALL->GetWidth() / 2),
         (int)(sinf(anAng) * aRadius + theY - IMAGE_WAIT_BALL->GetHeight() / 2));
@@ -620,4 +781,24 @@ void Bej3App::DrawWaiter(Graphics* g, int theX, int theY, int theUpdateCnt, int 
 Dialog *Bej3App::NewDialog(int theDialogId, bool isModal, const SexyString &theDialogHeader, const SexyString &theDialogLines, const SexyString &theDialogFooter, int theButtonMode)
 {
     return new Bej3Dialog(IMAGE_DIALOG_BACKGROUND, IMAGE_DIALOG_BUTTON, theDialogId, isModal, theDialogHeader, theDialogLines, theDialogFooter, theButtonMode);
+}
+
+void WindowedButtonWidget::Draw(Graphics *g)
+{
+    double alpha = (1.0 - gApp->mMainMenu->mForeBlackAlpha.GetOutVal()) * 255.0;
+    g->SetColor(Color(255, 255, 255, alpha));
+    g->PushColorMult();
+    ButtonWidget::Draw(g);
+    g->PopColorMult();
+}
+
+void ResizeWidget::Draw(Graphics *g)
+{
+    if (gApp->Is3DAccelerated() && gApp->mIsWindowed)
+    {
+        g->SetColorizeImages(true);
+        double alpha = (1.0 - gApp->mMainMenu->mForeBlackAlpha.GetOutVal()) * 255.0;
+        g->SetColor(Color(255, 255, 255, alpha));
+        g->DrawImage(IMAGE_MAIN_MENU_RESIZER, 0, 0);
+    }
 }

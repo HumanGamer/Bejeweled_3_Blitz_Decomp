@@ -19,6 +19,8 @@ namespace Sexy
         virtual int LoadSound(const std::string& theFilename) = 0;
 	    virtual void ReleaseSound(unsigned int theSfxID) = 0;
 
+        virtual void SetVolume(uint theSfxID, double theVolume) = 0;
+        virtual void SetVolume(double theVolume) = 0;
         // TODO: Implement
 
         virtual SoundInstance* GetSoundInstance(unsigned int theSfxID) = 0;

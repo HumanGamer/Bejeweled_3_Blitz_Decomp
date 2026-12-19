@@ -117,3 +117,9 @@ bool D3DInterface::RecoverImageBitsFromRenderData(MemoryImage *theImage)
     // TODO: Implement
     return false;
 }
+
+bool D3DInterface::Load3DObject(D3DObject *theObject)
+{
+    // TODO: Implement
+    return false;
+}
