@@ -97,6 +97,17 @@ void PopDRMComm::BuyGame(const char *str)
     LeaveCriticalSection(&mStringCritSection);
 }
 
+bool PopDRMComm::IsGameRegistered()
+{
+    if (IsWindow(mDRMHwnd))
+    {
+        return SendMessage(mDRMHwnd, mQueryMsg, 4, 0) != 0;
+    }
+
+    mConnected = false;
+    return false;
+}
+
 DWORD CALLBACK PopDRMComm::ThreadProc(LPVOID lpThreadParameter)
 {
     PopDRMComm* self = (PopDRMComm*)lpThreadParameter;

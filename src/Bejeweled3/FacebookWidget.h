@@ -165,6 +165,10 @@ namespace Sexy
 
         void ServerLogout();
 
+        int GetCommandBacklog();
+
+        void UpdateData();
+
         // TODO: Implement
     };
 

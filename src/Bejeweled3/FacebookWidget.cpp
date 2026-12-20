@@ -160,6 +160,17 @@ void FacebookWidget::ServerLogout()
     // TODO: Implement
 }
 
+int FacebookWidget::GetCommandBacklog()
+{
+	// TODO: Implement
+	return 0;
+}
+
+void FacebookWidget::UpdateData()
+{
+	// TODO: Implement
+}
+
 FacebookConnectingDialog::FacebookConnectingDialog() : Bej3Dialog(IMAGE_DIALOG_BACKGROUND, IMAGE_DIALOG_BUTTON, 27, true, _S("Connecting"), _S(""), _S("CANCEL"), BUTTONS_FOOTER)
 {
     // TODO: Implement

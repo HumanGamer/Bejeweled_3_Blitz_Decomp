@@ -273,18 +273,7 @@ void Bej3App::Init()
     mMaxGamesPerDay = GetInteger("MaxGamesPerDay");
 
     if (!mBuildUnlocked)
-    {
-        // TODO: This is an inlined PopDRMComm function (Confirmed by Bejeweled Twist)
-        if (IsWindow(mDRMComm->mDRMHwnd))
-        {
-            mIsRegistered = SendMessage(mDRMComm->mDRMHwnd, mDRMComm->mQueryMsg, 4, 0) != 0;
-        }
-        else
-        {
-            mDRMComm->mConnected = false;
-            mIsRegistered = false;
-        }
-    }
+    	mIsRegistered = mDRMComm->IsGameRegistered();
 
     mResourceManager->mBaseArtRes = 1200;
     mResourceManager->mCurArtRes = mArtRes;
@@ -873,6 +862,11 @@ void Bej3App::UserChanged()
     }
 }
 
+void Bej3App::DoRegisteredDialog()
+{
+	// TODO: Implement
+}
+
 void Bej3App::ShowBoostWidget(int theX, int theY, WidgetContainer *theParent, bool slideIn)
 {
     if (gApp->mBoostWidget != nullptr)
@@ -970,39 +964,186 @@ void Bej3App::QueueQuit()
 
 void Bej3App::UpdateFrames()
 {
-    // TODO: Implement
+    // ---- Clock-change detection (keeps the daily game limit honest) ----
+	__time64_t aLocalTime;
+	_time64(&aLocalTime);
+	__time64_t aTickOrigin = aLocalTime - GetTickCount() / 1000;
 
-    if (mHasFocus || !mFocusedAfterLoad || GetDialog(DIALOG_FACEBOOK_SAVE_REPLAY) != nullptr || mFacebookWidget->mState != FacebookWidget::STATE_IDLE)
-    {
-        mPauseFrames = 0;
-    }
-    else
-    {
-        mPauseFrames++;
-    }
+	if ((mLastLocalTime != 0) && (aLocalTime - mLastLocalTime > 3600))
+		mProfile->mLastServerTimeDelta += (int)(aLocalTime - mLastLocalTime);
+	else if ((mProfile->mLastTickOriginCalcTime > 0) &&
+			 (aTickOrigin - mProfile->mLastTickOriginTime > 3660) &&
+			 (aTickOrigin < mProfile->mLastTickOriginCalcTime))
+		mProfile->mLastServerTimeDelta += (int)(aTickOrigin - mProfile->mLastTickOriginTime);
 
-    int num = 0;
-    if (mBoard != nullptr && mBoard->WantsHideOnPause())
-        num = 35;
+	mLastLocalTime = aLocalTime;
+	mProfile->mLastTickOriginCalcTime = aLocalTime;
+	mProfile->mLastTickOriginTime = aTickOrigin;
 
-    if (mPauseFrames > num)
-        mFacebookWidget->Update();
-    else
-        SexyApp::UpdateFrames();
+	if (mHasFocus && (mLoaderScreen == nullptr))
+		mFocusedAfterLoad = true;
 
-    // TODO: Implement
+	if (mDRMComm->IsGameRegistered())
+		KillDialog(DIALOG_MAX_GAMES_PLAYED);
 
-    if (mQuitCountdown > 0)
-    {
-        mQuitCountdown--;
-        if (mQuitCountdown == 1)
-            Shutdown();
-    }
+	// ---- Pause when unfocused ----
+	if (mHasFocus || !mFocusedAfterLoad || (GetDialog(DIALOG_FACEBOOK_SAVE_REPLAY) != nullptr) || (mFacebookWidget->mState != 0))
+		mPauseFrames = 0;
+	else
+		mPauseFrames++;
+
+	int aPauseDelay = 0;
+	if ((mBoard != nullptr) && mBoard->WantsHideOnPause())
+		aPauseDelay = 35;
+
+	if (mPauseFrames > aPauseDelay)
+		mFacebookWidget->Update();
+	else
+		SexyApp::UpdateFrames();
+
+	// ---- Darken the screen behind dialogs ----
+	if ((mDialogMap.empty()) ||
+		(GetDialog(DIALOG_TUTORIAL) != nullptr) ||
+		((GetDialog(DIALOG_NEW_USER) != nullptr) && (GetDialog(DIALOG_NEW_USER)->mButtonMode == Dialog::BUTTONS_NONE)) ||
+		(GetDialog(DIALOG_FB_WELCOME) != nullptr) ||
+		(GetDialog(DIALOG_FB_NAG) != nullptr))
+	{
+		mDialogObscurePct = max(mDialogObscurePct - 0.04f, 0.0f);
+		if ((mDialogObscurePct == 0.0f) && mUnderDialogWidget->mVisible)
+			mUnderDialogWidget->SetVisible(false);
+	}
+	else
+	{
+		if (!mDialogMap.empty())
+			mWidgetManager->PutBehind(mUnderDialogWidget, mDialogList.back());
+
+		if (mDialogObscurePct < 1.0f)
+		{
+			mDialogObscurePct = min(mDialogObscurePct + 0.05f, 1.0f);
+			if (mUnderDialogWidget->mVisible)
+				mUnderDialogWidget->MarkDirty();
+			else
+			{
+				mUnderDialogWidget->SetVisible(true);
+				mUnderDialogWidget->mUpdateCnt = 100;
+			}
+		}
+	}
+
+	UpdateVoices();
+
+	// ---- Update-backlog policy: allow catch-up only while a game is actively running ----
+	if ((mBoard == nullptr) ||
+		(mBoard->GetTicksLeft() <= 0) ||
+		mBoard->mInReplay ||
+		(!mBoard->mDeferredTutorialVector.empty()) ||
+		(mBoard->mBoardHidePct != 0.0f) ||
+		(mBoard->mUpdateCnt <= 1))
+	{
+		mMaxUpdateBacklog = 200;
+		mPauseWhenMoving = true;
+	}
+	else
+	{
+		mMaxUpdateBacklog = 3000;
+		mPauseWhenMoving = false;
+	}
+
+	// ---- Registration picked up from the DRM wrapper while running ----
+	if (!mIsRegistered && mDRMComm->IsGameRegistered() && mMainMenu->mLoaded && !mMainMenu->mFirstRotate)
+	{
+		mIsRegistered = true;
+		KillDialog(DIALOG_MAX_GAMES_PLAYED);
+		mRegCodeNotNeeded = false;
+		mWaitingForRegUpdateTicks = 1;
+		mFacebookWidget->UpdateData();
+	}
+
+	if (mWaitingForRegUpdateTicks > 0)
+	{
+		if (mFacebookWidget->mLoggedIn && (mFacebookWidget->GetCommandBacklog() == 0))
+			mWaitingForRegUpdateTicks = 0;
+		else if ((mDialogList.empty()) &&
+				 ((++mWaitingForRegUpdateTicks >= 1000) || !mFacebookWidget->mLoggedIn))
+		{
+			DoRegisteredDialog();
+			mWaitingForRegUpdateTicks = 0;
+		}
+	}
+
+	UpdateStatsCalls();
+
+	// ---- Bring ourselves to the front when a new "return to game" window appears ----
+	static int aCheckCount = 0;
+	if ((mUpdateCount == 1) || ((aCheckCount++ % 5 == 0) && !mHasFocus))
+	{
+		mCurReturnTitledWindows.clear();
+		EnumWindows(EnumReturnTitledWindowsProc, (LPARAM)this);
+
+		if (mUpdateCount > 1)
+		{
+			std::set<HWND>::iterator anItr = mCurReturnTitledWindows.begin();
+			while (anItr != mCurReturnTitledWindows.end())
+			{
+				if (mLastReturnTitledWindows.find(*anItr) == mLastReturnTitledWindows.end())
+				{
+					DWORD aThreadId = GetWindowThreadProcessId(*anItr, nullptr);
+					if (aThreadId != 0)
+					{
+						BOOL aResult = AttachThreadInput(aThreadId, GetCurrentThreadId(), TRUE);
+						OutputDebugStrF("Attaching thread: %d to %d.  Result: %d\r\n", aThreadId, GetCurrentThreadId(), aResult);
+
+						SetForegroundWindow(mHWnd);
+						ShowWindow(mHWnd, SW_SHOWNORMAL);
+						BringWindowToTop(mHWnd);
+
+						aResult = AttachThreadInput(aThreadId, GetCurrentThreadId(), FALSE);
+						OutputDebugStrF("Detaching thread: %d to %d.  Result: %d\r\n", aThreadId, GetCurrentThreadId(), aResult);
+						break;
+					}
+				}
+				++anItr;
+			}
+		}
+
+		mLastReturnTitledWindows = mCurReturnTitledWindows;
+	}
+
+	if (mQuitCountdown > 0)
+	{
+		if (--mQuitCountdown == 0)
+			Shutdown();
+	}
+}
+
+void Bej3App::UpdateVoices()
+{
+	// TODO: Implement
+}
+
+void Bej3App::UpdateStatsCalls()
+{
+	// TODO: Implement
 }
 
 Dialog *Bej3App::NewDialog(int theDialogId, bool isModal, const SexyString &theDialogHeader, const SexyString &theDialogLines, const SexyString &theDialogFooter, int theButtonMode)
 {
     return new Bej3Dialog(IMAGE_DIALOG_BACKGROUND, IMAGE_DIALOG_BUTTON, theDialogId, isModal, theDialogHeader, theDialogLines, theDialogFooter, theButtonMode);
+}
+
+BOOL CALLBACK Bej3App::EnumReturnTitledWindowsProc(HWND hWnd, LPARAM lParam)
+{
+	Bej3App* aThis = (Bej3App*)lParam;
+
+	wchar_t aStr[256];
+	if (GetWindowTextW(hWnd, aStr, 256) > 0)
+	{
+		SexyString aString = aStr;
+		if (aString.find(_S("Return to Bejeweled Blitz")) != SexyString::npos)
+			aThis->mCurReturnTitledWindows.insert(hWnd);
+	}
+
+	return TRUE;
 }
 
 void WindowedButtonWidget::Draw(Graphics *g)

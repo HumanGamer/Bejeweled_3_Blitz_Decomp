@@ -34,46 +34,46 @@ namespace Sexy
 
     enum
     {
-        DIALOG_INFO                   = 0x0,
-        DIALOG_NEW_USER               = 0x1,
-        DIALOG_FB_WELCOME             = 0x2,
-        DIALOG_RENAME_USER            = 0x3,
-        DIALOG_DELETE_USER            = 0x4,
-        DIALOG_USER_SELECTION         = 0x5,
-        DIALOG_NEW_FB_PROFILE         = 0x6,
-        DIALOG_SWITCH_FB_PROFILE      = 0x7,
-        DIALOG_FACEBOOK_SCORES        = 0x8,
-        DIALOG_FACEBOOK_REPLAY        = 0x9,
-        DIALOG_FACEBOOK_SAVE_REPLAY   = 0xA,
-        DIALOG_FACEBOOK_REPLAY_PLAY   = 0xB,
-        DIALOG_FACEBOOK_REPLAY_PAUSE  = 0xC,
-        DIALOG_FACEBOOK_REPLAY_TURTLE = 0xD,
-        DIALOG_FACEBOOK_REPLAY_RABBIT = 0xE,
-        DIALOG_FACEBOOK_REPLAY_SPEED  = 0xF,
-        DIALOG_FACEBOOK_REPLAY_NORMAL = 0x10,
-        DIALOG_FACEBOOK_REPOST        = 0x11,
-        DIALOG_FACEBOOK_ERROR         = 0x12,
-        DIALOG_TUTORIAL               = 0x13,
-        DIALOG_HELP                   = 0x14,
-        DIALOG_LOGIN                  = 0x15,
-        DIALOG_OPTIONS                = 0x16,
-        DIALOG_RESET                  = 0x17,
-        DIALOG_AWARD                  = 0x18,
-        DIALOG_OPTION_CONFIRM         = 0x19,
-        DIALOG_DISCONNECT             = 0x1A,
-        DIALOG_CONNECTING             = 0x1B,
-        DIALOG_NOT_CONNECTED          = 0x1C,
-        DIALOG_SAVE_REPLAY            = 0x1D,
-        DIALOG_SAVE_REPLAY_FACEBOOK   = 0x1E,
-        DIALOG_SAVE_REPLAY_YOUTUBE    = 0x1F,
-        DIALOG_SAVE_REPLAY_DISK       = 0x20,
-        DIALOG_SAVE_REPLAY_CANCEL     = 0x21,
-        DIALOG_QUIT                   = 0x22,
-        DIALOG_RANKBAR                = 0x23,
-        DIALOG_MAX_GAMES_PLAYED       = 0x24,
-        DIALOG_NEED_UPDATE            = 0x25,
-        DIALOG_STATS_LOGIN            = 0x26,
-        DIALOG_FB_NAG                 = 0x27,
+        DIALOG_INFO                   = 0,
+        DIALOG_NEW_USER               = 1,
+        DIALOG_FB_WELCOME             = 2,
+        DIALOG_RENAME_USER            = 3,
+        DIALOG_DELETE_USER            = 4,
+        DIALOG_USER_SELECTION         = 5,
+        DIALOG_NEW_FB_PROFILE         = 6,
+        DIALOG_SWITCH_FB_PROFILE      = 7,
+        DIALOG_FACEBOOK_SCORES        = 8,
+        DIALOG_FACEBOOK_REPLAY        = 9,
+        DIALOG_FACEBOOK_SAVE_REPLAY   = 10,
+        DIALOG_FACEBOOK_REPLAY_PLAY   = 11,
+        DIALOG_FACEBOOK_REPLAY_PAUSE  = 12,
+        DIALOG_FACEBOOK_REPLAY_TURTLE = 13,
+        DIALOG_FACEBOOK_REPLAY_RABBIT = 14,
+        DIALOG_FACEBOOK_REPLAY_SPEED  = 15,
+        DIALOG_FACEBOOK_REPLAY_NORMAL = 16,
+        DIALOG_FACEBOOK_REPOST        = 17,
+        DIALOG_FACEBOOK_ERROR         = 18,
+        DIALOG_TUTORIAL               = 19,
+        DIALOG_HELP                   = 20,
+        DIALOG_LOGIN                  = 21,
+        DIALOG_OPTIONS                = 22,
+        DIALOG_RESET                  = 23,
+        DIALOG_AWARD                  = 24,
+        DIALOG_OPTION_CONFIRM         = 25,
+        DIALOG_DISCONNECT             = 26,
+        DIALOG_CONNECTING             = 27,
+        DIALOG_NOT_CONNECTED          = 28,
+        DIALOG_SAVE_REPLAY            = 29,
+        DIALOG_SAVE_REPLAY_FACEBOOK   = 30,
+        DIALOG_SAVE_REPLAY_YOUTUBE    = 31,
+        DIALOG_SAVE_REPLAY_DISK       = 32,
+        DIALOG_SAVE_REPLAY_CANCEL     = 33,
+        DIALOG_QUIT                   = 34,
+        DIALOG_RANKBAR                = 35,
+        DIALOG_MAX_GAMES_PLAYED       = 36,
+        DIALOG_NEED_UPDATE            = 37,
+        DIALOG_STATS_LOGIN            = 38,
+        DIALOG_FB_NAG                 = 39,
     };
 
     class Bej3App : public SexyApp
@@ -202,6 +202,8 @@ namespace Sexy
 
         void UserChanged();
 
+        void DoRegisteredDialog();
+
         void ShowBoostWidget(int theX, int theY, WidgetContainer* theParent, bool slideIn);
 
         void DrawMoney(Graphics* g, long theMoney, int theX, int theY, bool useDefaultFont, bool forceOfflineDraw);
@@ -212,7 +214,13 @@ namespace Sexy
 
         void UpdateFrames() override;
 
+        void UpdateVoices();
+
+        void UpdateStatsCalls();
+
         Dialog *NewDialog(int theDialogId, bool isModal, const SexyString &theDialogHeader, const SexyString &theDialogLines, const SexyString &theDialogFooter, int theButtonMode) override;
+
+        static BOOL CALLBACK EnumReturnTitledWindowsProc(HWND hWnd, LPARAM lParam);
     };
 
     extern Bej3App* gApp;

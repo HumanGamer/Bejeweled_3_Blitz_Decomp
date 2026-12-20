@@ -26,3 +26,9 @@ void Board::Init()
 {
     // TODO: Implement
 }
+
+int Board::GetTicksLeft()
+{
+    // TODO: Implement
+    return 0;
+}

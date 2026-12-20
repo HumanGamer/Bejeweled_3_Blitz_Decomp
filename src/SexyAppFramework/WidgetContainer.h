@@ -55,9 +55,8 @@ namespace Sexy
 	    virtual bool IsBelow(Widget* theWidget1, Widget* theWidget2);
         virtual void MarkAllDirty();
         virtual void BringToFront(Widget* theWidget);
-
-        // TODO: Implement
-
+        virtual void BringToBack(Widget* theWidget);
+        virtual void PutBehind(Widget* theWidget, Widget* theRefWidget);
         virtual void PutInfront(Widget* theWidget, Widget* theRefWidget);
         virtual Point GetAbsPos(); // relative to top level
 

@@ -66,6 +66,8 @@ public:
     void InitFileMapping();
     void BuyGame(const char* str = "_ingame");
 
+    bool IsGameRegistered();
+
     Web* GetWeb() const { return mWeb; }
 
     static DWORD CALLBACK ThreadProc(LPVOID lpThreadParameter);

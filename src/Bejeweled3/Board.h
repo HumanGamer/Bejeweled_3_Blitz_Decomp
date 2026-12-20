@@ -35,6 +35,51 @@ namespace Sexy
     public:
         // TODO: Implement
 
+        bool mUserPaused;
+        float mBoardHidePct;
+        float mVisPausePct;
+        Buffer mUReplayBuffer;
+        bool mInUReplay;
+        int mUReplayVersion;
+        int mUReplayTotalTicks;
+        int mUReplayLastTick;
+        int mUReplayTicksLeft;
+        int mUReplayGameFlags;
+
+        // TODO: Implement
+
+        bool mInReplay;
+        bool mIsOneMoveReplay;
+        bool mIsWholeGameReplay;
+        bool mHadReplayError;
+        bool mRewinding;
+        MTRand mRewindRand;
+        CurvedVal mReplayWidgetShowPct;
+        CurvedVal mReplayFadeout;
+        CurvedVal mPrevPointMultAlpha;
+        Point mSrcPointMultPos;
+        CurvedVal mPointMultPosPct;
+        CurvedVal mPointMultTextMorph;
+        CurvedVal mPointMultScale;
+        CurvedVal mPointMultAlpha;
+        CurvedVal mPointMultYAdd;
+        CurvedVal mPointMultDarkenPct;
+        Color mPointMultColor;
+        CurvedVal mTimerInflate;
+        IntVector mPointMultSoundQueue;
+        int mPointMultSoundDelay;
+        int mGemCountValueDisp;
+        int mGemCountValueCheck;
+        CurvedVal mGemCountAlpha;
+        CurvedVal mGemScalarAlpha;
+        CurvedVal mGemCountCurve;
+        int mCascadeCountValueDisp;
+        int mCascadeCountValueCheck;
+        CurvedVal mCascadeCountAlpha;
+        CurvedVal mCascadeScalarAlpha;
+        CurvedVal mCascadeCountCurve;
+        CurvedVal mComplementAlpha;
+        CurvedVal mComplementScale;
         int mComplementNum;
         int mLastComplement;
         std::wstring mSidebarText;
@@ -100,6 +145,10 @@ namespace Sexy
         // TODO: Implement
 
         virtual void Init();
+
+        // TODO: Implement
+
+        virtual int GetTicksLeft();
 
         // TODO: Implement
     };
