@@ -11,7 +11,7 @@ namespace Sexy
 
     typedef std::vector<ButtonWidget*> WidgetVector;
 
-    // TODO: What is this doing in Blitz?
+    // TODO: Stripped entirely from Bejeweled Blitz, only the PDB shows it
     class Menu : public Widget, Bej3ButtonListener
     {
     public:
@@ -24,5 +24,16 @@ namespace Sexy
         ButtonWidget *mQuestModeButton;
         ButtonWidget *mSecretModeButton;
         WidgetVector mQuestButton;
+
+    public:
+        Menu();
+        Menu(const Menu& theMenu);
+        ~Menu() override;
+
+        void Resize(const Rect &theRect) override;
+        void Draw(Graphics *g) override;
+        void ButtonDepress(int theId) override;
+
+        Menu& operator=(const Menu& theMenu);
     };
 }
