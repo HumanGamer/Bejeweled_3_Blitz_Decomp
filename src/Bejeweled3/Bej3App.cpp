@@ -5,6 +5,7 @@
 #include <__msvc_filebuf.hpp>
 
 #include "Background.h"
+#include "BlitzBoard.h"
 #include "Board.h"
 #include "BoostWidget.h"
 #include "CustomBassMusicInterface.h"
@@ -16,6 +17,7 @@
 #include "HelpDialog.h"
 #include "HighScores.h"
 #include "MainMenu.h"
+#include "Menu.h"
 #include "PopDRMComm.h"
 #include "Profile.h"
 #include "ResourceManager.h"
@@ -681,7 +683,132 @@ void Bej3App::ResizeWindowedButton()
 
 void Bej3App::DoNewBlitzGame(int theMinutes)
 {
-    // TODO: Implement
+    if (mMenu != nullptr)
+	{
+		if (mMenu->mParent != nullptr)
+			mMenu->mParent->RemoveWidget(mMenu);
+		gApp->SafeDeleteWidget(mMenu);
+		mMenu = nullptr;
+	}
+
+	if (mBoostWidget != nullptr)
+		mBoostWidget->CommitChanges();
+
+	// Daily game limit: reset the counter when the (server-adjusted) day changes
+	__time64_t aNow;
+	_time64(&aNow);
+	aNow -= mProfile->mLastServerTimeDelta;
+
+	tm aLastTM = *_localtime64(&mProfile->mLastServerGMTTime);
+	tm* aCurTM = _localtime64(&aNow);
+
+	if ((aLastTM.tm_year * 366 + aLastTM.tm_yday < aCurTM->tm_year * 366 + aCurTM->tm_yday) ||
+		(mProfile->mLastServerGMTTime == 0))
+	{
+		mProfile->mLastServerGMTTime = aNow;
+		mProfile->mGamesPlayedToday = 0;
+	}
+
+	if ((mMaxGamesPerDay != 0) && (!mIsRegistered) && (mProfile->mGamesPlayedToday >= (uint)mMaxGamesPerDay))
+	{
+		Dialog* aDialog = gApp->DoDialog(DIALOG_MAX_GAMES_PLAYED, true, _S("TRIAL VERSION"),
+			_S("You've reached your daily game limit!\r\n\r\nPlay again tomorrow or buy Bejeweled Blitz now for unlimited play!"),
+			_S(""), Dialog::BUTTONS_YES_NO);
+		aDialog->mYesButton->mLabel = _S("Buy Now");
+		aDialog->mNoButton->mLabel = _S("Quit Game");
+		return;
+	}
+
+	mProfile->mGamesPlayedToday++;
+
+	// Snapshot the current screen so the new board can do its "restart" transition
+	DDImage* aRestartImage = nullptr;
+	if (mBoard != nullptr)
+	{
+		aRestartImage = mRestartRT.Lock(mScreenBounds.mWidth, mScreenBounds.mHeight, 0, NULL);
+
+		Graphics g((Image*)aRestartImage);
+		g.Translate(-mScreenBounds.mX, 0);
+
+		Dialog* aDialog = GetDialog(DIALOG_STATS_LOGIN);
+		bool aUnderDialogVisible = mUnderDialogWidget->mVisible;
+		bool aTooltipVisible = mTooltipManager->mVisible;
+		if (aDialog != nullptr)
+			aDialog->mVisible = false;
+		mUnderDialogWidget->mVisible = false;
+		mTooltipManager->mVisible = false;
+
+		mWidgetManager->DrawWidgetsTo(&g);
+
+		mUnderDialogWidget->mVisible = aUnderDialogVisible;
+		mTooltipManager->mVisible = aTooltipVisible;
+		if (aDialog != nullptr)
+			aDialog->mVisible = true;
+
+		mRestartRT.Unlock();
+	}
+
+	if (mBoard != nullptr)
+	{
+		if (mBoard->mParent != nullptr)
+			mBoard->mParent->RemoveWidget(mBoard);
+		gApp->SafeDeleteWidget(mBoard);
+		mBoard = nullptr;
+	}
+
+	mCustomBassMusicInterface->QueueEvent(_S("FadeOut"), _S(""), false);
+	mCustomBassMusicInterface->QueueEvent(_S("Play"), _S("Blitz"), true);
+
+	mBoard = new BlitzBoard(theMinutes);
+
+	if (aRestartImage != nullptr)
+	{
+		mBoard->mRestartPrevImage = aRestartImage;
+		mBoard->mRestartPct.SetCurve("b+-0.1,1.1,0.01,1,#'+M         ~~bt^");
+		mBoard->mSlideUIPct.SetCurve("b;0,1,0.007143,1,~###      S~jZU   M####");
+		mBoard->mBkgGlowPct.SetCurve("b;0,1,0.005556,1,Kz_.    N{^dU     R####");
+		mBoard->mStartDelay = 50;
+		PlaySample(SOUND_RESETLINE, 0, 1.0, 0.0);
+	}
+	else if (gApp->mProfile->mTutorialFlags & 1)
+	{
+		mBoard->mStartDelay = 120;
+	}
+	else
+	{
+		// First game ever: slow UI slide-in and show the help dialog
+		mBoard->mSlideUIPct.SetCurve("b+0,1,0.005,1,~###      l~jZU   5####");
+		mBoard->mWantHelpDialog = true;
+		mBoard->mStartDelay = 250;
+	}
+
+	Background* aBackground = mBlitzBackground;
+	if (mMainMenu->mHighestVirtFPS < 250.0f)
+		aBackground = mBlitzBackgroundLo;
+
+	aBackground->Resize(S(-160), 0, S(1920), S(1200));
+	gApp->mWidgetManager->AddWidget(aBackground);
+	mBoard->mBackground = aBackground;
+	aBackground->mUpdateSpeed.SetConstant(1.0);
+	aBackground->mScoreWaitLevel = 0;
+	aBackground->mScoreWaitsPassed = 0;
+
+    mBlitzBackground->GetPopAnim(true);   // result unused; just makes sure the main Blitz background is loaded
+
+    PopAnim* aPopAnim = aBackground->GetPopAnim(true);
+    if (aPopAnim != nullptr)
+        aPopAnim->Play(0);
+
+	mBoard->Resize(0, 0, mWidth, mHeight);
+	mWidgetManager->AddWidget(mBoard);
+	mBoard->Init();
+	mBoard->NewGame();
+	mWidgetManager->SetFocus(mBoard);
+
+	mProfile->WriteProfile();
+	mProfile->WriteProfileList();
+	WriteToRegistry();
+	ClearUpdateBacklog();
 }
 
 void Bej3App::PlaySample(int theSoundId, int thePan, double theVolume, double theNumSteps)

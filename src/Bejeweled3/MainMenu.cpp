@@ -410,7 +410,7 @@ void MainMenu::Update()
 		ResizeButtons();
 
 		if (gApp->mJumpToBlitz)
-			gApp->DoNewBlitzGame(0); // TODO: it seems the argument got optimized out, figure out what it should be
+			gApp->DoNewBlitzGame(1);
 	}
 
 	if (mLogoAlpha.GetOutVal() == 0.0 && mDispLoadPct == 1.0f && mLoaderAlpha.GetOutVal() == 0 && mLoaded && IMAGE_LOADER_POPCAP != nullptr)
@@ -1026,7 +1026,7 @@ void MainMenu::StartGame()
 			mWantsCloseBrowser = true;
 	}
 
-	gApp->DoNewBlitzGame(0);
+	gApp->DoNewBlitzGame(1);
 
 	if (gApp->mBoard != nullptr)
 	{

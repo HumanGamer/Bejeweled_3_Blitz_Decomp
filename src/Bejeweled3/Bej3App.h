@@ -190,7 +190,7 @@ namespace Sexy
 
         void ResizeWindowedButton();
 
-        void DoNewBlitzGame(int theMinutes);
+        void DoNewBlitzGame(int theMinutes = 1);
 
         void PlaySample(int theSoundId, int thePan, double theVolume, double theNumSteps);
 

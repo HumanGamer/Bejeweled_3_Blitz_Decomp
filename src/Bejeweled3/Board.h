@@ -86,8 +86,21 @@ namespace Sexy
         // TODO: Implement
 
     public:
+        Board();
+        ~Board() override;
+
         // TODO: Implement
 
         virtual bool WantsHideOnPause();
+
+        // TODO: Implement
+
+        virtual void NewGame();
+
+        // TODO: Implement
+
+        virtual void Init();
+
+        // TODO: Implement
     };
 }
