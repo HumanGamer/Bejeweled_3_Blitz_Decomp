@@ -24,6 +24,14 @@ target_sources(${PROJECT_NAME} PRIVATE
     BlitzBoard.h
     Menu.cpp
     Menu.h
+    Points.cpp
+    Points.h
+    Effects.cpp
+    Effects.h
+    PostGameWidget.cpp
+    PostGameWidget.h
+    Hyperspace.cpp
+    Hyperspace.h
     BoostWidget.cpp
     BoostWidget.h
     Tooltip.cpp

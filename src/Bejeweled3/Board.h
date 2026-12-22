@@ -8,21 +8,99 @@
 #include "Background.h"
 #include "Bej3ButtonListener.h"
 
+#define BOARD_WIDTH 8
+#define BOARD_HEIGHT 8
+
+#define NUM_GAME_STATS 21
+
 namespace Sexy
 {
+    class SoundInstance;
     class ButtonWidget;
     class Hyperspace;
     class PostGameWidget;
     class OfflineEndGameStatsWidget;
     class Piece;
     class Slider;
+    class LightningStorm;
+    class PointsManager;
+    class EffectsManager;
+
+    struct SwapData
+    {
+        Piece* mPiece1;
+        Piece* mPiece2;
+        Point mSwapDir;
+        CurvedVal mSwapPct;
+        CurvedVal mGemScale;
+        bool mForwardSwap;
+        bool mHoldingSwap;
+        bool mIgnore;
+        bool mForceSwap;
+
+        // TODO: Implement
+    };
+
+    struct MoveData
+    {
+        int mUpdateCnt;
+        int mSelectedId;
+        int mSwappedRow;
+        int mSwappedCol;
+        Buffer mPreSaveBuffer;
+        bool mPartOfReplay;
+        int mMoveCreditId;
+        int mStats[NUM_GAME_STATS];
+
+        // TODO: Implement
+    };
+
+    struct QueuedMove
+    {
+        int mUpdateCnt;
+        int mSelectedId;
+        int mSwappedRow;
+        int mSwappedCol;
+        bool mForceSwap;
+        bool mPlayerSwapped;
+    };
+
+    struct StateInfo
+    {
+        int mUpdateCnt;
+        int mPoints;
+        int mMoneyDisp;
+        int mNextPieceId;
+        int mIdleTicks;
+    };
+
+    typedef std::map<int, Piece*> PieceMap;
+    typedef std::vector<SwapData> SwapDataVector;
+    typedef std::vector<MoveData> MoveDataVector;
+    typedef std::vector<QueuedMove> QueuedMoveVector;
+    typedef std::vector<StateInfo> StateInfoVector;
+    typedef std::vector<LightningStorm*> LightningStormVector;
+
+    // TODO: Is this the right place for this class?
+    class ReplayData
+    {
+    public:
+        Buffer mSaveBuffer;
+        QueuedMoveVector mReplayMoves;
+        uint mTutorialFlags;
+        int mReplayTicks;
+        StateInfoVector mStateInfoVector;
+
+    public:
+        // TODO: Implement
+    };
 
     class DeferredTutorial
     {
     public:
         int mTutorialFlag;
         int mPieceId;
-        // TODO: Implement
+        ReplayData mReplayData;
 
     public:
         // TODO: Implement
@@ -33,8 +111,87 @@ namespace Sexy
     class Board : public Widget, Bej3ButtonListener, DialogListener, SliderListener
     {
     public:
-        // TODO: Implement
-
+        int mFullLaser;
+        float mUpdateAcc;
+        int mNextPieceId;
+        Piece* mBoard[BOARD_WIDTH][BOARD_HEIGHT];
+        float mBumpVelocities[BOARD_WIDTH]; // TODO: Should this be width or height?
+        int mNextColumnCredit[BOARD_WIDTH];
+        PieceMap mPieceMap;
+        MTRand mRand;
+        int mLastHitSoundTick;
+        SwapDataVector mSwapDataVector;
+        MoveDataVector mMoveDataVector;
+        QueuedMoveVector mQueuedMoveVector;
+        StateInfoVector mStateInfoVector;
+        int mGameStats[NUM_GAME_STATS];
+        int mGameOverCount;
+        CurvedVal mGameOverAlpha;
+        CurvedVal mGameOverScale;
+        int mLevelCompleteCount;
+        int mPoints;
+        int mDispPoints;
+        float mLevelBarPct;
+        CurvedVal mLevelBarWarning;
+        int mLevelPointsTotal;
+        int mLevel;
+        int mPointMultiplier;
+        int mCurMoveCreditId;
+        int mCurMatchId;
+        int mGemFallDelay;
+        bool mTimeExpired;
+        int mLastWarningTick;
+        int mScrambleUsesLeft;
+        int mGameTicks;
+        int mIdleTicks;
+        int mSettlingDelay;
+        int mLastMatchTick;
+        int mLastMatchTime;
+        int mMatchTallyCount;
+        int mLastMatchTally;
+        CurvedVal mSpeedModeFactor;
+        float mSpeedBonusAlpha;
+        SexyString mSpeedBonusText;
+        CurvedVal mSpeedometerPopup;
+        CurvedVal mSpeedometerGlow;
+        CurvedVal mSpeedBonusDisp;
+        float mSpeedNeedle;
+        int mSpeedBonusPoints;
+        bool mFavorComboGems;
+        IntVector mFavorGemColors;
+        double mSpeedBonusNum;
+        int mSpeedBonusCount;
+        int mSpeedBonusCountHighest;
+        int mSpeedBonusLastCount;
+        int mSpeedMedCount;
+        int mSpeedHighCount;
+        MemoryImage* mSpeedBonusImage;
+        MemoryImage* mSpeedFireImage;
+        PIEffect* mSpeedFirePIEffect;
+        PIEffect* mSpeedFireBarPIEffect[2];
+        CurvedVal mSpeedBonusPointsGlow;
+        CurvedVal mSpeedBonusPointsScale;
+        float mSpeedBonusFlameModePct;
+        int mComboColors[5];
+        int mComboCount;
+        int mLastComboCount;
+        int mComboLen;
+        float mComboCountDisp;
+        CurvedVal mComboFlashPct;
+        float mComboSelectorAngle;
+        int mLastPlayerSwapColor;
+        int mMoneyDisp;
+        int mMoneyDispGoal;
+        float mComboBonusSlowdownPct;
+        bool mWantNewCoin;
+        int mCoinsEarned;
+        int mPendingCoinAnimations;
+        LightningStormVector mLightningStorms;
+        PointsManager* mPointsManager;
+        Buffer mLastMoveSave;
+        Buffer mTestSave;
+        EffectsManager* mPreFXManager;
+        EffectsManager* mPostFXManager;
         bool mUserPaused;
         float mBoardHidePct;
         float mVisPausePct;
@@ -45,9 +202,16 @@ namespace Sexy
         int mUReplayLastTick;
         int mUReplayTicksLeft;
         int mUReplayGameFlags;
-
-        // TODO: Implement
-
+        ReplayData mWholeGameReplay;
+        bool mHasReplayData;
+        bool mWatchedCurReplay;
+        int mReplayIgnoredMoves;
+        ReplayData mCurReplayData;
+        Buffer mPreReplaySave;
+        SoundInstance* mRewindSound;
+        SoundInstance* mFlameSound;
+        int mRecordTimestamp;
+        int mPlaybackTimestamp;
         bool mInReplay;
         bool mIsOneMoveReplay;
         bool mIsWholeGameReplay;
@@ -128,11 +292,15 @@ namespace Sexy
         int mBoostsEnabled;
         Point mCursorSelectPos;
 
-        // TODO: Implement
-
     public:
         Board();
         ~Board() override;
+
+        bool LoadGame();
+
+        void ConfigureBarEmitter();
+
+        virtual void Init();
 
         // TODO: Implement
 
@@ -144,12 +312,20 @@ namespace Sexy
 
         // TODO: Implement
 
-        virtual void Init();
+        virtual void NewCombo();
+
+        // TODO: Implement
+
+        virtual void SetupBackground(bool loadNext);
 
         // TODO: Implement
 
         virtual int GetTicksLeft();
 
+        // TODO: Implement
+
+        virtual void FillInBlanks(bool allowCascades);
+        
         // TODO: Implement
     };
 }
