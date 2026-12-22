@@ -73,3 +73,13 @@ void Utils::PopScale(Graphics *g)
     else
         g->PopState();
 }
+
+Color Utils::ColorLerp(Color theColor1, Color theColor2, float theT)
+{
+    Color aColor = theColor1;
+    aColor.mRed   += (theColor2.mRed   - theColor1.mRed)   * theT;
+    aColor.mGreen += (theColor2.mGreen - theColor1.mGreen) * theT;
+    aColor.mBlue  += (theColor2.mBlue  - theColor1.mBlue)  * theT;
+    aColor.mAlpha += (theColor2.mAlpha - theColor1.mAlpha) * theT;
+    return aColor;
+}

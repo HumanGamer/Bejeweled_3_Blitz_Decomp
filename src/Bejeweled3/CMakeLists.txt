@@ -32,6 +32,8 @@ target_sources(${PROJECT_NAME} PRIVATE
     PostGameWidget.h
     Hyperspace.cpp
     Hyperspace.h
+    Piece.cpp
+    Piece.h
     BoostWidget.cpp
     BoostWidget.h
     Tooltip.cpp

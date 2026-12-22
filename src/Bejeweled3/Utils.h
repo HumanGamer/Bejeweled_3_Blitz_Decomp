@@ -23,6 +23,8 @@ namespace Sexy
         static void PushScale(Graphics* g, float theScaleX, float theScaleY, float theOrigX, float theOrigY);
         static void PopScale(Graphics* g); // NOTE: inlined in Bejeweled Blitz
 
+        static Color ColorLerp(Color theColor1, Color theColor2, float theT);
+
         // TODO: Implement
     };
 }

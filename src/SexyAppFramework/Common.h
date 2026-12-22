@@ -166,6 +166,7 @@ namespace Sexy
     bool FileExists(const std::string& theFileName);
     void MkDir(const std::string& theDir);
     std::string GetFileName(const std::string& thePath, bool noExtension = false);
+    std::wstring GetFileName(const std::wstring& thePath, bool noExtension = false);
     std::string GetFileDir(const std::string& thePath, bool withSlash = false);
 
     std::string RemoveTrailingSlash(const std::string& theDirectory);

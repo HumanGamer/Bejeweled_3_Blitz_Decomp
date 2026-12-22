@@ -300,11 +300,48 @@ namespace Sexy
 
         void ConfigureBarEmitter();
 
+        bool IsPieceSwapping(Piece* piece, bool includeIgnored, bool onlyCheckForwardSwaps);
+
+        int NumPiecesWithFlag(int theFlag);
+
+        bool FindMove(int* theCoords, int theMoveNum, bool horz = true, bool vert = true, bool reverse = false, Piece* theIncludePiece = nullptr);
+
+        bool WillPieceBeStill(Piece* thePiece);
+
+        void StartHypercubeEffect(Piece* thePiece);
+        void StartMultiplierGemEffect(Piece* thePiece);
+        void StartLaserGemEffect(Piece* thePiece);
+        void StartBoostGemEffect(Piece* thePiece);
+
+        bool HasSet(Piece* theCheckPiece);
+
+        void EncodePieceRef(Piece* thePiece);
+        uchar EncodePieceFlags(int thePieceFlags);
+
+        virtual bool WriteUReplayCmd(int theCmd);
+
         virtual void Init();
+        virtual std::string GetSavedGameName();
+        virtual bool AllowNoMoreMoves();
+
+        // TODO: Implement
+
+        virtual int GetTimeLimit();
 
         // TODO: Implement
 
         virtual bool WantsHideOnPause();
+
+        // TODO: Implement
+
+        virtual float GetGravityFactor();
+
+        // TODO: Implement
+
+        virtual SexyString GetTopWidgetButtonText();
+        virtual bool WantColorCombos();
+        virtual int WantExpandedTopWidget();
+        virtual bool WantHyperMixers();
 
         // TODO: Implement
 
@@ -316,16 +353,42 @@ namespace Sexy
 
         // TODO: Implement
 
+        virtual int GetLevelPoints();
+
+        // TODO: Implement
+
         virtual void SetupBackground(bool loadNext);
 
         // TODO: Implement
 
+        virtual float GetAlpha();
+
+        // TODO: Implement
+
+        virtual bool WantSpecialPiece(std::vector<Piece*>& thePieceVector);
+        virtual void DropSpecialPiece(std::vector<Piece*>& thePieceVector);
+
+        // TODO: Implement
+
+        virtual bool PiecesDropped(std::vector<Piece*>& thePieceVector);
         virtual int GetTicksLeft();
 
         // TODO: Implement
 
+        virtual bool HasIllegalSet();
+        virtual void ShowHint(bool fromButton);
         virtual void FillInBlanks(bool allowCascades);
-        
+        virtual void BlanksFilled();
+
         // TODO: Implement
+
+        virtual void DrawSpeedBonus(Graphics* g);
+        virtual void DrawTopWidget(Graphics* g);
+        virtual void DrawSideUI(Graphics* g);
+        virtual void DrawBottomWidget(Graphics* g);
+
+        // TODO: Implement
+
+        void Draw(Graphics *g) override;
     };
 }

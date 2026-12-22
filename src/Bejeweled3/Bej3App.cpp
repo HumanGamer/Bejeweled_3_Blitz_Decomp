@@ -1126,6 +1126,23 @@ void Bej3App::UpdateStatsCalls()
 	// TODO: Implement
 }
 
+int Bej3App::GetCoinCount()
+{
+	int coins;
+	if (mFacebookWidget->mLoggedIn)
+		coins = mFacebookWidget->mMyCoins;
+	else
+		coins = mProfile->mStats[19]; // TODO: Figure out enum for stats
+
+	if (mFacebookWidget->mLoggedIn)
+	{
+		if (mBoard != nullptr && mBoard->mGameOverCount == 0)
+			coins += mBoard->mCoinsEarned;
+	}
+
+	return coins < 0 ? 0 : coins;
+}
+
 Dialog *Bej3App::NewDialog(int theDialogId, bool isModal, const SexyString &theDialogHeader, const SexyString &theDialogLines, const SexyString &theDialogFooter, int theButtonMode)
 {
     return new Bej3Dialog(IMAGE_DIALOG_BACKGROUND, IMAGE_DIALOG_BUTTON, theDialogId, isModal, theDialogHeader, theDialogLines, theDialogFooter, theButtonMode);

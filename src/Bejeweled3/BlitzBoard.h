@@ -23,6 +23,8 @@ namespace Sexy
         BlitzBoard(int theMinutes);
         ~BlitzBoard() override;
 
+        void SetupBackground(bool loadNext) override;
+
         // TODO: Implement
     };
 }
