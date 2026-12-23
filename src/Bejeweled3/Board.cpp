@@ -219,7 +219,7 @@ int Board::NumPiecesWithFlag(int theFlag)
         for (int aCol = 0; aCol < 8; aCol++)
         {
             Piece* aPiece = mBoard[aRow][aCol];
-            if (aPiece != nullptr && (aPiece->mFlags & theFlag) != 0)
+            if (aPiece != nullptr && aPiece->IsFlagSet(theFlag))
                 aCount++;
         }
     }
@@ -242,12 +242,13 @@ bool Board::FindMove(int *theCoords, int theMoveNum, bool horz, bool vert, bool 
         {
             Piece* aPiece = mBoard[aRow][aCol];
             if (aPiece == nullptr ||
-                aPiece->mScale.mRamp == CurvedVal::RAMP_CURVEDATA ||
+                aPiece->IsShrinking() ||
                 IsPieceSwapping(aPiece, false, true) ||
                 !aPiece->mCanMatch ||
                 aPiece->mExplodeDelay != 0 ||
                 aPiece->mDestPct.GetOutVal() != 0.0 ||
-                (aPiece->mFlags & 0x40800) != 0)
+                aPiece->IsFlagSet(Piece::PIECEFLAG_DOOM) ||
+                aPiece->IsFlagSet(Piece::PIECEFLAG_MYSTERY))
                 continue;
 
             for (int i = 0; i < 4; i++)
@@ -261,7 +262,7 @@ bool Board::FindMove(int *theCoords, int theMoveNum, bool horz, bool vert, bool 
                 bool isMove = false;
 
                 // A hypercube can swap with any neighbour
-                if ((aPiece->mFlags & 2) != 0 && mBoard[aSwapRow][aSwapCol] != nullptr)
+                if (aPiece->IsFlagSet(Piece::PIECEFLAG_HYPERCUBE) && mBoard[aSwapRow][aSwapCol] != nullptr)
                 {
                     if (theIncludePiece != nullptr && aPiece->mColor == theIncludePiece->mColor)
                         hasIncludePiece = true;
@@ -391,20 +392,20 @@ void Board::EncodePieceRef(Piece *thePiece)
 
 uchar Board::EncodePieceFlags(int thePieceFlags)
 {
-    // TODO: Figure out enums
-    if ((thePieceFlags & 0x4) != 0 )
+    // Tests a whole flag word rather than a Piece, so it builds the masks itself
+    if ((thePieceFlags & (1 << Piece::PIECEFLAG_LASER)) != 0 )
         return 2;
-    if ((thePieceFlags & 0x2) != 0 )
+    if ((thePieceFlags & (1 << Piece::PIECEFLAG_HYPERCUBE)) != 0 )
         return 3;
-    if ((thePieceFlags & 0x20) != 0 )
+    if ((thePieceFlags & (1 << Piece::PIECEFLAG_POINT_MULTIPLIER)) != 0 )
         return 4;
-    if ((thePieceFlags & 0x8000) != 0 )
+    if ((thePieceFlags & (1 << Piece::PIECEFLAG_COIN)) != 0 )
         return 5;
-    if ((thePieceFlags & 0x10000) != 0 )
+    if ((thePieceFlags & (1 << Piece::PIECEFLAG_DETONATOR)) != 0 )
         return 8;
-    if ((thePieceFlags & 0x20000) != 0 )
+    if ((thePieceFlags & (1 << Piece::PIECEFLAG_SCRAMBLE)) != 0 )
         return 7;
-    return (thePieceFlags & 0x40000) != 0 ? 6 : 0;
+    return (thePieceFlags & (1 << Piece::PIECEFLAG_MYSTERY)) != 0 ? 6 : 0;
 }
 
 Piece *Board::GetSelectedPiece()
@@ -426,8 +427,10 @@ bool Board::CanBakeShadow(Piece *thePiece)
 {
     return !IsPieceSwapping(thePiece, false, false) &&
            thePiece->mRotPct == 0.0f &&
-           (thePiece->mFlags & 0x25) == 0 &&
-           (thePiece->mFlags & 0x30000) == 0;
+           !thePiece->IsFlagSet(Piece::PIECEFLAG_FLAME) &&
+           !thePiece->IsFlagSet(Piece::PIECEFLAG_LASER) &&
+           !thePiece->IsFlagSet(Piece::PIECEFLAG_POINT_MULTIPLIER) &&
+           !thePiece->IsButton();
 }
 
 void Board::DrawHypercube(Graphics *g, Piece *thePiece)
@@ -821,6 +824,11 @@ void Board::UpdateBar()
 }
 
 void Board::EncodeSpeedBonus()
+{
+    // TODO: Implement
+}
+
+void Board::RemoveFromPieceMap(int theId)
 {
     // TODO: Implement
 }
@@ -1225,7 +1233,7 @@ void Board::FillInBlanks(bool allowCascades)
                     continue;
                 }
 
-                if ((aPiece->mFlags & 0x10) == 0)
+                if (!aPiece->IsFlagSet(Piece::PIECEFLAG_DRAGONSTONE))
                     aPiece->mCanMatch = true;
 
                 if (aPiece->mY < aMinY)
@@ -1236,7 +1244,7 @@ void Board::FillInBlanks(bool allowCascades)
 
                 if (IsPieceSwapping(aPiece, false, false) ||
                     aPiece->mDestPct.IsDoingCurve() ||
-                    aPiece->mScale.mRamp == CurvedVal::RAMP_CURVEDATA)
+                    aPiece->IsShrinking())
                 {
                     // This piece can't fall, so the falling run ends here
                     if (aNumFalling > 0 && WriteUReplayCmd(5))
@@ -1342,7 +1350,7 @@ void Board::FillInBlanks(bool allowCascades)
     {
         for (int i = 0; i < (int)aNewPieceVector.size(); i++)
         {
-            aNewPieceVector[i]->mFlags = 0;
+            aNewPieceVector[i]->ClearFlags();
             aNewPieceVector[i]->mColor = -1;
             aNewPieceVector[i]->mCanDestroy = true;
             aNewPieceVector[i]->mCanMatch = true;
@@ -1354,7 +1362,7 @@ void Board::FillInBlanks(bool allowCascades)
 
         int aCoords[4];
         if (WantHyperMixers() &&
-            NumPiecesWithFlag(2) == 0 &&
+            NumPiecesWithFlag(Piece::PIECEFLAG_HYPERCUBE) == 0 &&
             FindMove(aCoords, 0, true, true, true) &&
             aCoords[1] < 3 && aCoords[3] < 3)
         {
@@ -1364,7 +1372,7 @@ void Board::FillInBlanks(bool allowCascades)
                 aPiece = aNewPieceVector[Rand((int)aNewPieceVector.size())];
             } while (aPiece->mFlags != 0);
 
-            aPiece->mFlags |= 2;
+            aPiece->SetFlag(Piece::PIECEFLAG_HYPERCUBE, true);
             aPiece->mColor = -1;
             StartHypercubeEffect(aPiece);
         }
@@ -1413,15 +1421,15 @@ void Board::FillInBlanks(bool allowCascades)
             }
         }
 
-        if (aPiece->mFlags & 0x20)
+        if (aPiece->IsFlagSet(Piece::PIECEFLAG_POINT_MULTIPLIER))
             StartMultiplierGemEffect(aPiece);
-        else if (aPiece->mFlags & 0x4)
+        else if (aPiece->IsFlagSet(Piece::PIECEFLAG_LASER))
             StartLaserGemEffect(aPiece);
-        else if ((aPiece->mFlags & 0x400) == 0)
+        else if (!aPiece->IsFlagSet(Piece::PIECEFLAG_SKULL))
         {
-            if (aPiece->mFlags & 0x2)
+            if (aPiece->IsFlagSet(Piece::PIECEFLAG_HYPERCUBE))
                 StartHypercubeEffect(aPiece);
-            else if (aPiece->mFlags & 0x30000)
+            else if (aPiece->IsButton())
                 StartBoostGemEffect(aPiece);
         }
     }
@@ -1478,7 +1486,7 @@ void Board::UpdateGame()
             for (int aCol = 0; aCol < 8; aCol++)
             {
                 Piece* aPiece = mBoard[aRow][aCol];
-                if (aPiece != nullptr && (aPiece->mFlags & 0x30000) != 0)  // Boost buttons
+                if (aPiece != nullptr && aPiece->IsButton())  // Boost buttons
                 {
                     ParticleEffect* anEffect = new ParticleEffect(PIEFFECT_BOOST_GEM_APPEAR);
                     anEffect->mDoDrawTransform = true;
@@ -1546,7 +1554,7 @@ void Board::UpdateGame()
                 aPiece->mImmunityCount--;
 
             // A counter gem ran out
-            if (((aPiece->mFlags & 0xC0) != 0 || (aPiece->mFlags & 0x800) != 0)
+            if ((aPiece->IsFlagSet(Piece::PIECEFLAG_BOMB) || aPiece->IsFlagSet(Piece::PIECEFLAG_REALTIME_BOMB) || aPiece->IsFlagSet(Piece::PIECEFLAG_DOOM))
                 && aPiece->mCounter == 0)
             {
                 if (IsBoardStill())
@@ -1559,7 +1567,7 @@ void Board::UpdateGame()
                 if (aPiece->mSpinFrame < 0.0f)
                     aPiece->mSpinFrame += 20.0f;
 
-                if ((aPiece->mFlags & 0x1000) != 0)
+                if (aPiece->IsFlagSet(Piece::PIECEFLAG_COUNTER))
                 {
                     if (aPiece->mSpinFrame >= 20.0f)
                     {
@@ -1576,17 +1584,17 @@ void Board::UpdateGame()
                 }
             }
 
-            if ((aPiece->mFlags & 0x80) != 0 && mGameOverCount == 0 && mLevelCompleteCount == 0)
+            if (aPiece->IsFlagSet(Piece::PIECEFLAG_REALTIME_BOMB) && mGameOverCount == 0 && mLevelCompleteCount == 0)
             {
                 aPiece->mTimer = (aPiece->mTimer + 1) % aPiece->mTimerThreshold;
                 if (aPiece->mTimer == 0 && aPiece->mCounter > 0)
                 {
-                    if ((aPiece->mFlags & 0x1000) != 0)
+                    if (aPiece->IsFlagSet(Piece::PIECEFLAG_COUNTER))
                     {
                         aPiece->mSpinFrame = 1.0f;
                         aPiece->mSpinSpeed = 0.33f;
                     }
-                    else if ((aPiece->mFlags & 0x400) != 0)
+                    else if (aPiece->IsFlagSet(Piece::PIECEFLAG_SKULL))
                     {
                         aPiece->mCounter--;
                     }
@@ -1614,7 +1622,7 @@ void Board::UpdateGame()
             if (--aPiece->mExplodeDelay != 0)
                 continue;
 
-            if ((aPiece->mFlags & 0x80000) != 0)
+            if (aPiece->IsFlagSet(Piece::PIECEFLAG_INFERNO_SWAP))
             {
                 // Explode around the gem, but keep the gem itself immune
                 int anImmunityCount = aPiece->mImmunityCount;
@@ -1622,19 +1630,19 @@ void Board::UpdateGame()
                 anExplodeAccumX += aPiece->mX + 64.0f;
                 anExplodeCount++;
                 ExplodeAt((int)(aPiece->mX + 64.0f), (int)(aPiece->mY + 64.0f));
-                aPiece->mFlags &= ~0x80000;
+                aPiece->ClearFlag(Piece::PIECEFLAG_INFERNO_SWAP);
                 doBoom = true;
                 aPiece->mImmunityCount = anImmunityCount;
             }
-            else if ((aPiece->mFlags & 0x1) != 0 && (aPiece->mFlags & 0x4) != 0)
+            else if (aPiece->IsFlagSet(Piece::PIECEFLAG_FLAME) && aPiece->IsFlagSet(Piece::PIECEFLAG_LASER))
             {
                 LightningStorm* aStorm =
                     new LightningStorm(this, aPiece, LightningStorm::STORM_BOTH);
                 mLightningStorms.push_back(aStorm);
                 EncodeLightningStorm(aStorm);
             }
-            else if ((aPiece->mFlags & 0x1) != 0
-                     || ((aPiece->mFlags & 0x4) != 0 && aPiece->mImmunityCount > 0))
+            else if (aPiece->IsFlagSet(Piece::PIECEFLAG_FLAME)
+                     || (aPiece->IsFlagSet(Piece::PIECEFLAG_LASER) && aPiece->mImmunityCount > 0))
             {
                 anExplodeCount++;
                 anExplodeAccumX += aPiece->mX + 64.0f;
@@ -1646,21 +1654,21 @@ void Board::UpdateGame()
             }
             else
             {
-                if (((aPiece->mFlags & 0x2) != 0 || (aPiece->mFlags & 0x4) != 0
-                     || (aPiece->mFlags & 0x8000) != 0 || (aPiece->mFlags & 0x20) != 0)
+                if ((aPiece->IsFlagSet(Piece::PIECEFLAG_HYPERCUBE) || aPiece->IsFlagSet(Piece::PIECEFLAG_LASER)
+                     || aPiece->IsFlagSet(Piece::PIECEFLAG_COIN) || aPiece->IsFlagSet(Piece::PIECEFLAG_POINT_MULTIPLIER))
                     && TriggerSpecial(aPiece, nullptr))
                 {
                     continue;
                 }
 
-                if ((aPiece->mFlags & 0x400) != 0)
+                if (aPiece->IsFlagSet(Piece::PIECEFLAG_SKULL))
                 {
                     TallyPiece(aPiece);
                     DeletePiece(aPiece);
                     continue;
                 }
 
-                if ((aPiece->mFlags & 0x20) != 0)
+                if (aPiece->IsFlagSet(Piece::PIECEFLAG_POINT_MULTIPLIER))
                 {
                     if (!didMultiplierBoom)
                     {
@@ -1673,7 +1681,7 @@ void Board::UpdateGame()
                     doElectroBoom = true;
                 }
 
-                if ((aPiece->mFlags & 0x30000) != 0)
+                if (aPiece->IsButton())
                 {
                     AddPoints((int)(aPiece->mX + 64.0f), (int)(aPiece->mY + 64.0f), 300,
                               Color::White, aPiece->mMatchId, true, true, aPiece->mMoveCreditId);
@@ -1933,7 +1941,7 @@ void Board::DrawPiece(Graphics* g, Piece* thePiece, float theScale)
     Graphics3D* g3D = g->Get3D();
 
     float aScale = thePiece->mScale.GetOutVal();
-    if (thePiece->mFlags & 0x20)
+    if (thePiece->IsFlagSet(Piece::PIECEFLAG_POINT_MULTIPLIER))
         aScale += mBoostShowPct.GetOutVal() * S(0.25f);
     aScale *= theScale;
 
@@ -1956,32 +1964,32 @@ void Board::DrawPiece(Graphics* g, Piece* thePiece, float theScale)
     g->SetColor(Color(255, 255, 255,
                       (int)(thePiece->mAlpha.GetOutVal() * 255.0 * GetPieceAlpha())));
 
-    if (thePiece->mFlags & 0x2)
+    if (thePiece->IsFlagSet(Piece::PIECEFLAG_HYPERCUBE))
     {
         DrawHypercube(g, thePiece);
     }
-    else if (thePiece->mFlags & 0x10)
+    else if (thePiece->IsFlagSet(Piece::PIECEFLAG_DRAGONSTONE))
     {
         if (CanBakeShadow(thePiece))
             g->DrawImage(IMAGE_DRAGONSTONE_SHADOW, (int)S(thePiece->mX), (int)S(thePiece->mY));
         g->DrawImage(IMAGE_DRAGONSTONE, (int)S(thePiece->mX), (int)S(thePiece->mY));
     }
-    else if (thePiece->mFlags & 0xC0)
+    else if (thePiece->IsFlagSet(Piece::PIECEFLAG_BOMB) || thePiece->IsFlagSet(Piece::PIECEFLAG_REALTIME_BOMB))
     {
     }
-    else if (thePiece->mFlags & 0x800)
+    else if (thePiece->IsFlagSet(Piece::PIECEFLAG_DOOM))
     {
         DrawDoomGem(g, thePiece);
     }
-    else if (thePiece->mFlags & 0x100)
+    else if (thePiece->IsFlagSet(Piece::PIECEFLAG_SCROLL))
     {
         g->DrawImage(IMAGE_SCROLL, (int)S(thePiece->mX), (int)S(thePiece->mY));
     }
-    else if (thePiece->mFlags & 0x200)
+    else if (thePiece->IsFlagSet(Piece::PIECEFLAG_FRAGMENT))
     {
         g->DrawImage(IMAGE_SCROLL_FRAGMENT, (int)S(thePiece->mX), (int)S(thePiece->mY));
     }
-    else if (thePiece->mFlags & 0x30000)
+    else if (thePiece->IsButton())
     {
         // Boost button gems
         int aX = (int)(S(thePiece->mX + 64.0f) - IMAGE_BOOST_BUTTON_FACE->GetCelWidth() / 2);
@@ -1997,7 +2005,7 @@ void Board::DrawPiece(Graphics* g, Piece* thePiece, float theScale)
                 g->DrawImage(IMAGE_BOOST_BUTTON_GLOW, aX, aY);
         }
 
-        if (thePiece->mFlags & 0x20000)
+        if (thePiece->IsFlagSet(Piece::PIECEFLAG_SCRAMBLE))
         {
             g->SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
             int anArrowX = (int)(S(thePiece->mX + 64.0f) - IMAGE_SCRAMBLE_ARROWS->GetCelWidth() / 2);
@@ -2019,14 +2027,14 @@ void Board::DrawPiece(Graphics* g, Piece* thePiece, float theScale)
             }
         }
     }
-    else if (thePiece->mFlags & 0x400)
+    else if (thePiece->IsFlagSet(Piece::PIECEFLAG_SKULL))
     {
     }
-    else if (thePiece->mFlags & 0x2000)
+    else if (thePiece->IsFlagSet(Piece::PIECEFLAG_CAT))
     {
         g->DrawImage(IMAGE_SNACKERS, (int)S(thePiece->mX), (int)S(thePiece->mY));
     }
-    else if (thePiece->mFlags & 0x4000)
+    else if (thePiece->IsFlagSet(Piece::PIECEFLAG_MOUSE))
     {
         g->DrawImage(IMAGE_MOUSE, (int)S(thePiece->mX), (int)S(thePiece->mY));
     }
@@ -2069,7 +2077,7 @@ void Board::DrawPiece(Graphics* g, Piece* thePiece, float theScale)
                 Color(255, 255, 255)
             };
 
-            if (thePiece->mFlags & 0x4)
+            if (thePiece->IsFlagSet(Piece::PIECEFLAG_LASER))
             {
                 g->SetColor(aLaserColors[thePiece->mColor]);
                 g->mColor.mAlpha = (int)(thePiece->mAlpha.GetOutVal() * 255.0 * GetPieceAlpha());
@@ -2105,7 +2113,7 @@ void Board::DrawPiece(Graphics* g, Piece* thePiece, float theScale)
         }
 
         // Multiplier gem overlay
-        if ((thePiece->mFlags & 0x20) && thePiece->mScale.mRamp != CurvedVal::RAMP_CURVEDATA)
+        if ((thePiece->IsFlagSet(Piece::PIECEFLAG_POINT_MULTIPLIER)) && !thePiece->IsShrinking())
         {
             // Images OLD_2 to OLD_9
             Image* aMultImage = *(Image**)gResources[IMAGE_MULTIPLIER_OLD_2_ID + min(mPointMultiplier - 1, 7)];
@@ -2173,7 +2181,7 @@ void Board::DrawPiece(Graphics* g, Piece* thePiece, float theScale)
     }
 
     // Coin gem
-    if ((thePiece->mFlags & 0x8000) &&
+    if ((thePiece->IsFlagSet(Piece::PIECEFLAG_COIN)) &&
         thePiece->mAlpha.GetOutVal() == 1.0 &&
         thePiece->mScale.GetOutVal() == 1.0)
     {
@@ -2206,7 +2214,7 @@ void Board::DrawPiece(Graphics* g, Piece* thePiece, float theScale)
     }
 
     // Mystery gem
-    if (thePiece->mFlags & 0x40000)
+    if (thePiece->IsFlagSet(Piece::PIECEFLAG_MYSTERY))
     {
         g->PushState();
         g->SetColorizeImages(true);
@@ -2254,11 +2262,13 @@ void Board::DrawPieces(Graphics *g, bool thePostFX)
             for (int aCol = 0; aCol < 8; aCol++)
             {
                 Piece* aPiece = mBoard[aRow][aCol];
-                if (aPiece != nullptr && (aPiece->mFlags & 0x1) == 0 &&
+                if (aPiece != nullptr && !aPiece->IsFlagSet(Piece::PIECEFLAG_FLAME) &&
                     (IsPieceSwapping(aPiece, false, false) ||
                      aPiece->mRotPct != 0.0f ||
-                     (aPiece->mFlags & 0x25) != 0 ||
-                     (aPiece->mFlags & 0x30000) != 0))
+                     aPiece->IsFlagSet(Piece::PIECEFLAG_FLAME) ||
+                     aPiece->IsFlagSet(Piece::PIECEFLAG_LASER) ||
+                     aPiece->IsFlagSet(Piece::PIECEFLAG_POINT_MULTIPLIER) ||
+                     aPiece->IsButton()))
                 {
                     DrawPieceShadow(g, aPiece);
                 }
@@ -2284,7 +2294,7 @@ void Board::DrawPieces(Graphics *g, bool thePostFX)
             if (!thePostFX ||
                 ((aPiece->mElectrocutePercent > 0.0f ||
                   (aHypercubeColors & (1 << (aPiece->mColor + 1))) != 0) &&
-                 (aPiece->mFlags & 0x30000) == 0))
+                 !aPiece->IsButton()))
             {
                 DrawPiece(g, aPiece, 1.0f);
             }

@@ -102,6 +102,7 @@ namespace Sexy
     public:
         Piece(Board* theBoard);
         Piece(Board* theBoard, int theId);
+        ~Piece();
 
         void Init(int theId);
 

@@ -742,6 +742,92 @@ void SexyAppBase::HandleNotifyGameMessage(int theType, int theParam)
     }
 }
 
+ulong SexyAppBase::HSLToRGB(int h, int s, int l)
+{
+	// TODO: Copied from PopCapFramework v1.34, needs to be verified against original binary
+
+	int r;
+	int g;
+	int b;
+
+	double v= (l < 128) ? (l * (255+s))/255 :
+			(l+s-l*s/255);
+
+	int y = (int) (2*l-v);
+
+	int aColorDiv = (6 * h) / 256;
+	int x = (int)(y+(v-y)*((h - (aColorDiv * 256 / 6)) * 6)/255);
+	if (x > 255)
+		x = 255;
+
+	int z = (int) (v-(v-y)*((h - (aColorDiv * 256 / 6)) * 6)/255);
+	if (z < 0)
+		z = 0;
+
+	switch (aColorDiv)
+	{
+		case 0: r = (int) v; g = x; b = y; break;
+		case 1: r = z; g= (int) v; b = y; break;
+		case 2: r = y; g= (int) v; b = x; break;
+		case 3: r = y; g = z; b = (int) v; break;
+		case 4: r = x; g = y; b = (int) v; break;
+		case 5: r = (int) v; g = y; b = z; break;
+		default: r = (int) v; g = x; b = y; break;
+	}
+
+	return 0xFF000000 | (r << 16) | (g << 8) | (b);
+}
+
+ulong SexyAppBase::RGBToHSL(int r, int g, int b)
+{
+	// TODO: Copied from PopCapFramework v1.34, needs to be verified against original binary
+
+	int maxval = max(r, max(g, b));
+	int minval = min(r, min(g, b));
+	int hue = 0;
+	int saturation = 0;
+	int luminosity = (minval+maxval)/2;
+	int delta = maxval - minval;
+
+	if (delta != 0)
+	{
+		saturation = (delta * 256) / ((luminosity <= 128) ? (minval + maxval) : (512 - maxval - minval));
+
+		if (r == maxval)
+			hue = (g == minval ? 1280 + (((maxval-b) * 256) / delta) :  256 - (((maxval - g) * 256) / delta));
+		else if (g == maxval)
+			hue = (b == minval ?  256 + (((maxval-r) * 256) / delta) :  768 - (((maxval - b) * 256) / delta));
+		else
+			hue = (r == minval ?  768 + (((maxval-g) * 256) / delta) : 1280 - (((maxval - r) * 256) / delta));
+
+		hue /= 6;
+	}
+
+	return 0xFF000000 | (hue) | (saturation << 8) | (luminosity << 16);
+}
+
+void SexyAppBase::HSLToRGB(const ulong* theSource, ulong* theDest, int theSize)
+{
+	// TODO: Copied from PopCapFramework v1.34, needs to be verified against original binary
+
+	for (int i = 0; i < theSize; i++)
+	{
+		ulong src = theSource[i];
+		theDest[i] = (src & 0xFF000000) | (HSLToRGB((src & 0xFF), (src >> 8) & 0xFF, (src >> 16) & 0xFF) & 0x00FFFFFF);
+	}
+}
+
+void SexyAppBase::RGBToHSL(const ulong* theSource, ulong* theDest, int theSize)
+{
+	// TODO: Copied from PopCapFramework v1.34, needs to be verified against original binary
+
+	for (int i = 0; i < theSize; i++)
+	{
+		ulong src = theSource[i];
+		theDest[i] = (src & 0xFF000000) | (RGBToHSL(((src >> 16) & 0xFF), (src >> 8) & 0xFF, (src & 0xFF)) & 0x00FFFFFF);
+	}
+}
+
 Dialog *SexyAppBase::DoDialog(int theDialogId, bool isModal, const SexyString &theDialogHeader, const SexyString &theDialogLines, const SexyString &theDialogFooter, int theButtonMode)
 {
     KillDialog(theDialogId);

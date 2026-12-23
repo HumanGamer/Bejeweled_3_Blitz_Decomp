@@ -32,6 +32,8 @@ target_sources(${PROJECT_NAME} PRIVATE
     LightningZap.h
     Badge.cpp
     Badge.h
+    GemOutlines.cpp
+    GemOutlines.h
     PostGameWidget.cpp
     PostGameWidget.h
     Hyperspace.cpp

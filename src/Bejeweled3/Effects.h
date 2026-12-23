@@ -28,6 +28,27 @@ namespace Sexy
     class Effect
     {
     public:
+        enum
+        {
+            TYPE_CUSTOMCLASS = 1,
+            TYPE_BLAST_RING = 2,
+            TYPE_EMBER = 3,
+            TYPE_EMBER_FADEINOUT = 4,
+            TYPE_FRUIT_SPARK = 5,
+            TYPE_GEM_SHARD = 6,
+            TYPE_SPARKLE_SHARD = 7,
+            TYPE_STEAM = 8,
+            TYPE_GLITTER_SPARK = 9,
+            TYPE_CURSOR_RING = 10,
+            TYPE_LIGHT = 11,
+            TYPE_WALL_ROCK = 12,
+            TYPE_QUAKE_DUST = 13,
+            TYPE_HYPERCUBE_ENERGIZE = 14,
+            TYPE_PI = 15,
+            TYPE_POPANIM = 16,
+        };
+
+    public:
         int mType;
         bool mOverlay;
         float mX;

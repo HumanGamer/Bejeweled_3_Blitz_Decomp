@@ -540,6 +540,11 @@ namespace Sexy
         virtual void SwitchScreenMode(bool wantWindowed);
         virtual void SwitchScreenMode(bool wantWindowed, bool is3d, bool force = false);
 
+        ulong HSLToRGB(int h, int s, int l);
+        ulong RGBToHSL(int r, int g, int b);
+        void HSLToRGB(const ulong* theSource, ulong* theDest, int theSize);
+        void RGBToHSL(const ulong* theSource, ulong* theDest, int theSize);
+
         // Dialogs
         virtual Dialog* DoDialog(int theDialogId, bool isModal, const SexyString& theDialogHeader, const SexyString& theDialogLines, const SexyString& theDialogFooter, int theButtonMode);
         virtual Dialog* GetDialog(int theDialogId);

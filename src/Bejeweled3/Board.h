@@ -390,6 +390,8 @@ namespace Sexy
         void UpdateBar();
         void EncodeSpeedBonus();
 
+        void RemoveFromPieceMap(int theId);
+
         virtual bool WriteUReplayCmd(int theCmd);
 
         virtual void Init();

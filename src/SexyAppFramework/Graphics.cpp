@@ -730,6 +730,11 @@ void Graphics::SetScale(float theScaleX, float theScaleY, float theOrigX, float 
     mScaleOrigY = theOrigY + mTransY;
 }
 
+int Graphics::StringWidth(const SexyString &theString)
+{
+    return mFont->StringWidth(theString);
+}
+
 void Graphics::DrawImageBox(const Rect &theDest, Image *theComponentImage)
 {
     DrawImageBox(Rect(0,0,theComponentImage->mWidth,theComponentImage->mHeight),theDest,theComponentImage);

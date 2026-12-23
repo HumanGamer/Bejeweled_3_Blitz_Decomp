@@ -183,8 +183,7 @@ namespace Sexy
 
         void SetScale(float theScaleX, float theScaleY, float theOrigX, float theOrigY);
 
-        // TODO: Implement
-
+        int StringWidth(const SexyString& theString);
         void DrawImageBox(const Rect& theDest, Image* theComponentImage);
         void DrawImageBox(const Rect& theSrc, const Rect& theDest, Image* theComponentImage);
 
