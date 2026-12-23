@@ -710,6 +710,121 @@ void Board::UpdatePoints()
     // TODO: Implement
 }
 
+void Board::SmallExplodeAt(Piece *thePiece, float theCenterX, float theCenterY, bool process, bool fromFlame)
+{
+    // TODO: Implement
+}
+
+int Board::GetColX(int theCol)
+{
+    return theCol * 128 + 524;
+}
+
+int Board::GetRowY(int theRow)
+{
+    return theRow * 128 + 75;
+}
+
+int Board::GetBoardCenterX()
+{
+    // TODO: Inferred, may be incorrect
+    return 524 + 4 * 128; // 1036
+}
+
+int Board::GetBoardCenterY()
+{
+    // TODO: Inferred, may be incorrect
+    return 75 + 4 * 128; // 587
+}
+
+void Board::ResolveMysteryGem()
+{
+    // TODO: Implement
+}
+
+void Board::FlipHeldSwaps()
+{
+    // TODO: Implement
+}
+
+int Board::FindSets(bool fromUpdateSwapping, Piece *thePiece1, Piece *thePiece2)
+{
+    // TODO: Implement
+    return 0;
+}
+
+void Board::UpdateMoveData()
+{
+    // TODO: Implement
+}
+
+void Board::UpdateSwapping()
+{
+    // TODO: Implement
+}
+
+bool Board::IsBoardStill()
+{
+    // TODO: Implement
+    return false;
+}
+
+void Board::ExplodeAt(int theX, int theY)
+{
+    // TODO: Implement
+}
+
+void Board::EncodeLightningStorm(LightningStorm *theLightningStorm)
+{
+    // TODO: Implement
+}
+
+void Board::AddToStat(int theStatNum, int theNumber, int theMoveCreditId, bool addToProfile)
+{
+    // TODO: Implement
+}
+
+bool Board::TriggerSpecial(Piece *theSrc, Piece *thePiece)
+{
+    // TODO: Implement
+    return false;
+}
+
+void Board::CheckForTutorialDialogs()
+{
+    // TODO: Implement
+}
+
+void Board::UpdateLightning()
+{
+    // TODO: Implement
+}
+
+void Board::UpdateSpeedBonus()
+{
+    // TODO: Implement
+}
+
+void Board::UpdateCountPopups()
+{
+    // TODO: Implement
+}
+
+void Board::UpdateComplements()
+{
+    // TODO: Implement
+}
+
+void Board::UpdateBar()
+{
+    // TODO: Implement
+}
+
+void Board::EncodeSpeedBonus()
+{
+    // TODO: Implement
+}
+
 bool Board::WriteUReplayCmd(int theCmd)
 {
     // TODO: Implement
@@ -791,15 +906,43 @@ bool Board::AllowSpeedBonus()
     return true;
 }
 
+bool Board::ForceSwaps()
+{
+    return false;
+}
+
+bool Board::CanPlay()
+{
+    // TODO: Implement
+    return false;
+}
+
 bool Board::IsGameSuspended()
 {
     // TODO: Implement
     return false;
 }
 
+bool Board::CanPiecesFall()
+{
+    if (mInUReplay)
+        return (mUReplayGameFlags & 1) != 0;
+
+    if (!IsGameSuspended())
+        return true;
+
+    // Pieces can still fall while a tutorial is waiting to be shown
+    return !mDeferredTutorialVector.empty() && mGemFallDelay == 0;
+}
+
 int Board::GetTimeLimit()
 {
     return 0;
+}
+
+int Board::GetHintTime()
+{
+    return 15;
 }
 
 bool Board::WantsHideOnPause()
@@ -857,6 +1000,11 @@ void Board::NewGame()
     }
 }
 
+void Board::TallyPiece(Piece *thePiece)
+{
+    // TODO: Implement
+}
+
 void Board::NewCombo()
 {
     if (!WantColorCombos())
@@ -883,9 +1031,20 @@ void Board::NewCombo()
     } while (!isValid);
 }
 
+Points *Board::AddPoints(int theX, int theY, int thePoints, Color theColor, uint theId, bool addtotube, bool usePointMultiplier, int theMoveCreditId)
+{
+    // TODO: Implement
+    return nullptr;
+}
+
 int Board::GetLevelPoints()
 {
     return 750 * mLevel + 2500;
+}
+
+void Board::GameOver(bool visible)
+{
+    // TODO: Implement
 }
 
 void Board::SetupBackground(bool loadNext)
@@ -957,6 +1116,19 @@ float Board::GetPieceAlpha()
 {
     return (float)(GetAlpha() * (1.0 - mBoardHidePct));
 }
+
+void Board::DeletePiece(Piece *thePiece)
+{
+    // TODO: Implement
+}
+
+bool Board::IsGameIdle()
+{
+    // TODO: Implement
+    return false;
+}
+
+void Board::ExamineBoard() {}
 
 bool Board::WantSpecialPiece(std::vector<Piece *> &thePieceVector)
 {
@@ -1257,12 +1429,492 @@ void Board::FillInBlanks(bool allowCascades)
 
 void Board::BlanksFilled() {}
 
+void Board::UpdateFalling()
+{
+    // TODO: Implement
+}
+
 void Board::UpdateTooltip()
 {
     // TODO: Implement
 }
 
 void Board::UpdateGame()
+{
+    mGameOverAlpha.IncInVal();
+    mGameOverScale.IncInVal();
+    mSunPosition.IncInVal();
+    mAlpha.IncInVal();
+    mScale.IncInVal();
+    mPrevPointMultAlpha.IncInVal();
+    mPointMultPosPct.IncInVal();
+    mPointMultTextMorph.IncInVal();
+    mSpeedBonusDisp.IncInVal();
+    mSpeedBonusPointsGlow.IncInVal();
+    mSpeedBonusPointsScale.IncInVal();
+    mTutorialPieceIrisPct.IncInVal();
+    mGemCountCurve.IncInVal();
+    mGemCountAlpha.IncInVal();
+    mGemScalarAlpha.IncInVal();
+    mCascadeCountCurve.IncInVal();
+    mCascadeCountAlpha.IncInVal();
+    mGemScalarAlpha.IncInVal();     // Twice in the binary
+    mBoostShowPct.IncInVal();
+    mTimerInflate.IncInVal();
+
+    if (mKilling)
+        return;
+
+    if (mPointMultPosPct.CheckUpdatesFromEndThreshold(1))
+        mPointMultTextMorph.SetCurve("b+0,1,0.02,1,####         ~~###");
+
+    if (mBoostShowPct.CheckInThreshold(0.5))
+        ResolveMysteryGem();
+
+    if (mGameTicks == 150)
+    {
+        for (int aRow = 0; aRow < 8; aRow++)
+        {
+            for (int aCol = 0; aCol < 8; aCol++)
+            {
+                Piece* aPiece = mBoard[aRow][aCol];
+                if (aPiece != nullptr && (aPiece->mFlags & 0x30000) != 0)  // Boost buttons
+                {
+                    ParticleEffect* anEffect = new ParticleEffect(PIEFFECT_BOOST_GEM_APPEAR);
+                    anEffect->mDoDrawTransform = true;
+                    anEffect->mPieceIdRel = aPiece->mId;
+                    mPostFXManager->AddEffect(anEffect);
+                }
+            }
+        }
+    }
+
+    if (!IsGameSuspended())
+    {
+        mGameTicks++;
+        if (mGameTicks % 100 == 0)
+        {
+            mGameStats[0]++;
+            if (!mIsWholeGameReplay && !mInReplay)
+                gApp->mProfile->mStats[0]++;
+        }
+    }
+
+    FlipHeldSwaps();
+    FindSets(false, nullptr, nullptr);
+    FlipHeldSwaps();
+
+    if (mLightningStorms.empty())
+        FillInBlanks(true);
+
+    UpdateMoveData();
+    UpdateSwapping();
+    UpdateFalling();
+
+    // Play queued point multiplier sounds, 40 updates apart
+    mPointMultSoundDelay = max(mPointMultSoundDelay - 1, 0);
+    if (mPointMultSoundDelay == 0 && !mPointMultSoundQueue.empty())
+    {
+        gApp->PlaySample(mPointMultSoundQueue.front(), 0, 1.0, 0.0);
+        mPointMultSoundQueue.erase(mPointMultSoundQueue.begin());
+        mPointMultSoundDelay = 40;
+    }
+
+    if (!CanPlay())
+    {
+        Piece* aPiece = GetSelectedPiece();
+        if (aPiece != nullptr)
+        {
+            aPiece->mSelected = false;
+            aPiece->mSelectorAlpha.SetConstant(0.0);
+        }
+    }
+
+    for (int i = 0; i < 8; i++)
+        mBumpVelocities[i] = min(mBumpVelocities[i] + 0.275f, 0.0f);
+
+    // Piece timers
+    for (int aRow = 0; aRow < 8; aRow++)
+    {
+        for (int aCol = 0; aCol < 8; aCol++)
+        {
+            Piece* aPiece = mBoard[aRow][aCol];
+            if (aPiece == nullptr)
+                continue;
+
+            if (aPiece->mImmunityCount != 0)
+                aPiece->mImmunityCount--;
+
+            // A counter gem ran out
+            if (((aPiece->mFlags & 0xC0) != 0 || (aPiece->mFlags & 0x800) != 0)
+                && aPiece->mCounter == 0)
+            {
+                if (IsBoardStill())
+                    GameOver(true);
+            }
+
+            if (aPiece->mSpinSpeed != 0.0f)
+            {
+                aPiece->mSpinFrame += aPiece->mSpinSpeed;
+                if (aPiece->mSpinFrame < 0.0f)
+                    aPiece->mSpinFrame += 20.0f;
+
+                if ((aPiece->mFlags & 0x1000) != 0)
+                {
+                    if (aPiece->mSpinFrame >= 20.0f)
+                    {
+                        aPiece->mSpinFrame = 0.0f;
+                        aPiece->mSpinSpeed = 0.0f;
+                    }
+                    if (aPiece->mSpinSpeed != 0.0f
+                        && aPiece->mSpinFrame >= 5.0f && aPiece->mSpinFrame <= 10.0f)
+                    {
+                        aPiece->mCounter--;
+                        aPiece->StampOverlay();
+                        aPiece->mSpinFrame = 16.0f;
+                    }
+                }
+            }
+
+            if ((aPiece->mFlags & 0x80) != 0 && mGameOverCount == 0 && mLevelCompleteCount == 0)
+            {
+                aPiece->mTimer = (aPiece->mTimer + 1) % aPiece->mTimerThreshold;
+                if (aPiece->mTimer == 0 && aPiece->mCounter > 0)
+                {
+                    if ((aPiece->mFlags & 0x1000) != 0)
+                    {
+                        aPiece->mSpinFrame = 1.0f;
+                        aPiece->mSpinSpeed = 0.33f;
+                    }
+                    else if ((aPiece->mFlags & 0x400) != 0)
+                    {
+                        aPiece->mCounter--;
+                    }
+                }
+            }
+        }
+    }
+
+    ExamineBoard();
+
+    // Delayed explosions
+    bool doBoom = false;
+    bool doElectroBoom = false;
+    bool didMultiplierBoom = false;
+    int anExplodeCount = 0;
+    int anExplodeAccumX = 0;
+
+    for (int aRow = 0; aRow < 8; aRow++)
+    {
+        for (int aCol = 0; aCol < 8; aCol++)
+        {
+            Piece* aPiece = mBoard[aRow][aCol];
+            if (aPiece == nullptr || aPiece->mExplodeDelay <= 0)
+                continue;
+            if (--aPiece->mExplodeDelay != 0)
+                continue;
+
+            if ((aPiece->mFlags & 0x80000) != 0)
+            {
+                // Explode around the gem, but keep the gem itself immune
+                int anImmunityCount = aPiece->mImmunityCount;
+                aPiece->mImmunityCount = 1;
+                anExplodeAccumX += aPiece->mX + 64.0f;
+                anExplodeCount++;
+                ExplodeAt((int)(aPiece->mX + 64.0f), (int)(aPiece->mY + 64.0f));
+                aPiece->mFlags &= ~0x80000;
+                doBoom = true;
+                aPiece->mImmunityCount = anImmunityCount;
+            }
+            else if ((aPiece->mFlags & 0x1) != 0 && (aPiece->mFlags & 0x4) != 0)
+            {
+                LightningStorm* aStorm =
+                    new LightningStorm(this, aPiece, LightningStorm::STORM_BOTH);
+                mLightningStorms.push_back(aStorm);
+                EncodeLightningStorm(aStorm);
+            }
+            else if ((aPiece->mFlags & 0x1) != 0
+                     || ((aPiece->mFlags & 0x4) != 0 && aPiece->mImmunityCount > 0))
+            {
+                anExplodeCount++;
+                anExplodeAccumX += aPiece->mX + 64.0f;
+                AddToStat(3, 1, aPiece->mMoveCreditId, true);
+                AddPoints((int)(aPiece->mX + 64.0f), (int)(aPiece->mY + 64.0f), 20,
+                          Color::White, aPiece->mMatchId, true, true, aPiece->mMoveCreditId);
+                ExplodeAt((int)(aPiece->mX + 64.0f), (int)(aPiece->mY + 64.0f));
+                doBoom = true;
+            }
+            else
+            {
+                if (((aPiece->mFlags & 0x2) != 0 || (aPiece->mFlags & 0x4) != 0
+                     || (aPiece->mFlags & 0x8000) != 0 || (aPiece->mFlags & 0x20) != 0)
+                    && TriggerSpecial(aPiece, nullptr))
+                {
+                    continue;
+                }
+
+                if ((aPiece->mFlags & 0x400) != 0)
+                {
+                    TallyPiece(aPiece);
+                    DeletePiece(aPiece);
+                    continue;
+                }
+
+                if ((aPiece->mFlags & 0x20) != 0)
+                {
+                    if (!didMultiplierBoom)
+                    {
+                        gApp->PlaySample(SOUND_MULTIPLIER_HURRAHED, 0, 1.0, 0.0);
+                        didMultiplierBoom = true;
+                    }
+                }
+                else
+                {
+                    doElectroBoom = true;
+                }
+
+                if ((aPiece->mFlags & 0x30000) != 0)
+                {
+                    AddPoints((int)(aPiece->mX + 64.0f), (int)(aPiece->mY + 64.0f), 300,
+                              Color::White, aPiece->mMatchId, true, true, aPiece->mMoveCreditId);
+                }
+
+                SmallExplodeAt(aPiece, aPiece->mX + 64.0f, aPiece->mY + 64.0f);
+            }
+        }
+    }
+
+    if (doBoom)
+    {
+        if (anExplodeCount > 0)
+        {
+            gApp->PlaySample(SOUND_PREBLAST, 0, 1.0, 0.0);
+
+            // -1.0 to 1.0 from the board centre (x = 1036)
+            float aPan = (anExplodeAccumX / anExplodeCount - GetBoardCenterX()) / 1024.0f * 2.0f;
+            gApp->PlaySample(SOUND_GEM_SHATTERS, (int)(aPan * 800.0), 1.0, 0.0);
+        }
+        gApp->PlaySample(SOUND_BOMB_EXPLODE, 0, 1.0, 0.0);
+    }
+    else if (doElectroBoom)
+    {
+        gApp->PlaySample(SOUND_SMALL_EXPLODE, 0, 1.0, 0.0);
+    }
+
+    // Scale animations, and removal of pieces that have shrunk away
+    for (int aRow = 0; aRow < 8; aRow++)
+    {
+        for (int aCol = 0; aCol < 8; aCol++)
+        {
+            Piece* aPiece = mBoard[aRow][aCol];
+            if (aPiece == nullptr || aPiece->mScale.IncInVal())
+                continue;
+
+            if (aPiece->mScale.GetOutVal() > 1.0)
+                aPiece->mScale.SetCurve("b+0,1.2,0.05,1,~###         ~#Blc");
+            else if (aPiece->mScale.GetOutVal() == 1.0)
+                aPiece->mScale.SetConstant(1.0);
+            else if (aPiece->mScale.GetOutVal() == 0.0 && !aPiece->mDestPct.IsDoingCurve())
+                DeletePiece(aPiece);
+        }
+    }
+
+    // Selection rotation
+    for (int aRow = 0; aRow < 8; aRow++)
+    {
+        for (int aCol = 0; aCol < 8; aCol++)
+        {
+            Piece* aPiece = mBoard[aRow][aCol];
+            if (aPiece == nullptr)
+                continue;
+
+            aPiece->mSelectorAlpha.IncInVal();
+            if (aPiece->mRotPct != 0.0f || aPiece->mSelected)
+            {
+                aPiece->mRotPct += 0.02f;
+                if (aPiece->mRotPct >= 1.0f)
+                    aPiece->mRotPct = 0.0f;
+            }
+        }
+    }
+
+    // Piece movement: swaps, or free flight
+    for (int aRow = 0; aRow < 8; aRow++)
+    {
+        for (int aCol = 0; aCol < 8; aCol++)
+        {
+            Piece* aPiece = mBoard[aRow][aCol];
+            if (aPiece == nullptr)
+                continue;
+
+            if (aPiece->mDestPct.GetOutVal() != 0.0)
+            {
+                aPiece->mX = GetColX(aPiece->mCol) * (1.0 - aPiece->mDestPct.GetOutVal())
+                           + GetColX(aPiece->mDestCol) * aPiece->mDestPct.GetOutVal();
+                aPiece->mY = GetRowY(aPiece->mRow) * (1.0 - aPiece->mDestPct.GetOutVal())
+                           + GetRowY(aPiece->mDestRow) * aPiece->mDestPct.GetOutVal();
+            }
+            else
+            {
+                aPiece->mX += aPiece->mFlyVX;
+                aPiece->mY += aPiece->mFlyVY;
+            }
+        }
+    }
+
+    if (mLightningStorms.empty())
+        FillInBlanks(true);
+
+    if (IsBoardStill())
+    {
+        CheckForTutorialDialogs();
+
+        if (mGameOverCount == 0 && !ForceSwaps() && !FindMove())
+        {
+            GameOver(true);
+        }
+    }
+
+    UpdateLightning();
+
+    if (IsGameIdle())
+        mIdleTicks++;
+
+    // Step the displayed combo count by 0.04 towards its target
+    if (mComboFlashPct.IsInitialized() && !mComboFlashPct.HasBeenTriggered())
+        mComboCountDisp = min(mComboCountDisp + 0.04f, (float)mComboLen);
+    else if ((float)mComboCount > mComboCountDisp)
+        mComboCountDisp = min(mComboCountDisp + 0.04f, (float)mComboCount);
+    else
+        mComboCountDisp = max(mComboCountDisp - 0.04f, (float)mComboCount);
+
+    if (mComboFlashPct.IsInitialized() && !mComboFlashPct.IncInVal())
+        NewCombo();
+
+    UpdateSpeedBonus();
+    UpdateCountPopups();
+    UpdateComplements();
+    UpdateBar();
+
+    // Automatic hint
+    if (IsBoardStill() && mBoardHidePct == 0.0f)
+    {
+        if (++mWantHintTicks == 100 * GetHintTime())
+            ShowHint(false);
+    }
+
+    if (mGameOverCount > 0 && mDeferredTutorialVector.empty())
+    {
+        if (++mGameOverCount >= 400 && gApp->mDialogList.size() == 0)
+            GameOverExit();
+    }
+
+    mPostFXManager->mAlpha = GetPieceAlpha();
+    mPreFXManager->mAlpha = GetPieceAlpha();
+
+    // Random sun flare
+    if (IsBoardStill())
+    {
+        float aSunRate = max(mGameStats[6] / (mGameTicks / 100.0), 0.1f);
+        // Each roll is 0 to 1. Written out: no free function for this is in the symbols
+        if (((Rand() % 1000000) / 1000000.0f < 0.01f && mLastSunTick == 0 && mUpdateCnt >= 50)
+            || ((Rand() % 1000000) / 1000000.0f < aSunRate * 0.003f && !mSunFired)
+            || (Rand() % 1000000) / 1000000.0f < aSunRate * 0.0006f)
+        {
+            mSunPosition.SetCurve("b+-200,1500,0.006667,1,#0zN         ~~W7v");
+            mSunFired = true;
+            mLastSunTick = mUpdateCnt;
+        }
+    }
+    else
+    {
+        mSunFired = false;
+    }
+
+    if (mComboFlashPct.GetOutVal() == 0.0)
+    {
+        int aSpacing = (int)(44.0 - mComboLen * 5.5);
+        float aWantAngle = (float)(aSpacing * (mComboLen - 1) / 2 - aSpacing * mComboCount);
+        mComboSelectorAngle += (aWantAngle - mComboSelectorAngle) / 20.0;
+    }
+
+    // Start the level up transition
+    if (mWantLevelup && IsBoardStill())
+    {
+        if (mHyperspace != nullptr)
+        {
+            if (mHyperspace->mParent != nullptr)
+                mHyperspace->mParent->RemoveWidget(mHyperspace);
+            gApp->SafeDeleteWidget(mHyperspace);
+            mHyperspace = nullptr;
+        }
+
+        mAlpha.SetCurve("b+0,1,0.0025,1,~###f~###  >####   >####   `~Qf9");
+        mScale.SetCurve("b+1,3,0.0025,1,#### @####    /PU7*0~###h|igE   8####H#P##");
+
+        gApp->mForceBkg.erase(gApp->mForceBkg.begin(), gApp->mForceBkg.end());
+
+        mHyperspace = new Hyperspace(this);
+        mHyperspace->mFromBall->mImage = mBackground->GetBackgroundImage();
+        SetupBackground(false);
+        mHyperspace->Resize(S(-160), 0, S(1920), S(1200));
+        mWidgetManager->AddWidget(mHyperspace);
+        mWidgetManager->PutBehind(mHyperspace, this);
+        mBackground->mVisible = false;
+        mWantLevelup = false;
+    }
+
+    // Darken the board while lightning storms are active
+    if (mPointMultDarkenPct.GetOutVal() > 0.0 && !mTimeExpired)
+    {
+        if (!mLightningStorms.empty())
+            mBoardDarken = max(mBoardDarken, (float)mPointMultDarkenPct.GetOutVal());
+        else
+            mBoardDarken = mPointMultDarkenPct.GetOutVal();
+    }
+
+    if (mHintCooldownTicks > 0)
+    {
+        mHintCooldownTicks--;
+        mHintButton->mMouseVisible = false;
+    }
+    else
+    {
+        mHintButton->mMouseVisible = true;
+    }
+
+    // Wind down flame mode
+    if (mLightningStorms.empty() && mSpeedBonusFlameModePct > 0.0f)
+    {
+        mSpeedBonusFlameModePct = max(mSpeedBonusFlameModePct - 0.00125, 0.0);
+        if (mSpeedBonusFlameModePct == 0.0f)
+        {
+            mSpeedBonusNum = 0.0;
+            EncodeSpeedBonus();
+        }
+    }
+
+    if (mPendingCoinAnimations == 0 && mGameOverCount == 0 && !mInReplay)
+        mMoneyDispGoal = gApp->GetCoinCount();
+
+    int aGameFlags = 0;
+    if (CanPiecesFall())
+        aGameFlags = 1;
+    if (!IsGameSuspended())
+        aGameFlags |= 2;
+
+    if (aGameFlags != mUReplayGameFlags)
+    {
+        if (WriteUReplayCmd(6))
+            mUReplayBuffer.WriteByte(aGameFlags);
+        mUReplayGameFlags = aGameFlags;
+    }
+
+    if (mSettlingDelay > 0)
+        mSettlingDelay--;
+}
+
+void Board::GameOverExit()
 {
     // TODO: Implement
 }

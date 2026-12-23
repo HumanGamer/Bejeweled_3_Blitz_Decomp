@@ -15,6 +15,7 @@
 
 namespace Sexy
 {
+    class Points;
     class SoundInstance;
     class ButtonWidget;
     class Hyperspace;
@@ -120,7 +121,7 @@ namespace Sexy
 
     typedef std::vector<DeferredTutorial> DeferredTutorialVector;
 
-    class Board : public Widget, Bej3ButtonListener, DialogListener, SliderListener
+    class Board : public Widget, public Bej3ButtonListener, public DialogListener, public SliderListener
     {
     public:
         int mFullLaser;
@@ -316,7 +317,7 @@ namespace Sexy
 
         int NumPiecesWithFlag(int theFlag);
 
-        bool FindMove(int* theCoords, int theMoveNum, bool horz = true, bool vert = true, bool reverse = false, Piece* theIncludePiece = nullptr);
+        bool FindMove(int* theCoords = nullptr, int theMoveNum = 0, bool horz = true, bool vert = true, bool reverse = false, Piece* theIncludePiece = nullptr); // TODO: most arguments were constant-folded
 
         bool WillPieceBeStill(Piece* thePiece);
 
@@ -354,6 +355,41 @@ namespace Sexy
 
         void UpdatePoints();
 
+        void SmallExplodeAt(Piece* thePiece, float theCenterX, float theCenterY, bool process = true, bool fromFlame = false); // TODO: constant-folded bools
+
+        int GetColX(int theCol);
+        int GetRowY(int theRow);
+
+        int GetBoardCenterX();
+        int GetBoardCenterY();
+
+        void ResolveMysteryGem();
+        void FlipHeldSwaps();
+
+        int FindSets(bool fromUpdateSwapping, Piece* thePiece1, Piece* thePiece2);
+
+        void UpdateMoveData();
+        void UpdateSwapping();
+
+        bool IsBoardStill();
+
+        void ExplodeAt(int theX, int theY);
+
+        void EncodeLightningStorm(LightningStorm* theLightningStorm);
+
+        void AddToStat(int theStatNum, int theNumber, int theMoveCreditId, bool addToProfile);
+
+        bool TriggerSpecial(Piece* theSrc, Piece* thePiece);
+
+        void CheckForTutorialDialogs();
+
+        void UpdateLightning();
+        void UpdateSpeedBonus();
+        void UpdateCountPopups();
+        void UpdateComplements();
+        void UpdateBar();
+        void EncodeSpeedBonus();
+
         virtual bool WriteUReplayCmd(int theCmd);
 
         virtual void Init();
@@ -363,11 +399,15 @@ namespace Sexy
 
         // TODO: Implement
 
-        virtual bool IsGameSuspended();
+        virtual bool ForceSwaps();
+        virtual bool CanPlay();
 
         // TODO: Implement
 
+        virtual bool IsGameSuspended();
+        virtual bool CanPiecesFall();
         virtual int GetTimeLimit();
+        virtual int GetHintTime();
 
         // TODO: Implement
 
@@ -396,28 +436,34 @@ namespace Sexy
 
         // TODO: Implement
 
+        virtual void TallyPiece(Piece* thePiece);
+
+        // TODO: Implement
+
         virtual void NewCombo();
 
         // TODO: Implement
 
+        Points* AddPoints(int theX, int theY, int thePoints, Color theColor, uint theId, bool addtotube, bool usePointMultiplier, int theMoveCreditId);
         virtual int GetLevelPoints();
 
         // TODO: Implement
 
+        virtual void GameOver(bool visible);
         virtual void SetupBackground(bool loadNext);
 
         // TODO: Implement
 
         virtual float GetAlpha();
         virtual float GetPieceAlpha();
+        virtual void DeletePiece(Piece* thePiece);
+        virtual bool IsGameIdle();
 
         // TODO: Implement
 
+        virtual void ExamineBoard();
         virtual bool WantSpecialPiece(std::vector<Piece*>& thePieceVector);
         virtual void DropSpecialPiece(std::vector<Piece*>& thePieceVector);
-
-        // TODO: Implement
-
         virtual bool PiecesDropped(std::vector<Piece*>& thePieceVector);
         virtual int GetTicksLeft();
 
@@ -431,11 +477,16 @@ namespace Sexy
 
         // TODO: Implement
 
+        virtual void UpdateFalling();
+
+        // TODO: Implement
+
         virtual void UpdateTooltip();
         virtual void UpdateGame();
 
         // TODO: Implement
 
+        virtual void GameOverExit();
         virtual void DrawPieceShadow(Graphics* g, Piece* thePiece);
         virtual void DrawPiece(Graphics* g, Piece* thePiece, float theScale);
         void DrawPieces(Graphics* g, bool thePostFX);

@@ -8,6 +8,7 @@
 
 namespace Sexy
 {
+    class Piece;
     class Board;
 
     class LightningZap
@@ -70,6 +71,8 @@ namespace Sexy
         float mGemAlpha;
         int mDoneDelay;
 
+    public:
+        LightningStorm(Board* theBoard, Piece* thePiece, int theType);
         // TODO: Implement
     };
 }

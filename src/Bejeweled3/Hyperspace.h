@@ -20,6 +20,7 @@ namespace Sexy
         CurvedVal mToCenterPct;
 
     public:
+        Hyperspace(Board* theBoard);
         // TODO: Implement
     };
 }

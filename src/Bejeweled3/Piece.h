@@ -81,6 +81,8 @@ namespace Sexy
         void Init(int theId);
         void Update();
 
+        void StampOverlay();
+
         // TODO: Implement
     };
 }

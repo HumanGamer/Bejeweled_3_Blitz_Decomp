@@ -1,21 +1,65 @@
 #pragma once
 
+#include "Badge.h"
+#include "Bej3App.h"
 #include "Board.h"
 
 namespace Sexy
 {
+    typedef std::vector<DeferredBadge> DeferredBadgeVector;
+
     class BlitzBoard : public Board
     {
     public:
         int mMinutes;
-        // TODO: Implement
+        int mDropCountdown;
+        int mWantCounter;
+        int mWantGemsCleared;
+        int mDropGameTick;
+        int mCountUnder;
+        int mNumLastMoves;
+        int mLastCoinDrop;
+        bool mReadyForDrop;
+        bool mDroppingMultiplier;
+        int mPrevSpeedBonusPoints;
+        int mPointsBreakdown[14];
+        int mSpeedBonusBreakdown[14];
+        int mCurBoostCounts[NUM_BOOSTS];
+        IntVector mMultiplierTimes;
+        IntVector mMultiplierColors;
+        int mBoostsUsed;
+        bool mFrozen;
+        int mScrambleDelayTicks;
+        int mPreHurrahPoints;
+        bool mDidTimeUp;
+        int mHurrahPieceCount;
+        bool mPosted;
+        bool mGotBestScore;
+        int mTimeUpCount;
         int mCoinDelay;
         int mPostCoinCounter;
-        // TODO: Implement
-        int mSlotsCoinNum;
-        // TODO: Implement
+        bool mDidExtraTime;
+        int mBestScore;
+        CurvedVal mGameSpeed;
+        CurvedVal mTimeUpAlpha;
+        CurvedVal mTimeUpScale;
+        CurvedVal mGo;
+        CurvedVal mSlotsSpinPct;
+        CurvedVal mSlotsAlpha;
+        float mSlotsCoinNum;
+        int mSlotsCoinsAwarded;
+        EffectsManager* mCoinFXMgr;
+        CurvedVal mStarMedalPct;
+        int mStarMedalIdx;
         bool mReadyForStatsDisplay;
-        // TODO: Implement
+        bool mDidStatsDisplay;
+        bool mDidHint;
+        bool mMadeMistake;
+        DeferredBadgeVector mDefferedBadgeVector;
+        bool mDoRankUp;
+        bool mDoBadgeAward;
+        bool mIsFirstDrop;
+        BadgeManager* mBadgeManager;
 
         enum
         {

@@ -7,6 +7,7 @@
 
 namespace Sexy
 {
+    class PIEffect;
     class Image;
     class Board;
     class Effect;
@@ -74,7 +75,23 @@ namespace Sexy
 
     public:
         Effect(int theType);
+        virtual ~Effect();
 
-        // TODO: Implement
+        virtual void Update();
+        virtual void Draw(Graphics* g);
+    };
+
+    class ParticleEffect : public Effect
+    {
+    public:
+        PIEffect* mPIEffect;
+        bool mDoDrawTransform;
+
+    public:
+        ParticleEffect(PIEffect* thePIEffect);
+        ~ParticleEffect() override;
+
+        void Update() override;
+        void Draw(Graphics *g) override;
     };
 }

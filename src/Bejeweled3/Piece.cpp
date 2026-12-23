@@ -78,3 +78,8 @@ void Piece::Update()
 {
     // TODO: Implement
 }
+
+void Piece::StampOverlay()
+{
+    // TODO: Implement
+}
