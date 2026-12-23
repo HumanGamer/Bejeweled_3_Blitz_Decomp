@@ -435,6 +435,8 @@ namespace Sexy
 	    virtual void ParseCmdLine(const std::string& theCmdLine);
 
         virtual bool ChangeDirHook(const char *theIntendedPath);
+        virtual void PlaySample(int theSoundNum);
+        virtual void PlaySample(int theSoundNum, int thePan);
 
         void SetCursor(int theCursorNum);
 

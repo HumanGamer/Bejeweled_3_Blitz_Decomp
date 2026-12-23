@@ -30,6 +30,7 @@
 #include "ResourceManager.h"
 #include "SexyCache.h"
 #include "SexyLocale.h"
+#include "SoundInstance.h"
 #include "SysFont.h"
 #include "WidgetManager.h"
 
@@ -1219,6 +1220,32 @@ bool SexyAppBase::ChangeDirHook(const char *theIntendedPath)
 #else
     return false;
 #endif
+}
+
+void SexyAppBase::PlaySample(int theSoundNum)
+{
+	if (!mSoundManager)
+		return;
+
+	SoundInstance* aSoundInstance = mSoundManager->GetSoundInstance(theSoundNum);
+	if (aSoundInstance != nullptr)
+	{
+		aSoundInstance->Play(false, true);
+	}
+}
+
+
+void SexyAppBase::PlaySample(int theSoundNum, int thePan)
+{
+	if (!mSoundManager)
+		return;
+
+	SoundInstance* aSoundInstance = mSoundManager->GetSoundInstance(theSoundNum);
+	if (aSoundInstance != nullptr)
+	{
+		aSoundInstance->SetPan(thePan);
+		aSoundInstance->Play(false, true);
+	}
 }
 
 void SexyAppBase::StartCursorThread()
