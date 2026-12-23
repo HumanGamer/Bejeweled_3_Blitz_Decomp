@@ -9,6 +9,13 @@ namespace Sexy
     public:
         int mMinutes;
         // TODO: Implement
+        int mCoinDelay;
+        int mPostCoinCounter;
+        // TODO: Implement
+        int mSlotsCoinNum;
+        // TODO: Implement
+        bool mReadyForStatsDisplay;
+        // TODO: Implement
 
         enum
         {
@@ -26,5 +33,8 @@ namespace Sexy
         void SetupBackground(bool loadNext) override;
 
         // TODO: Implement
+
+        void Draw(Graphics *g) override;
+        void DrawAll(ModalFlags *theFlags, Graphics *g) override;
     };
 }

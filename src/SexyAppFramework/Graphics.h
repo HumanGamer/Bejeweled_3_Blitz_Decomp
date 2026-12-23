@@ -8,6 +8,8 @@
 
 namespace Sexy
 {
+    class RenderEffectDefinition;
+    class RenderEffect;
     class D3DObject;
     class SexyMatrix4;
     class SexyVertex;
@@ -248,6 +250,15 @@ namespace Sexy
             BLEND_DEFAULT = 0xFFFF,
         };
 
+        enum EMaskMode
+        {
+            MASKMODE_NONE,
+            MASKMODE_WRITE_MASKONLY,
+            MASKMODE_WRITE_MASKANDCOLOR,
+            MASKMODE_TEST_INSIDE,
+            MASKMODE_TEST_OUTSIDE,
+        };
+
         enum ECompareFunc
         {
             COMPARE_NEVER = 0x1,
@@ -320,6 +331,7 @@ namespace Sexy
         void Set3DTransformState(const SexyCoords3& theCoords, const Camera& theCamera);
         void SetTextureLinearFilter(int index, bool linear);
         void SetBlend(EBlendMode blendMode1, EBlendMode blendMode2);
+        void SetMasking(EMaskMode maskMode, int n2, float f1, float f2);
         void Render3DObject(D3DObject* theObject, const SexyMatrix4& theMatrix, const Color& theColor, bool useLighting);
 
         void PushTransform(const SexyMatrix3& transform, bool concatenate = true);
@@ -328,5 +340,7 @@ namespace Sexy
         bool SetTexture(int id, Image* theImage);
 
         void DrawPrimitiveEx(ulong unk1, EPrimitiveType type, const SexyVertex* vertices, int unk2, const Color& color, int unk3, float unk4, float unk5, bool constantFolded = true); // TODO: Figure out folded bool
+
+        RenderEffect* GetEffect(RenderEffectDefinition* def);
     };
 }

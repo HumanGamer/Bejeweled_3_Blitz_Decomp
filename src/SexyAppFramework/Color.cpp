@@ -129,6 +129,16 @@ int Color::operator[](int theIdx) const
     }
 }
 
+Color Color::operator*(float theAlphaMult) const
+{
+    return Color(mRed, mGreen, mBlue, (int)(mAlpha * theAlphaMult));
+}
+
+Color Color::FAlpha(float theAlpha)
+{
+    return Color(255, 255, 255, (int)(theAlpha * 255.0));
+}
+
 ulong Color::ToInt() const
 {
     return (mAlpha << 24) | (mRed << 16) | (mGreen << 8) | (mBlue);

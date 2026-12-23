@@ -12,3 +12,13 @@ GraphicsRecorder::GraphicsRecorder()
 }
 
 GraphicsRecorder::~GraphicsRecorder() = default;
+
+void GraphicsRecorder::DrawImage(Graphics *g, Image *theImage, int theX, int theY)
+{
+    // TODO: Implement
+}
+
+void GraphicsRecorder::DrawImageCel(Graphics *g, Image *theImageStrip, int theX, int theY, int theCel)
+{
+    // TODO: Implement
+}

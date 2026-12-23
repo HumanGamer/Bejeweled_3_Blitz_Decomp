@@ -5,6 +5,11 @@
 
 using namespace Sexy;
 
+float Sexy::GetRandFloat()
+{
+    return (float)((double)(Rand() % 1000000 - 500000) / 500000.0);
+}
+
 void Utils::SetFontLayerColor(ImageFont *theFont, std::string theName, Color theColor)
 {
     std::string aModName = theName + "__MOD";

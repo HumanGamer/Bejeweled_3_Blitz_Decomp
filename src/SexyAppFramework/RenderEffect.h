@@ -4,6 +4,8 @@
 
 namespace Sexy
 {
+    class Graphics;
+
     class RenderEffectDefinition
     {
     public:
@@ -107,5 +109,40 @@ namespace Sexy
 
         std::vector<Technique> mTechniques;
         std::string mSrcFileName;
+    };
+
+    class RenderEffect
+    {
+    public:
+        // TODO: Implement
+        virtual void SetParameter(const std::string& name, const float* data, ulong num) = 0;
+        // TODO: Implement
+        virtual void BeginPass(void* const& handle, int passNum) = 0;
+        virtual void EndPass(void* const& handle, int passNum) = 0;
+        // TODO: Implement
+    };
+
+    class RenderEffectAutoState
+    {
+    public:
+        RenderEffect* mEffect;
+        void* mRunHandle;
+        int mPassCount;
+        int mCurrentPass;
+
+    public:
+        RenderEffectAutoState(Graphics* inGraphics, RenderEffect* effect, int num);
+        ~RenderEffectAutoState();
+
+        void Reset(Graphics* g, RenderEffect* effect, int num);
+        void NextPass();
+        bool IsDone();
+        bool PassUsesVertexShader();
+        bool PassUsesPixelShader();
+
+        operator bool();
+        bool operator!();
+        const RenderEffectAutoState& operator++(int num);
+        const RenderEffectAutoState& operator++();
     };
 }

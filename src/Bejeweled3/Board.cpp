@@ -5,14 +5,18 @@
 #include "Debug.h"
 #include "Effects.h"
 #include "FacebookWidget.h"
+#include "GraphicsRecorder.h"
 #include "Hyperspace.h"
+#include "LightningZap.h"
 #include "MainMenu.h"
 #include "Piece.h"
 #include "PIEffect.h"
 #include "Points.h"
 #include "PostGameWidget.h"
 #include "Profile.h"
+#include "RenderEffect.h"
 #include "Resources.h"
+#include "Slider.h"
 #include "SoundInstance.h"
 #include "Utils.h"
 #include "WidgetManager.h"
@@ -236,7 +240,7 @@ bool Board::FindMove(int *theCoords, int theMoveNum, bool horz, bool vert, bool 
         {
             Piece* aPiece = mBoard[aRow][aCol];
             if (aPiece == nullptr ||
-                aPiece->mScale.mRamp == 6 ||
+                aPiece->mScale.mRamp == CurvedVal::RAMP_CURVEDATA ||
                 IsPieceSwapping(aPiece, false, true) ||
                 !aPiece->mCanMatch ||
                 aPiece->mExplodeDelay != 0 ||
@@ -401,6 +405,71 @@ uchar Board::EncodePieceFlags(int thePieceFlags)
     return (thePieceFlags & 0x40000) != 0 ? 6 : 0;
 }
 
+Piece *Board::GetSelectedPiece()
+{
+    for (int aRow = 0; aRow < 8; aRow++)
+    {
+        for (int aCol = 0; aCol < 8; aCol++)
+        {
+            Piece* aPiece = mBoard[aRow][aCol];
+            if (aPiece != nullptr && aPiece->mSelected)
+                return aPiece;
+        }
+    }
+
+    return nullptr;
+}
+
+bool Board::CanBakeShadow(Piece *thePiece)
+{
+    return !IsPieceSwapping(thePiece, false, false) &&
+           thePiece->mRotPct == 0.0f &&
+           (thePiece->mFlags & 0x25) == 0 &&
+           (thePiece->mFlags & 0x30000) == 0;
+}
+
+void Board::DrawHypercube(Graphics *g, Piece *thePiece)
+{
+    // TODO: Implement
+}
+
+void Board::DrawDoomGem(Graphics *g, Piece *thePiece)
+{
+    // TODO: Implement
+}
+
+void Board::DrawGemEffectsLighting(Graphics *g, Piece *thePiece)
+{
+    // TODO: Implement
+}
+
+void Board::DrawGemLightningLighting(Graphics *g, Piece *thePiece)
+{
+    // TODO: Implement
+}
+
+void Board::DrawGemSun(Graphics *g, Piece *thePiece)
+{
+    // TODO: Implement
+}
+
+bool Board::SaveGame()
+{
+    // TODO: Implement
+    return false;
+}
+
+bool Board::SaveGame(Buffer &buffer)
+{
+    // TODO: Implement
+    return false;
+}
+
+void Board::DoUpdate()
+{
+    // TODO: Implement
+}
+
 bool Board::WriteUReplayCmd(int theCmd)
 {
     // TODO: Implement
@@ -477,6 +546,11 @@ bool Board::AllowNoMoreMoves()
     return mLevel != 0;
 }
 
+bool Board::AllowSpeedBonus()
+{
+    return true;
+}
+
 int Board::GetTimeLimit()
 {
     return 0;
@@ -487,9 +561,24 @@ bool Board::WantsHideOnPause()
     return false;
 }
 
+bool Board::WantsWholeGameReplay()
+{
+    return true;
+}
+
 float Board::GetGravityFactor()
 {
     return (float)((mSpeedModeFactor.GetOutVal() - 1.0) * 0.65 + 1.0);
+}
+
+float Board::GetGameSpeed()
+{
+    return 1.0f;
+}
+
+float Board::GetModePointMultiplier()
+{
+    return 1.0f;
 }
 
 SexyString Board::GetTopWidgetButtonText()
@@ -616,6 +705,11 @@ void Board::SetupBackground(bool loadNext)
 float Board::GetAlpha()
 {
     return mAlpha.GetOutVal();
+}
+
+float Board::GetPieceAlpha()
+{
+    return (float)(GetAlpha() * (1.0 - mBoardHidePct));
 }
 
 bool Board::WantSpecialPiece(std::vector<Piece *> &thePieceVector)
@@ -911,6 +1005,598 @@ void Board::FillInBlanks(bool allowCascades)
 
 void Board::BlanksFilled() {}
 
+static int gFrameLightCount = 0;
+
+void Board::DrawPieceShadow(Graphics* g, Piece* thePiece)
+{
+    // TODO: Implement
+}
+
+void Board::DrawPiece(Graphics* g, Piece* thePiece, float theScale)
+{
+    // TODO: Figure out flags enum
+
+    Graphics3D* g3D = g->Get3D();
+
+    float aScale = thePiece->mScale.GetOutVal();
+    if (thePiece->mFlags & 0x20)
+        aScale += mBoostShowPct.GetOutVal() * S(0.25f);
+    aScale *= theScale;
+
+    int anOfsX = (int)(thePiece->mShakeOfsX + thePiece->mX);
+    int anOfsY = (int)(thePiece->mShakeOfsY + thePiece->mY);
+
+    g->PushState();
+    if (aScale != 1.0f)
+        g->SetScale(aScale, aScale, S(thePiece->mX + 64.0f), S(thePiece->mY + 64.0f));
+
+    if (mShowMoveCredit && thePiece->mMoveCreditId != -1)
+    {
+        g->SetColor(Color::White);
+        g->SetFont(FONT_HUMANST19);
+        g->DrawString(StrFormat(_S("%d"), thePiece->mMoveCreditId),
+                      (int)(thePiece->mX + S(10)), (int)(thePiece->mY + S(20)));
+    }
+
+    g->SetColorizeImages(true);
+    g->SetColor(Color(255, 255, 255,
+                      (int)(thePiece->mAlpha.GetOutVal() * 255.0 * GetPieceAlpha())));
+
+    if (thePiece->mFlags & 0x2)
+    {
+        DrawHypercube(g, thePiece);
+    }
+    else if (thePiece->mFlags & 0x10)
+    {
+        if (CanBakeShadow(thePiece))
+            g->DrawImage(IMAGE_DRAGONSTONE_SHADOW, (int)S(thePiece->mX), (int)S(thePiece->mY));
+        g->DrawImage(IMAGE_DRAGONSTONE, (int)S(thePiece->mX), (int)S(thePiece->mY));
+    }
+    else if (thePiece->mFlags & 0xC0)
+    {
+    }
+    else if (thePiece->mFlags & 0x800)
+    {
+        DrawDoomGem(g, thePiece);
+    }
+    else if (thePiece->mFlags & 0x100)
+    {
+        g->DrawImage(IMAGE_SCROLL, (int)S(thePiece->mX), (int)S(thePiece->mY));
+    }
+    else if (thePiece->mFlags & 0x200)
+    {
+        g->DrawImage(IMAGE_SCROLL_FRAGMENT, (int)S(thePiece->mX), (int)S(thePiece->mY));
+    }
+    else if (thePiece->mFlags & 0x30000)
+    {
+        // Boost button gems
+        int aX = (int)(S(thePiece->mX + 64.0f) - IMAGE_BOOST_BUTTON_FACE->GetCelWidth() / 2);
+        int aY = (int)(S(thePiece->mY + 64.0f) - IMAGE_BOOST_BUTTON_FACE->GetCelHeight() / 2);
+        g->DrawImage(IMAGE_BOOST_BUTTON_FACE, aX, aY);
+
+        if (!mTimeExpired && !mInReplay)
+        {
+            TRect<int> aRect((int)thePiece->mX, (int)thePiece->mY, 128, 128);
+            float aMouseScale = S(1.0f);
+            if (aRect.Contains((int)(mWidgetManager->mLastMouseX / aMouseScale),
+                               (int)(mWidgetManager->mLastMouseY / aMouseScale)))
+                g->DrawImage(IMAGE_BOOST_BUTTON_GLOW, aX, aY);
+        }
+
+        if (thePiece->mFlags & 0x20000)
+        {
+            g->SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
+            int anArrowX = (int)(S(thePiece->mX + 64.0f) - IMAGE_SCRAMBLE_ARROWS->GetCelWidth() / 2);
+            int anArrowY = (int)(S(thePiece->mY + 64.0f) - IMAGE_SCRAMBLE_ARROWS->GetCelHeight() / 2);
+            g->DrawImageCel(IMAGE_SCRAMBLE_ARROWS, anArrowX, anArrowY, (mUpdateCnt / 4) % 40);
+            g->SetDrawMode(Graphics::DRAWMODE_NORMAL);
+
+            if (mScrambleUsesLeft > 1)
+            {
+                g->SetFont(FONT_SCORE);
+                g->SetColor(Color::White);
+                g->mColor.mAlpha = (int)(GetPieceAlpha() * 255.0);
+
+                SexyString aString = StrFormat(_S("x%i"), mScrambleUsesLeft);
+                float anOfs = S(32);
+                g->WriteString(aString,
+                               (int)(S(thePiece->mX + 64.0f) + anOfs),
+                               (int)(S(thePiece->mY + 64.0f) + anOfs));
+            }
+        }
+    }
+    else if (thePiece->mFlags & 0x400)
+    {
+    }
+    else if (thePiece->mFlags & 0x2000)
+    {
+        g->DrawImage(IMAGE_SNACKERS, (int)S(thePiece->mX), (int)S(thePiece->mY));
+    }
+    else if (thePiece->mFlags & 0x4000)
+    {
+        g->DrawImage(IMAGE_MOUSE, (int)S(thePiece->mX), (int)S(thePiece->mY));
+    }
+    else
+    {
+        // Ordinary gem
+        if (CanBakeShadow(thePiece))
+        {
+            if (g3D == nullptr)
+            {
+                // No 3D: use a pre-scaled gem
+                float aShrunkScale = aScale;
+                if (aScale > 1.0f)
+                    aShrunkScale = (aScale - 1.0) * 2.0 + 1.0;
+
+                int aFrame = (int)((2.0 - aShrunkScale) * 16.0 * 0.5 - 1.0);
+                aFrame = min(max(aFrame, 0), 14);
+                Image* aGemImage = gApp->mShrunkenGems[thePiece->mColor][aFrame];
+
+                g->PushState();
+                g->SetScale(1.0f, 1.0f, 0.0f, 0.0f);
+                int aSize = S(128);
+                gGR->DrawImage(g, aGemImage,
+                               S(anOfsX) - (aGemImage->mWidth - aSize) / 2,
+                               S(anOfsY) - (aGemImage->mHeight - aSize) / 2);
+                g->PopState();
+            }
+            else
+            {
+                gGR->DrawImage(g, gApp->mShrunkenGems[thePiece->mColor][7],
+                               S(anOfsX), S(anOfsY));
+            }
+        }
+        else
+        {
+            static Color aLaserColors[7] =
+            {
+                Color(255, 255, 255), Color(192, 192, 192), Color(32, 192, 32),
+                Color(224, 192, 32),  Color(255, 255, 255), Color(255, 160, 32),
+                Color(255, 255, 255)
+            };
+
+            if (thePiece->mFlags & 0x4)
+            {
+                g->SetColor(aLaserColors[thePiece->mColor]);
+                g->mColor.mAlpha = (int)(thePiece->mAlpha.GetOutVal() * 255.0 * GetPieceAlpha());
+            }
+
+            // Direct resource table lookup (IMAGE_GEMS_RED_ID is the red gem's slot)
+            Image* anImage = *(Image**)gResources[IMAGE_GEMS_RED_ID + thePiece->mColor];
+
+            float aFramePos = anImage->GetCelCount() * thePiece->mRotPct;
+            int aFrame = (int)aFramePos;
+            TRect<int> aRect1 = anImage->GetCelRect(aFrame);
+            TRect<int> aRect2 = anImage->GetCelRect((aFrame + 1) % anImage->GetCelCount());
+
+            float aParams[4];
+            aParams[0] = (aRect2.mX - aRect1.mX) / (float)anImage->mWidth;
+            aParams[1] = (aRect2.mY - aRect1.mY) / (float)anImage->mHeight;
+            aParams[2] = aFramePos - aFrame;
+            aParams[3] = 0.0f;
+
+            if (g3D != nullptr && aParams[2] != 0.0f && GetPieceAlpha() == 1.0f)
+            {
+                // Blend between two frames with a shader
+                RenderEffect* anEffect = g3D->GetEffect(EFFECT_FRAME_INTERP);
+                anEffect->SetParameter("Params", aParams, 4);
+
+                for (RenderEffectAutoState aState(g, anEffect, 1); !aState.IsDone(); ++aState)
+                    gGR->DrawImageCel(g, anImage, S(anOfsX), S(anOfsY), aFrame);
+            }
+            else
+            {
+                gGR->DrawImageCel(g, anImage, S(anOfsX), S(anOfsY), aFrame);
+            }
+        }
+
+        // Multiplier gem overlay
+        if ((thePiece->mFlags & 0x20) && thePiece->mScale.mRamp != CurvedVal::RAMP_CURVEDATA)
+        {
+            // Images OLD_2 to OLD_9
+            Image* aMultImage = *(Image**)gResources[IMAGE_MULTIPLIER_OLD_2_ID + min(mPointMultiplier - 1, 7)];
+
+            int aYOfs = 0;
+            if (thePiece->mColor == 6)
+                aYOfs = -10;
+            else if (thePiece->mColor == 4)
+                aYOfs = 12;
+
+            Color oColors[7] =
+            {
+                Color(128, 0, 0),  Color(96, 96, 96), Color(0, 128, 0), Color(128, 80, 0),
+                Color(128, 0, 96), Color(160, 64, 0), Color(0, 64, 160)
+            };
+
+            g->PushState();
+            g->SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
+            int aGlow = (int)(GetPieceAlpha() * 160.0);
+            g->SetColor(Color(aGlow, aGlow, aGlow));
+            int aY = anOfsY + aYOfs;
+            g->DrawImageCel(aMultImage, S(anOfsX), S(aY), 0);
+
+            g->SetDrawMode(Graphics::DRAWMODE_NORMAL);
+            g->SetColor(oColors[thePiece->mColor]);
+            g->mColor.mAlpha = (int)(GetPieceAlpha() * 255.0);
+            g->DrawImageCel(aMultImage, S(anOfsX), S(aY), 1);
+            g->PopState();
+
+            if (g3D != nullptr && !mInReplay)
+            {
+                g3D->ClearMask();
+                g3D->SetMasking(Graphics3D::MASKMODE_WRITE_MASKANDCOLOR, 0, 0.25f, 0.5f);
+
+                g->SetColor(gAllGemColors[thePiece->mColor + 1] * GetPieceAlpha());
+                g->DrawImageCel(aMultImage, S(anOfsX), S(aY), 3);
+
+                g->SetColor(Color(255, 255, 255,
+                                  (int)(thePiece->mAlpha.GetOutVal() * 255.0 * GetPieceAlpha())));
+                g->SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
+                g->DrawImageCel(aMultImage, S(anOfsX), S(aY), 2);
+
+                g3D->SetMasking(Graphics3D::MASKMODE_TEST_INSIDE, 0, 0.25f, 0.5f);
+                int aStreakY = (int)((thePiece->mAnimCurve.GetOutVal() + anOfsY + aYOfs)
+                                     * gApp->mArtRes / 1200.0);
+                g->DrawImageCel(IMAGE_MULTIPLIER_OLD_STREAK, S(anOfsX), aStreakY, thePiece->mColor);
+                g3D->SetMasking(Graphics3D::MASKMODE_NONE, 0, 0.25f, 0.5f);
+            }
+
+            g->SetColor(gAllGemColors[thePiece->mColor + 1] * GetPieceAlpha());
+            g->SetDrawMode(Graphics::DRAWMODE_NORMAL);
+            gGR->DrawImageCel(g, aMultImage, S(anOfsX), S(aY), 1);
+
+            g->SetColor(Color(255, 255, 255,
+                              (int)(thePiece->mAlpha.GetOutVal() * 255.0 * GetPieceAlpha())));
+            g->SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
+            gGR->DrawImageCel(g, aMultImage, S(anOfsX), S(aY), 0);
+            g->SetDrawMode(Graphics::DRAWMODE_NORMAL);
+        }
+
+        DrawGemEffectsLighting(g, thePiece);
+        DrawGemLightningLighting(g, thePiece);
+        DrawGemSun(g, thePiece);
+        g->SetColorizeImages(false);
+    }
+
+    // Coin gem
+    if ((thePiece->mFlags & 0x8000) &&
+        thePiece->mAlpha.GetOutVal() == 1.0 &&
+        thePiece->mScale.GetOutVal() == 1.0)
+    {
+        gApp->SetCoinImages();
+        g->SetDrawMode(Graphics::DRAWMODE_NORMAL);
+        int aFrame = (int)(gApp->mCoinImage->GetCelCount() * thePiece->mRotPct);
+
+        g->PushState();
+        g->SetColorizeImages(true);
+        g->SetColor(Color(255, 255, 255, (int)(GetPieceAlpha() * 255.0)));
+
+        if (!thePiece->mSelected && aFrame == 0)
+        {
+            int aShadowOfs = S(9);
+            g->DrawImage(IMAGE_COIN_SHADOW,
+                         (int)(S(anOfsX) - aShadowOfs + gApp->mCoinImage->GetCelWidth() * 0.25),
+                         (int)(S(anOfsY) - aShadowOfs + gApp->mCoinImage->GetCelHeight() * 0.25),
+                         (int)(IMAGE_COIN_SHADOW->GetCelWidth() * 0.5),
+                         (int)(IMAGE_COIN_SHADOW->GetCelHeight() * 0.5));
+        }
+
+        int aCoinOfs = S(8);
+        TRect<int> aDest(
+            (int)(S(anOfsX) - aCoinOfs + gApp->mCoinImage->GetCelWidth() * 0.25),
+            (int)(S(anOfsY) - aCoinOfs + gApp->mCoinImage->GetCelHeight() * 0.25),
+            (int)(gApp->mCoinImage->GetCelWidth() * 0.5),
+            (int)(gApp->mCoinImage->GetCelHeight() * 0.5));
+        g->DrawImageCel(gApp->mCoinImage, aDest, aFrame);
+        g->PopState();
+    }
+
+    // Mystery gem
+    if (thePiece->mFlags & 0x40000)
+    {
+        g->PushState();
+        g->SetColorizeImages(true);
+        g->SetColor(Color::FAlpha(
+            (float)((mBoostShowPct.GetOutVal() * 0.25 + 0.75) * GetPieceAlpha())));
+
+        float aPulse = mBoostShowPct.GetOutVal() * S(0.25f) + 1.0;
+        Utils::PushScale(g, aPulse, aPulse,
+                         S(thePiece->mX + 64.0f), S(thePiece->mY + 64.0f));
+        g->DrawImage(IMAGE_GREENQUESTION, S(anOfsX) + S(34), S(anOfsY) + S(17));
+        Utils::PopScale(g);
+        g->PopState();
+    }
+
+    // Selection box
+    if (thePiece->mSelectorAlpha.GetOutVal() != 0.0)
+    {
+        g->SetColorizeImages(true);
+        g->SetColor(Color(255, 255, 255,
+                          (int)(thePiece->mSelectorAlpha.GetOutVal() * 255.0 * GetPieceAlpha())));
+        gGR->DrawImage(g, IMAGE_SELECTOR, (int)S(thePiece->mX), (int)S(thePiece->mY));
+    }
+
+    g->PopState();
+}
+
+void Board::DrawPieces(Graphics *g, bool thePostFX)
+{
+    int aHypercubeColors = 0;
+
+    if (thePostFX)
+    {
+        // Note which colours are being hit by hypercube storms
+        for (int i = 0; i < (int)mLightningStorms.size(); i++)
+        {
+            if (mLightningStorms[i]->mStormType == LightningStorm::STORM_HYPERCUBE)
+                aHypercubeColors |= 1 << (mLightningStorms[i]->mColor + 1);
+        }
+    }
+    else
+    {
+        // Shadows, only for pieces that are moving or special
+        for (int aRow = 0; aRow < 8; aRow++)
+        {
+            for (int aCol = 0; aCol < 8; aCol++)
+            {
+                Piece* aPiece = mBoard[aRow][aCol];
+                if (aPiece != nullptr && (aPiece->mFlags & 0x1) == 0 &&
+                    (IsPieceSwapping(aPiece, false, false) ||
+                     aPiece->mRotPct != 0.0f ||
+                     (aPiece->mFlags & 0x25) != 0 ||
+                     (aPiece->mFlags & 0x30000) != 0))
+                {
+                    DrawPieceShadow(g, aPiece);
+                }
+            }
+        }
+
+        g->PushState();
+        mPreFXManager->Draw(g);
+        g->PopState();
+
+        aHypercubeColors = -1;
+    }
+
+    // Pieces that aren't swapping
+    for (int aRow = 0; aRow < 8; aRow++)
+    {
+        for (int aCol = 0; aCol < 8; aCol++)
+        {
+            Piece* aPiece = mBoard[aRow][aCol];
+            if (aPiece == nullptr || IsPieceSwapping(aPiece, false, false))
+                continue;
+
+            if (!thePostFX ||
+                ((aPiece->mElectrocutePercent > 0.0f ||
+                  (aHypercubeColors & (1 << (aPiece->mColor + 1))) != 0) &&
+                 (aPiece->mFlags & 0x30000) == 0))
+            {
+                DrawPiece(g, aPiece, 1.0f);
+            }
+        }
+    }
+
+    // Swapping pairs, drawn back to front
+    for (int i = 0; i < (int)mSwapDataVector.size(); i++)
+    {
+        SwapData* aSwapData = &mSwapDataVector[i];
+        float aScale = aSwapData->mGemScale.GetOutVal();
+
+        if (aSwapData->mPiece2 != nullptr && aSwapData->mSwapPct.GetOutVal() <= SEXY_PI)
+            DrawPiece(g, aSwapData->mPiece2, 1.0f - aScale);
+
+        DrawPiece(g, aSwapData->mPiece1, 1.0f + aScale);
+
+        if (aSwapData->mPiece2 != nullptr && aSwapData->mSwapPct.GetOutVal() > SEXY_PI)
+            DrawPiece(g, aSwapData->mPiece2, 1.0f - aScale);
+    }
+
+    // Keyboard cursor
+    if (mCursorSelectPos.mX != -1 && GetSelectedPiece() == nullptr)
+    {
+        g->SetColorizeImages(true);
+        g->SetColor(Color(255, 255, 255, (int)(GetPieceAlpha() * 255.0)));
+        gGR->DrawImage(g, IMAGE_SELECTOR,
+                       S(524 + mCursorSelectPos.mX * 128),
+                       S(75 + mCursorSelectPos.mY * 128));
+    }
+}
+
+void Board::DrawFrame(Graphics *g)
+{
+    g->SetColorizeImages(true);
+    g->SetColor(Color::FAlpha(GetAlpha()));
+
+    g->DrawImage(IMAGE_INGAMEUI_TOP_FRAME,
+                 S(ImgXOfs(IMAGE_INGAMEUI_TOP_FRAME_ID) - 160),
+                 S(ImgYOfs(IMAGE_INGAMEUI_TOP_FRAME_ID)));
+    g->DrawImage(IMAGE_INGAMEUI_BOTTOM_FRAME,
+                 S(ImgXOfs(IMAGE_INGAMEUI_BOTTOM_FRAME_ID) - 160),
+                 S(ImgYOfs(IMAGE_INGAMEUI_BOTTOM_FRAME_ID)));
+
+    // Pulsing glow during the last 10 seconds
+    int aTicksLeft = GetTicksLeft();
+    if (aTicksLeft < 1000)
+    {
+        g->PushState();
+        g->SetDrawMode(Graphics::DRAWMODE_ADDITIVE);
+
+        float aMult = (1000 - aTicksLeft) / 1000.0;
+        if (aTicksLeft == 0)
+        {
+            if (mInUReplay)
+                aMult = 0.0f;
+            else
+                aMult = max(100 * GetTimeLimit() - mGameTicks + 450, 0) / 200.0 * aMult;
+        }
+
+        float anAngle = mUpdateCnt * 0.15f;
+        float aSin = sin(anAngle);
+        int aColor = (int)((aSin * 127.0 + 127.0) * aMult * GetPieceAlpha());
+        g->SetColor(Color(aColor, aColor, aColor));
+
+        g->DrawImage(IMAGE_INGAMEUI_TOP_FRAME_GLOW,
+                     S(ImgXOfs(IMAGE_INGAMEUI_TOP_FRAME_GLOW_ID) - 160),
+                     S(ImgYOfs(IMAGE_INGAMEUI_TOP_FRAME_GLOW_ID)));
+        g->DrawImage(IMAGE_INGAMEUI_BOTTOM_FRAME_GLOW,
+                     S(ImgXOfs(IMAGE_INGAMEUI_BOTTOM_FRAME_GLOW_ID) - 160),
+                     S(ImgYOfs(IMAGE_INGAMEUI_BOTTOM_FRAME_GLOW_ID)));
+        g->PopState();
+    }
+}
+
+void Board::DrawBar(Graphics *g)
+{
+    // TODO: Implement
+}
+
+void Board::DrawGameElements(Graphics *g)
+{
+    gFrameLightCount = 0;
+    g->SetColorizeImages(true);
+
+    Color aMainColor(255, 255, 255, (int)(GetAlpha() * 255.0));
+    g->SetColor(aMainColor);
+
+    Utils::SetFontLayerColor((ImageFont*)FONT_SPEED_SCORE, "OUTLINE", Color::White);
+    Utils::SetFontLayerColor((ImageFont*)FONT_SPEED_SCORE, "GLOW",
+                             Color(255, 255, 255, (int)(mSpeedBonusPointsGlow.GetOutVal() * 255.0)));
+
+    if (AllowSpeedBonus() && mSpeedBonusDisp.GetOutVal() != 0.0)
+    {
+        Utils::SetFontLayerColor((ImageFont*)FONT_SPEED_TEXT, "OUTLINE", Color::White);
+
+        // Render the flame texture
+        Graphics aFireG(mSpeedFireImage);
+        aFireG.SetColor(Color(0xE09040));
+        aFireG.FillRect(0, 0, mSpeedFireImage->mWidth, mSpeedFireImage->mHeight);
+        aFireG.Translate(S(180), S(100));
+        mSpeedFirePIEffect->Draw(&aFireG);
+
+        // Render the speed bonus text
+        mSpeedBonusImage->Clear();
+        Graphics aSpeedG(mSpeedBonusImage);
+        aSpeedG.SetColor(Color::White);
+        aSpeedG.SetFont(FONT_SPEED_TEXT);
+
+        int aChain = mSpeedBonusCount != 0 ? mSpeedBonusCount : mSpeedBonusLastCount;
+        aSpeedG.WriteString(StrFormat(_S("%d MATCH CHAIN"), aChain), S(180), S(100));
+
+        if (mSpeedBonusCount > 0)
+        {
+            aSpeedG.SetColor(Color::White);
+            aSpeedG.SetFont(FONT_SPEED_SCORE);
+
+            int aPoints = min((mSpeedBonusCount + 1) * 20, 200);
+            aSpeedG.WriteString(
+                StrFormat(_S("SPEED +%d"), (int)(GetModePointMultiplier() * aPoints)),
+                mSpeedBonusImage->GetWidth() / 2, S(50));
+        }
+
+        // Fill the text with the flame texture, from the left
+        if (mSpeedBonusNum > 0.0)
+        {
+            uint* aFireBits = (uint*)mSpeedFireImage->GetBits();
+            uint* aBits = (uint*)mSpeedBonusImage->GetBits();
+
+            int aFlameX = (int)((mSpeedBonusNum * 1.8 - 0.95) * mSpeedBonusImage->mWidth);
+            if (mSpeedBonusNum == 1.0)
+                aFlameX = (int)(mSpeedBonusImage->mWidth * 1.1f);
+
+            for (int aY = 0; aY < mSpeedBonusImage->mHeight; aY++)
+            {
+                for (int aX = 0; aX < mSpeedBonusImage->mWidth; aX++)
+                {
+                    uint aFire = *aFireBits++;
+                    uint aColor = *aBits;
+                    int aBlue = aColor & 0xFF;
+
+                    if (aX < aFlameX)
+                    {
+                        aColor = (aColor & 0xFF000000) |
+                                 (((((aFire & 0xFF0000) * aBlue) & 0xFF0000FF) |
+                                   (((aFire & 0x00FF00) * aBlue) & 0x00FF0000) |
+                                   (((aFire & 0x0000FF) * aBlue) & 0x0000FF00)) >> 8);
+                    }
+
+                    *aBits++ = aColor;
+                }
+            }
+
+            mSpeedBonusImage->BitsChanged();
+        }
+
+        g->SetColorizeImages(true);
+        g->SetColor(Color(255, 255, 255, (int)(mSpeedBonusDisp.GetOutVal() * 255.0)));
+    }
+
+    g->SetColor(aMainColor);
+
+    g->PushState();
+    g->Translate((int)(S(1260) * mSlideUIPct.GetOutVal()), 0);
+    DrawBar(g);
+    DrawFrame(g);
+    if (mSpeedFireBarPIEffect[0] != nullptr)
+        mSpeedFireBarPIEffect[0]->Draw(g);
+    DrawPieces(g, false);
+    if (mSpeedFireBarPIEffect[1] != nullptr)
+        mSpeedFireBarPIEffect[1]->Draw(g);
+    g->PopState();
+
+    // Hint arrows
+    for (int aRow = 0; aRow < 8; aRow++)
+    {
+        for (int aCol = 0; aCol < 8; aCol++)
+        {
+            Piece* aPiece = mBoard[aRow][aCol];
+            if (aPiece == nullptr || aPiece->mHintAlpha.GetOutVal() == 0.0)
+                continue;
+
+            g->SetColor(Color(255, 255, 255,
+                              (int)(aPiece->mHintAlpha.GetOutVal() * GetPieceAlpha() * 255.0)));
+
+            Transform aTrans;
+            aTrans.Translate(0.0f, S(aPiece->mHintArrowPos.GetOutVal()));
+
+            TPoint<int> aOfs[4] = { TPoint<int>(1, 0), TPoint<int>(0, 0),
+                                    TPoint<int>(0, 0), TPoint<int>(0, 1) };
+
+            for (int i = 0; i < 4; i++)
+            {
+                g->DrawImageTransformF(IMAGE_HINTARROW, aTrans,
+                    S(aPiece->mX + 64.0f + aOfs[i].mX),
+                    S(aPiece->mY + 64.0f + aOfs[i].mY));
+                aTrans.RotateDeg(90.0f);
+            }
+        }
+    }
+
+    g->SetColor(aMainColor);
+
+    // Timeline for whole-game replays on non-3D hardware
+    if (mIsWholeGameReplay && !gApp->Is3DAccelerated())
+    {
+        g->SetColor(Color::White);
+        g->PushState();
+        g->Translate(mTimeSlider->mX, mTimeSlider->mY);
+        mTimeSlider->Draw(g);
+
+        g->SetFont(FONT_DIALOG_HEADER);
+        Utils::SetFontLayerColor((ImageFont*)FONT_DIALOG_HEADER, "OUTLINE", Color(64, 0, 32));
+        Utils::SetFontLayerColor((ImageFont*)FONT_DIALOG_HEADER, "GLOW", Color(224, 64, 160));
+
+        int aThumbX = (int)((mTimeSlider->mWidth - mTimeSlider->mThumbImage->GetCelWidth())
+                            * mTimeSlider->mVal
+                            + mTimeSlider->mThumbImage->GetCelWidth() / 2);
+        int aSecs = (GetTicksLeft() + 99) / 100;
+
+        g->WriteString(StrFormat(_S("%d:%02d"), aSecs / 60, aSecs % 60),
+                       aThumbX, mTimeSlider->mHeight / 2 + S(17));
+        g->PopState();
+    }
+}
+
 void Board::DrawSpeedBonus(Graphics *g)
 {
     Transform aTransform;
@@ -971,6 +1657,17 @@ void Board::DrawSideUI(Graphics *g)
 }
 
 void Board::DrawBottomWidget(Graphics *g) {}
+
+void Board::DrawTimer(Graphics *g)
+{
+    // TODO: Implement
+}
+
+void Board::DisableUI(bool disabled)
+{
+    mHintButton->SetDisabled(disabled);
+    mMenuButton->SetDisabled(disabled);
+}
 
 void Board::Draw(Graphics *g)
 {
@@ -1060,4 +1757,108 @@ void Board::Draw(Graphics *g)
 
     if (!mIsWholeGameReplay)
         DrawSideUI(g);
+}
+
+void Board::DrawAll(ModalFlags* theFlags, Graphics* g)
+{
+    if (mAlpha.GetOutVal() == 0.0)
+        return;
+
+    bool isScaled = mScale.GetOutVal() != 1.0;
+    Graphics3D* g3D = g->Get3D();
+
+    if (g3D != nullptr && isScaled)
+    {
+        // Scale the whole board about its centre
+        SexyTransform2D aTransform;
+        aTransform.Translate(-(mWidth / 2), -(mHeight / 2));
+        aTransform.Scale(mScale.GetOutVal(), mScale.GetOutVal());
+        aTransform.Translate(mWidth / 2, mHeight / 2);
+        g3D->PushTransform(aTransform);
+    }
+
+    WidgetContainer::DrawAll(theFlags, g);
+
+    if (isScaled)
+        mWidgetManager->FlushDeferredOverlayWidgets(10);
+
+    if (g3D != nullptr && isScaled)
+        g3D->PopTransform();
+}
+
+void Board::Update()
+{
+    if (mRestartPrevImage != nullptr)
+    {
+        // Restart transition: rain streaks over the board
+        if (!mRestartPct.IncInVal())
+            mRestartPrevImage = nullptr;
+
+        for (int i = 0; i < 8; i++)
+        {
+            Effect* anEffect = new Effect(0);
+
+            // Two random values are drawn here and then overwritten
+            GetRandFloat();
+            GetRandFloat();
+
+            anEffect->mImage = IMAGE_VERTICAL_STREAK;
+            anEffect->mScale = GetRandFloat() * 0.2f + 1.0;
+            anEffect->mDX = 0.0f;
+            anEffect->mDY = 6.0f;
+            anEffect->mX = GetRandFloat() * 1920.0 - 160.0;
+            anEffect->mY = mRestartPct.GetOutVal() * 1200.0;
+            anEffect->mIsAdditive = true;
+            anEffect->mAlpha = 1.0f;
+            anEffect->mDAlpha = -0.03f;
+            anEffect->mGravity = 0.0f;
+            mPostFXManager->AddEffect(anEffect);
+        }
+    }
+    else
+    {
+        if (mUpdateCnt == 0 && !mInReplay && WantsWholeGameReplay())
+            SaveGame(mWholeGameReplay.mSaveBuffer);
+
+        static float aSpeed = 1.0f;
+        float aWantSpeed = 1.0f;
+        float anInertia = 0.95f;
+
+        if (mRewinding)
+        {
+            aSpeed = 1.0f;
+        }
+        else if (mInReplay && !mIsWholeGameReplay)
+        {
+            int aReplayTicks = mUpdateCnt - mPlaybackTimestamp;
+            if (aReplayTicks < 10)
+                aWantSpeed = aSpeed = 0.3f;
+            else
+                aWantSpeed = 0.85f;
+
+            if (mIsOneMoveReplay && aReplayTicks < 3)
+                aWantSpeed = aSpeed = 0.03f;
+
+            anInertia = 0.98f;
+
+            if (mSwapDataVector.size() > 0)
+                aWantSpeed = 0.4f;
+        }
+
+        aSpeed = anInertia * aSpeed + (1.0 - anInertia) * aWantSpeed;
+        if (fabs(aSpeed - aWantSpeed) < 0.01)
+            aSpeed = aWantSpeed;
+
+        aSpeed *= GetGameSpeed();
+
+        // Run as many logic ticks as have accumulated
+        mUpdateAcc += aSpeed;
+        int aNumUpdates = (int)mUpdateAcc;
+        mUpdateAcc -= aNumUpdates;
+        for (int i = 0; i < aNumUpdates; i++)
+            DoUpdate();
+
+        mPreFXManager->mAlpha = mAlpha.GetOutVal();
+        mPostFXManager->mAlpha = mAlpha.GetOutVal();
+    }
 }

@@ -69,6 +69,8 @@ target_sources(${PROJECT_NAME} PRIVATE
     Dialog.h
     SliderListener.cpp
     SliderListener.h
+    Slider.cpp
+    Slider.h
     CheckboxListener.cpp
     CheckboxListener.h
     ScrollListener.cpp

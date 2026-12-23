@@ -1168,6 +1168,11 @@ void Graphics3D::SetBlend(EBlendMode blendMode1, EBlendMode blendMode2)
     // TODO: Implement
 }
 
+void Graphics3D::SetMasking(EMaskMode maskMode, int n2, float f1, float f2)
+{
+    // TODO: Implement
+}
+
 void Graphics3D::Render3DObject(D3DObject* theObject, const SexyMatrix4& theMatrix, const Color& theColor, bool useLighting)
 {
     // TODO: Implement
@@ -1193,4 +1198,10 @@ bool Graphics3D::SetTexture(int id, Image *theImage)
 void Graphics3D::DrawPrimitiveEx(ulong unk1, EPrimitiveType type, const SexyVertex *vertices, int unk2, const Color &color, int unk3, float unk4, float unk5, bool constantFolded)
 {
     // TODO: Implement
+}
+
+RenderEffect *Graphics3D::GetEffect(RenderEffectDefinition *def)
+{
+    // TODO: Implement
+    return nullptr;
 }

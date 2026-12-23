@@ -128,6 +128,18 @@ MemoryImage::~MemoryImage()
     delete [] mColorTable;
 }
 
+void MemoryImage::Clear()
+{
+    ulong* ptr = GetBits();
+    if (ptr != nullptr)
+    {
+        for (int i = 0; i < mWidth*mHeight; i++)
+            *ptr++ = 0;
+
+        BitsChanged();
+    }
+}
+
 void MemoryImage::Create(int theWidth, int theHeight)
 {
     delete [] mBits;

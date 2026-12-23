@@ -32,3 +32,23 @@ void BlitzBoard::SetupBackground(bool loadNext)
         gApp->mWidgetManager->AddWidget(mBackground);
     }
 }
+
+void BlitzBoard::Draw(Graphics *g)
+{
+    if (mSlideUIPct.GetOutVal() < 1.0 || mGameOverCount <= 0)
+    {
+        Board::Draw(g);
+        DrawGameElements(g);
+    }
+    else
+    {
+        DeferOverlay();
+    }
+}
+
+void BlitzBoard::DrawAll(ModalFlags *theFlags, Graphics *g)
+{
+    Board::DrawAll(theFlags, g);
+    if (mPostCoinCounter >= 210 && !mIsWholeGameReplay)
+        mReadyForStatsDisplay = true;
+}

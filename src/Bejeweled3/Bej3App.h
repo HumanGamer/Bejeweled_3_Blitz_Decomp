@@ -220,6 +220,8 @@ namespace Sexy
 
         int GetCoinCount();
 
+        void SetCoinImages();
+
         Dialog *NewDialog(int theDialogId, bool isModal, const SexyString &theDialogHeader, const SexyString &theDialogLines, const SexyString &theDialogFooter, int theButtonMode) override;
 
         static BOOL CALLBACK EnumReturnTitledWindowsProc(HWND hWnd, LPARAM lParam);

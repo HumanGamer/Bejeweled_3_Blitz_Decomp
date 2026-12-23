@@ -9,6 +9,8 @@
 
 namespace Sexy
 {
+    class Graphics;
+
     class GraphicsOperation
     {
     public:
@@ -35,6 +37,9 @@ namespace Sexy
     public:
         GraphicsRecorder();
         virtual ~GraphicsRecorder();
+
+        void DrawImage(Graphics* g, Image* theImage, int theX, int theY);
+        void DrawImageCel(Graphics* g, Image* theImageStrip, int theX, int theY, int theCel);
 
         // TODO: Implement
     };

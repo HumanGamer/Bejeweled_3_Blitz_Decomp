@@ -26,6 +26,18 @@ namespace Sexy
     class PointsManager;
     class EffectsManager;
 
+    static Color gAllGemColors[8] =
+    {
+        Color(255, 255, 255),   // no colour (mColor == -1)
+        Color(255,   0,   0),   // red
+        Color(255, 255, 255),   // white
+        Color(  0, 255,   0),   // green
+        Color(255, 255,   0),   // yellow
+        Color(255,   0, 255),   // purple
+        Color(255, 128,   0),   // orange
+        Color(  0, 128, 255)    // blue
+    };
+
     struct SwapData
     {
         Piece* mPiece1;
@@ -318,11 +330,27 @@ namespace Sexy
         void EncodePieceRef(Piece* thePiece);
         uchar EncodePieceFlags(int thePieceFlags);
 
+        Piece* GetSelectedPiece();
+
+        bool CanBakeShadow(Piece* thePiece);
+
+        void DrawHypercube(Graphics* g, Piece* thePiece);
+        void DrawDoomGem(Graphics* g, Piece* thePiece);
+        void DrawGemEffectsLighting(Graphics* g, Piece* thePiece);
+        void DrawGemLightningLighting(Graphics* g, Piece* thePiece);
+        void DrawGemSun(Graphics* g, Piece* thePiece);
+
+        bool SaveGame();
+        bool SaveGame(Buffer& buffer);
+
+        void DoUpdate();
+
         virtual bool WriteUReplayCmd(int theCmd);
 
         virtual void Init();
         virtual std::string GetSavedGameName();
         virtual bool AllowNoMoreMoves();
+        virtual bool AllowSpeedBonus();
 
         // TODO: Implement
 
@@ -334,10 +362,16 @@ namespace Sexy
 
         // TODO: Implement
 
+        virtual bool WantsWholeGameReplay();
         virtual float GetGravityFactor();
 
         // TODO: Implement
 
+        virtual float GetGameSpeed();
+
+        // TODO: Implement
+
+        virtual float GetModePointMultiplier();
         virtual SexyString GetTopWidgetButtonText();
         virtual bool WantColorCombos();
         virtual int WantExpandedTopWidget();
@@ -362,6 +396,7 @@ namespace Sexy
         // TODO: Implement
 
         virtual float GetAlpha();
+        virtual float GetPieceAlpha();
 
         // TODO: Implement
 
@@ -382,13 +417,23 @@ namespace Sexy
 
         // TODO: Implement
 
+        virtual void DrawPieceShadow(Graphics* g, Piece* thePiece);
+        virtual void DrawPiece(Graphics* g, Piece* thePiece, float theScale);
+        void DrawPieces(Graphics* g, bool thePostFX);
+        virtual void DrawFrame(Graphics* g);
+        virtual void DrawBar(Graphics* g);
+        virtual void DrawGameElements(Graphics* g);
         virtual void DrawSpeedBonus(Graphics* g);
         virtual void DrawTopWidget(Graphics* g);
         virtual void DrawSideUI(Graphics* g);
         virtual void DrawBottomWidget(Graphics* g);
+        virtual void DrawTimer(Graphics* g);
+        virtual void DisableUI(bool disabled);
 
         // TODO: Implement
 
         void Draw(Graphics *g) override;
+        void DrawAll(ModalFlags *theFlags, Graphics *g) override;
+        void Update() override;
     };
 }

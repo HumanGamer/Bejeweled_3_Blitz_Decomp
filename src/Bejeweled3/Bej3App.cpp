@@ -659,7 +659,46 @@ void Bej3App::UpdateDebugViewHooks()
 
 void Bej3App::MakeShrunkenGems()
 {
-    // TODO: Implement
+	mShrunkenGems = new Image**[7];
+
+	for (int aGemNum = 0; aGemNum < 7; aGemNum++)
+	{
+		mShrunkenGems[aGemNum] = new Image*[15];
+		for (int i = 0; i < 15; i++)
+			mShrunkenGems[aGemNum][i] = nullptr;
+
+		int aFirstShrink = 0;
+		int aLastShrink = 14;
+		if (Is3DAccelerated())
+			aFirstShrink = aLastShrink = 7;    // only the normal size is needed
+
+		for (int aShrinkNum = aFirstShrink; aShrinkNum <= aLastShrink; aShrinkNum++)
+		{
+			double aScaleFactor = 2.0 - (aShrinkNum + 1.0) * 0.0625 * 2.0;
+			if (aScaleFactor > 1.0)
+				aScaleFactor = (aScaleFactor - 1.0) * 0.5 + 1.0;
+
+			MemoryImage* anImage = new MemoryImage(this);
+			int anImageSize = aScaleFactor <= 1.001f ? S(128) : (int)(S(128) * 1.5);
+			anImage->Create(anImageSize, anImageSize);
+			anImage->mPurgeBits = true;
+			anImage->SetImageMode(true, true);
+			anImage->mFilePath = "!prog";
+
+			// Force an odd size
+			int aDrawSize = (int)(S(128) * aScaleFactor) | 1;
+
+			Graphics g(anImage);
+			TRect<int> aDestRect((anImage->mWidth - aDrawSize) / 2,
+								 (anImage->mHeight - aDrawSize) / 2,
+								 aDrawSize, aDrawSize);
+			g.DrawImageCel(IMAGE_GEMS_SHADOWED, aDestRect, aGemNum);
+
+			mShrunkenGems[aGemNum][aShrinkNum] = anImage;
+		}
+
+		mCompletedLoadingThreadTasks++;
+	}
 }
 
 void Bej3App::ResizeWindowedButton()
@@ -1141,6 +1180,14 @@ int Bej3App::GetCoinCount()
 	}
 
 	return coins < 0 ? 0 : coins;
+}
+
+void Bej3App::SetCoinImages()
+{
+	if (mFacebookWidget->mLoggedIn)
+		mCoinImage = IMAGE_COIN_GOLD;
+	else
+		mCoinImage = IMAGE_COIN_SILVER;
 }
 
 Dialog *Bej3App::NewDialog(int theDialogId, bool isModal, const SexyString &theDialogHeader, const SexyString &theDialogLines, const SexyString &theDialogFooter, int theButtonMode)

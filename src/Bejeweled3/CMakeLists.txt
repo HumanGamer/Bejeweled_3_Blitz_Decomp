@@ -28,6 +28,8 @@ target_sources(${PROJECT_NAME} PRIVATE
     Points.h
     Effects.cpp
     Effects.h
+    LightningZap.cpp
+    LightningZap.h
     PostGameWidget.cpp
     PostGameWidget.h
     Hyperspace.cpp

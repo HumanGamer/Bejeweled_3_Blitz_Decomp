@@ -120,6 +120,8 @@ namespace Sexy
         MemoryImage(const MemoryImage& theMemoryImage);
         virtual ~MemoryImage();
 
+	    virtual void Clear();
+
         virtual void Create(int theWidth, int theHeight);
         virtual void SetBits(ulong* theBits, int theWidth, int theHeight, bool commitBits = true);
 

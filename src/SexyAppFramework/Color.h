@@ -41,6 +41,10 @@ namespace Sexy
 
         int&					operator[](int theIdx);
         int						operator[](int theIdx) const;
+
+        Color operator*(float theAlphaMult) const;
+
+        static Color FAlpha(float theAlpha);
     };
 
     bool operator==(const Color& theColor1, const Color& theColor2);

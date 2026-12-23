@@ -4,6 +4,8 @@
 
 namespace Sexy
 {
+    float GetRandFloat();
+
     class Utils
     {
     public:
