@@ -621,13 +621,12 @@ void MainMenu::Update()
 			Profile* aProfile = gApp->mProfile;
 			if (aProfile->mProfileName.length() > 0)
 			{
-				// TODO: Figure out tutorial flags enum
 				if ((aProfile->mFacebookName.length() == 0) && (gApp->mBoard == nullptr) &&
-					((aProfile->mTutorialFlags & 2) == 0) && (aProfile->mStats[Profile::STAT_SECONDS_PLAYED] >= 1800) &&
+					(!aProfile->HasClearedTutorial(Profile::TUTORIAL_FLAME)) && (aProfile->mStats[Profile::STAT_SECONDS_PLAYED] >= 1800) &&
 					(gApp->mDialogMap.size() == 0) &&
 					(mFacebookButton->mVisible) && (mFacebookButton->mAlpha == 1.0f))
 				{
-					aProfile->mTutorialFlags |= 2;
+					aProfile->SetTutorialCleared(Profile::TUTORIAL_FLAME, true);
 					gApp->DoDialog(DIALOG_FB_NAG, false, L"PLAYING OFFLINE?",
 						L"Try connecting to Facebook to compete with your friends.  It's easy!  Just click the big, blue button below to sign in or create a new account.",
 						L"OK", Dialog::BUTTONS_FOOTER);

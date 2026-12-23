@@ -798,7 +798,7 @@ void Bej3App::DoNewBlitzGame(int theMinutes)
 		mBoard->mStartDelay = 50;
 		PlaySample(SOUND_RESETLINE, 0, 1.0, 0.0);
 	}
-	else if (gApp->mProfile->mTutorialFlags & 1)
+	else if (gApp->mProfile->HasClearedTutorial(Profile::TUTORIAL_BASICS))
 	{
 		mBoard->mStartDelay = 120;
 	}
@@ -929,7 +929,7 @@ void Bej3App::ShowBoostWidget(int theX, int theY, WidgetContainer *theParent, bo
         hasBoosts = hasBoosts || aCount != 0;
     }
     if (hasBoosts)
-        gApp->mProfile->mTutorialFlags |= 0x100; // TODO: Figure out tutorial flags enum
+        gApp->mProfile->SetTutorialCleared(Profile::TUTORIAL_COIN, true);
 
     gApp->mBoostWidget = new BoostWidget(slideIn);
     gApp->mBoostWidget->Resize(theX, theY, IMAGE_BOOSTBAR_BKG->mWidth, IMAGE_BOOSTBAR_BKG->mHeight);

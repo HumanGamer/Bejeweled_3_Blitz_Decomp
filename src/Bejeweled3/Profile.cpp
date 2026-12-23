@@ -547,3 +547,16 @@ std::string Profile::GetProfileDir(const SexyString& theProfileName)
 
     return aDir;
 }
+
+bool Profile::HasClearedTutorial(int tutorialId)
+{
+    return (mTutorialFlags & (1 << tutorialId)) != 0;
+}
+
+void Profile::SetTutorialCleared(int tutorialId, bool cleared)
+{
+    if (cleared)
+        mTutorialFlags |= 1 << tutorialId;
+    else
+        mTutorialFlags &= ~(1 << tutorialId);
+}
