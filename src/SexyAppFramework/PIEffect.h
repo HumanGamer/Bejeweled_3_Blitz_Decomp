@@ -39,6 +39,8 @@ namespace Sexy
 
         // TODO: Implement
 
+        bool IsActive();
+
         void Update();
         void Draw(Graphics* g);
     };

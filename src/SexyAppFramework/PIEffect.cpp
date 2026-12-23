@@ -22,6 +22,12 @@ PIEffect *PIEffect::Duplicate()
     return new PIEffect(*this);
 }
 
+bool PIEffect::IsActive()
+{
+    // TODO: Implement
+    return false;
+}
+
 void PIEffect::Update()
 {
     // TODO: Implement

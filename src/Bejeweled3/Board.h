@@ -345,12 +345,25 @@ namespace Sexy
 
         void DoUpdate();
 
+        bool UpdateBulging();
+        void DoUReplayUpdate();
+
+        void UpdateReplay();
+
+        Piece* GetPieceById(int theId);
+
+        void UpdatePoints();
+
         virtual bool WriteUReplayCmd(int theCmd);
 
         virtual void Init();
         virtual std::string GetSavedGameName();
         virtual bool AllowNoMoreMoves();
         virtual bool AllowSpeedBonus();
+
+        // TODO: Implement
+
+        virtual bool IsGameSuspended();
 
         // TODO: Implement
 
@@ -410,10 +423,16 @@ namespace Sexy
 
         // TODO: Implement
 
+        virtual bool TrySwap(Piece* theSelected, int theSwappedRow, int theSwappedCol, bool forceSwap, bool playerSwapped);
         virtual bool HasIllegalSet();
         virtual void ShowHint(bool fromButton);
         virtual void FillInBlanks(bool allowCascades);
         virtual void BlanksFilled();
+
+        // TODO: Implement
+
+        virtual void UpdateTooltip();
+        virtual void UpdateGame();
 
         // TODO: Implement
 

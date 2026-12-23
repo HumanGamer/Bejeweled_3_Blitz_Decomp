@@ -79,6 +79,7 @@ namespace Sexy
         Piece(Board* theBoard, int theId);
 
         void Init(int theId);
+        void Update();
 
         // TODO: Implement
     };

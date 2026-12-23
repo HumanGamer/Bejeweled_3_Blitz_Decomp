@@ -73,3 +73,8 @@ void Piece::Init(int theId)
     mId = theId;
     mBoard->mPieceMap.insert(PieceMap::value_type(theId, this));
 }
+
+void Piece::Update()
+{
+    // TODO: Implement
+}

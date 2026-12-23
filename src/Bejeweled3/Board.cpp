@@ -6,6 +6,7 @@
 #include "Effects.h"
 #include "FacebookWidget.h"
 #include "GraphicsRecorder.h"
+#include "HelpDialog.h"
 #include "Hyperspace.h"
 #include "LightningZap.h"
 #include "MainMenu.h"
@@ -18,6 +19,7 @@
 #include "Resources.h"
 #include "Slider.h"
 #include "SoundInstance.h"
+#include "SoundManager.h"
 #include "Utils.h"
 #include "WidgetManager.h"
 
@@ -467,6 +469,244 @@ bool Board::SaveGame(Buffer &buffer)
 
 void Board::DoUpdate()
 {
+    if (mInUReplay)
+    {
+        DoUReplayUpdate();
+        return;
+    }
+
+    mPreFXManager->Update();
+    UpdateTooltip();
+
+    // Flame loop sound, whose volume follows the speed bonus
+    if (mFlameSound == nullptr)
+    {
+        mFlameSound = gSexyApp->mSoundManager->GetSoundInstance(SOUND_FLAMELOOP);
+        if (mFlameSound != nullptr)
+        {
+            mFlameSound->SetVolume(0.0);
+            mFlameSound->Play(true, false);
+        }
+    }
+    if (mFlameSound != nullptr)
+    {
+        double aVolume = max(1.0 - (1.0 - mSpeedBonusNum) * 2.5, 0.0);
+        mFlameSound->SetVolume(mAlpha.GetOutVal() * aVolume * GetPieceAlpha());
+    }
+
+    // Hide the board while paused
+    if ((mUserPaused || !gApp->mHasFocus || gApp->GetDialog(DIALOG_OPTIONS) != nullptr || gApp->GetDialog(DIALOG_RESET) != nullptr)
+        && WantsHideOnPause() && !mInReplay && mGameOverCount == 0)
+    {
+        mBoardHidePct = min(mBoardHidePct + 0.035f, 1.0f);
+        if (gApp->mDialogList.size() == 0 && mStartDelay == 0)
+            mVisPausePct = min(mVisPausePct + 0.035f, 1.0f);
+
+        if (mBoardHidePct >= 0.75f)
+            return;
+    }
+    else if (mScale.GetOutVal() == 1.0)
+    {
+        mBoardHidePct = max(mBoardHidePct - 0.075f, 0.0f);
+        mVisPausePct = max(mVisPausePct - 0.075f, 0.0f);
+    }
+
+    if (gApp->GetDialog(DIALOG_HELP) != nullptr)
+        return;
+
+    if (mGameOverCount == 0)
+        mSlideUIPct.IncInVal();
+
+    if (mStartDelay > 0)
+    {
+        if (mWantHelpDialog && mStartDelay == 150)
+            gApp->AddDialog(new HelpDialog(true));
+
+        if (--mStartDelay == 0)
+            DisableUI(false);
+        return;
+    }
+
+    for (int aRow = 0; aRow < 8; aRow++)
+    {
+        for (int aCol = 0; aCol < 8; aCol++)
+        {
+            Piece* aPiece = mBoard[aRow][aCol];
+            if (aPiece != nullptr)
+                aPiece->Update();
+        }
+    }
+
+    // A dialog is up: only carry on for replays and dialogs 8 and 9
+    if (gApp->mDialogMap.size() != 0 && !mInReplay
+        && gApp->GetDialog(DIALOG_FACEBOOK_REPLAY) == nullptr && gApp->GetDialog(DIALOG_FACEBOOK_SCORES) == nullptr)
+        return;
+
+    if (!IsGameSuspended())
+    {
+        PIEFFECT_LEVELBAR->Update();
+        if (mSpeedBonusNum > 0.0)
+            mSpeedFirePIEffect->Update();
+
+        if (!mRewinding)
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                if (mSpeedFireBarPIEffect[i] != nullptr)
+                {
+                    mSpeedFireBarPIEffect[i]->Update();
+                    if (!mSpeedFireBarPIEffect[i]->IsActive())
+                    {
+                        delete mSpeedFireBarPIEffect[i];
+                        mSpeedFireBarPIEffect[i] = nullptr;
+                    }
+                }
+            }
+        }
+    }
+
+    UpdateReplay();
+    if (mRewinding)
+        return;
+
+    if (mMouseDown)
+        MouseDrag(mWidgetManager->mLastMouseX, mWidgetManager->mLastMouseY);
+
+    // Play back queued moves
+    for (int i = 0; i < (int)mQueuedMoveVector.size(); i++)
+    {
+        QueuedMove* aMove = &mQueuedMoveVector[i];
+        if (aMove->mUpdateCnt > mUpdateCnt)
+            continue;
+
+        if (aMove->mUpdateCnt == mUpdateCnt)
+        {
+            Piece* aPiece = GetPieceById(aMove->mSelectedId);
+            if (aPiece != nullptr)
+                TrySwap(aPiece, aMove->mSwappedRow, aMove->mSwappedCol,
+                        aMove->mForceSwap, aMove->mPlayerSwapped);
+            else
+                mHadReplayError = true;
+        }
+
+        int aMinUpdateCnt = mUpdateCnt - 1;
+        if (!mMoveDataVector.empty())
+            aMinUpdateCnt = mMoveDataVector.front().mUpdateCnt;
+
+        if (aMove->mUpdateCnt < aMinUpdateCnt)
+        {
+            mQueuedMoveVector.erase(mQueuedMoveVector.begin() + i);
+            i--;
+        }
+    }
+
+    for (int aRow = 0; aRow < 8; aRow++)
+    {
+        for (int aCol = 0; aCol < 8; aCol++)
+        {
+            Piece* aPiece = mBoard[aRow][aCol];
+            if (aPiece != nullptr)
+            {
+                aPiece->mDestPct.IncInVal();
+                aPiece->mAlpha.IncInVal();
+                aPiece->mHintAlpha.IncInVal();
+                aPiece->mHintArrowPos.IncInVal();
+                aPiece->mHintFlashScale.IncInVal();
+                aPiece->mHintFlashAlpha.IncInVal();
+            }
+        }
+    }
+
+    if (mCoinCatcherAppearing)
+        mCoinCatcherPctPct = min(mCoinCatcherPctPct + 0.028, 4.0);
+    else if (!mTimeExpired || mPointMultiplier == 0)
+        mCoinCatcherPctPct = max(mCoinCatcherPctPct - 0.028, 0.0);
+    mCoinCatcherPct.SetInVal(min(mCoinCatcherPctPct, 1.0));
+
+    if (UpdateBulging())
+    {
+        for (int aRow = 0; aRow < 8; aRow++)
+        {
+            for (int aCol = 0; aCol < 8; aCol++)
+            {
+                Piece* aPiece = mBoard[aRow][aCol];
+                if (aPiece != nullptr)
+                {
+                    aPiece->mSelectorAlpha.IncInVal();
+                    if (aPiece->mRotPct != 0.0f || aPiece->mSelected)
+                    {
+                        aPiece->mRotPct += 0.02f;
+                        if (aPiece->mRotPct >= 1.0f)
+                            aPiece->mRotPct = 0.0f;
+                    }
+                }
+            }
+        }
+        return;
+    }
+
+    UpdatePoints();
+    Widget::Update();
+    UpdateGame();
+
+    if (mInReplay)
+    {
+        // Check that the replay is still in sync
+        if (!mStateInfoVector.empty() && mStateInfoVector.front().mUpdateCnt == mUpdateCnt)
+        {
+            StateInfo& aStateInfo = mStateInfoVector.front();
+            if (aStateInfo.mPoints != mPoints
+                || aStateInfo.mMoneyDisp != gApp->GetCoinCount()
+                || aStateInfo.mNextPieceId != mNextPieceId
+                || aStateInfo.mIdleTicks != mIdleTicks)
+                mHadReplayError = true;
+
+            mStateInfoVector.erase(mStateInfoVector.begin());
+        }
+    }
+    else if (mUpdateCnt % 100 == 0 && WantsWholeGameReplay())
+    {
+        StateInfo aStateInfo;
+        aStateInfo.mUpdateCnt = mUpdateCnt;
+        aStateInfo.mPoints = mPoints;
+        aStateInfo.mMoneyDisp = gApp->GetCoinCount();
+        aStateInfo.mNextPieceId = mNextPieceId;
+        aStateInfo.mIdleTicks = mIdleTicks;
+        mWholeGameReplay.mStateInfoVector.push_back(aStateInfo);
+    }
+
+    if (mIsWholeGameReplay && gApp->GetDialog(DIALOG_TUTORIAL) != nullptr)
+    {
+        gApp->KillDialog(19);
+        mDeferredTutorialVector.erase(mDeferredTutorialVector.begin());
+        mTutorialPieceIrisPct.SetConstant(0.0);
+    }
+}
+
+bool Board::UpdateBulging()
+{
+    // TODO: Implement
+    return false;
+}
+
+void Board::DoUReplayUpdate()
+{
+    // TODO: Implement
+}
+
+void Board::UpdateReplay()
+{
+    // TODO: Implement
+}
+
+Piece *Board::GetPieceById(int theId)
+{
+    // TODO: Implement
+    return nullptr;
+}
+
+void Board::UpdatePoints()
+{
     // TODO: Implement
 }
 
@@ -549,6 +789,12 @@ bool Board::AllowNoMoreMoves()
 bool Board::AllowSpeedBonus()
 {
     return true;
+}
+
+bool Board::IsGameSuspended()
+{
+    // TODO: Implement
+    return false;
 }
 
 int Board::GetTimeLimit()
@@ -739,6 +985,12 @@ int Board::GetTicksLeft()
         return num - (ticks < 0 ? 0 : ticks);
     else
         return 0;
+}
+
+bool Board::TrySwap(Piece *theSelected, int theSwappedRow, int theSwappedCol, bool forceSwap, bool playerSwapped)
+{
+    // TODO: Implement
+    return false;
 }
 
 bool Board::HasIllegalSet()
@@ -1005,12 +1257,22 @@ void Board::FillInBlanks(bool allowCascades)
 
 void Board::BlanksFilled() {}
 
-static int gFrameLightCount = 0;
+void Board::UpdateTooltip()
+{
+    // TODO: Implement
+}
+
+void Board::UpdateGame()
+{
+    // TODO: Implement
+}
 
 void Board::DrawPieceShadow(Graphics* g, Piece* thePiece)
 {
     // TODO: Implement
 }
+
+static int gFrameLightCount = 0;
 
 void Board::DrawPiece(Graphics* g, Piece* thePiece, float theScale)
 {
