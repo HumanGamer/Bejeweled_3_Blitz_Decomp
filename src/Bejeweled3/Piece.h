@@ -11,6 +11,31 @@ namespace Sexy
     class Piece
     {
     public:
+        enum
+        {
+            PIECEFLAG_FLAME,
+            PIECEFLAG_HYPERCUBE,
+            PIECEFLAG_LASER,
+            PIECEFLAG_RESERVED,
+            PIECEFLAG_DRAGONSTONE,
+            PIECEFLAG_POINT_MULTIPLIER,
+            PIECEFLAG_BOMB,
+            PIECEFLAG_REALTIME_BOMB,
+            PIECEFLAG_SCROLL,
+            PIECEFLAG_FRAGMENT,
+            PIECEFLAG_SKULL,
+            PIECEFLAG_DOOM,
+            PIECEFLAG_COUNTER,
+            PIECEFLAG_CAT,
+            PIECEFLAG_MOUSE,
+            PIECEFLAG_COIN,
+            PIECEFLAG_DETONATOR,
+            PIECEFLAG_SCRAMBLE,
+            PIECEFLAG_MYSTERY,
+            PIECEFLAG_INFERNO_SWAP,
+        };
+
+    public:
         Board* mBoard;
         int mId;
         int mCol;
@@ -79,10 +104,27 @@ namespace Sexy
         Piece(Board* theBoard, int theId);
 
         void Init(int theId);
+
+        bool IsShrinking();
+
+        bool IsButton();
+
+        float CX();
+        float CY();
+
+        int GetRow();
+        int GetCol();
+
+        void SetFlag(int theFlag, bool enabled);
+        void ClearFlag(int theFlag);
+        void ClearFlags();
+
+        float GetAngleRadius(float theAngle);
+
         void Update();
 
-        void StampOverlay();
+        bool IsFlagSet(int theFlag);
 
-        // TODO: Implement
+        void StampOverlay();
     };
 }

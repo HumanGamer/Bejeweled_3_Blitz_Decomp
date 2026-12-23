@@ -122,7 +122,7 @@ bool Profile::LoadProfileHelper(const std::wstring& theProfileName)
     mOnlineRank = aBuffer.ReadLong();
     mOnlineRankPoints = (uint) aBuffer.ReadLong();
     if (aVersion <= 60)
-        mOnlineRankPoints = mStats[1];
+        mOnlineRankPoints = mStats[STAT_POINTS];
     else
         mOfflineRankPoints = (uint) aBuffer.ReadLong();
 
@@ -343,7 +343,7 @@ bool Profile::WriteProfile()
 
     aBuffer.WriteLong(mOfflineRank);
 
-    for (int i = 0; i < 21; i++)
+    for (int i = 0; i < NUM_STATS; i++)
         aBuffer.WriteLong(mStats[i]);
 
     for (int i = 0; i < 5; i++)

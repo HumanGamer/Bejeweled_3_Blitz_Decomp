@@ -621,9 +621,9 @@ void MainMenu::Update()
 			Profile* aProfile = gApp->mProfile;
 			if (aProfile->mProfileName.length() > 0)
 			{
-				// TODO: Figure out profile stats enum and tutorial flags enum
+				// TODO: Figure out tutorial flags enum
 				if ((aProfile->mFacebookName.length() == 0) && (gApp->mBoard == nullptr) &&
-					((aProfile->mTutorialFlags & 2) == 0) && (aProfile->mStats[0] >= 1800) &&
+					((aProfile->mTutorialFlags & 2) == 0) && (aProfile->mStats[Profile::STAT_SECONDS_PLAYED] >= 1800) &&
 					(gApp->mDialogMap.size() == 0) &&
 					(mFacebookButton->mVisible) && (mFacebookButton->mAlpha == 1.0f))
 				{
@@ -862,8 +862,7 @@ void MainMenu::Draw(Graphics* g)
 		int aOfsX = ImgXOfs(IMAGE_MAIN_MENU_MINI_BOOST_BAR_ID);
 		int aOfsY = ImgYOfs(IMAGE_MAIN_MENU_MINI_BOOST_BAR_ID);
 		g->DrawImage(IMAGE_MAIN_MENU_MINI_BOOST_BAR, S(aOfsX), S(aOfsY));
-		// TODO: Figure out profile stats enum
-		gApp->DrawMoney(g, gApp->mProfile->mStats[19], S(880), S(994), true, true);
+		gApp->DrawMoney(g, gApp->mProfile->mStats[Profile::STAT_COINS], S(880), S(994), true, true);
 		g->PopColorMult();
 
 		g->SetFont(FONT_DIALOG_HEADER);

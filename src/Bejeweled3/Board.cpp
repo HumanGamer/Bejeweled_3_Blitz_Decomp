@@ -1496,7 +1496,7 @@ void Board::UpdateGame()
         {
             mGameStats[0]++;
             if (!mIsWholeGameReplay && !mInReplay)
-                gApp->mProfile->mStats[0]++;
+                gApp->mProfile->mStats[Profile::STAT_SECONDS_PLAYED]++;
         }
     }
 

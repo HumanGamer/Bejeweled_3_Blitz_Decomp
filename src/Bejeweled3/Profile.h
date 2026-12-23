@@ -9,6 +9,46 @@ namespace Sexy
     class Profile
     {
     public:
+        enum
+        {
+            STAT_SECONDS_PLAYED,
+            STAT_POINTS,
+            STAT_GEMS_CLEARED,
+            STAT_FLAMEGEMS_USED,
+            STAT_LASERGEMS_USED,
+            STAT_HYPERCUBES_USED,
+            STAT_NUM_MOVES,
+            STAT_BLAZING_SPEED_EXPLOSION,
+            STAT_FLAMEGEMS_MADE,
+            STAT_LASERGEMS_MADE,
+            STAT_HYPERCUBES_MADE,
+            STAT_NUM_GOOD_MOVES,
+            STAT_SUPERNOVAS_MADE,
+            STAT_SPEEDY,
+            STAT_INFERNO_COUNT,
+            STAT_BIGGESTMATCH,
+            STAT_BIGGESTMOVE,
+            STAT_MATCHES,
+            STAT_CASCADES,
+            STAT_COINS,
+            STAT_BLITZ_BEST_SCORE,
+            NUM_STATS,
+        };
+
+        enum
+        {
+            TUTORIAL_BASICS,
+            TUTORIAL_FLAME,
+            TUTORIAL_LASER,
+            TUTORIAL_HYPERCUBE,
+            TUTORIAL_MULTIPLIER,
+            TUTORIAL_OTHER_MODE,
+            TUTORIAL_SUPERNOVA,
+            TUTORIAL_BOOSTS,
+            TUTORIAL_COIN,
+        };
+
+    public:
         std::vector<std::wstring> mProfileList;
         int64 mLastServerGMTTime;
         int64 mLastServerTimeDelta;
@@ -23,8 +63,9 @@ namespace Sexy
         bool mFacebookAutoLogin;
         bool mIsNew;
 
+        int mStats[NUM_STATS];
+
         // TODO: Use constants for these
-        int mStats[21];
         bool mQuestsCompleted[8][8];
         int mGameStats[5];
         int mBadgeLevels[12];
@@ -73,5 +114,8 @@ namespace Sexy
 
         std::wstring GetProfile(int id);
         std::string GetProfileDir(const std::wstring& theProfileName);
+
+        bool HasClearedTutorial(int tutorialId);
+        void SetTutorialCleared(int tutorialId, bool cleared);
     };
 }

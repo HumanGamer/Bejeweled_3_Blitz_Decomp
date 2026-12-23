@@ -1171,7 +1171,7 @@ int Bej3App::GetCoinCount()
 	if (mFacebookWidget->mLoggedIn)
 		coins = mFacebookWidget->mMyCoins;
 	else
-		coins = mProfile->mStats[19]; // TODO: Figure out enum for stats
+		coins = mProfile->mStats[Profile::STAT_COINS];
 
 	if (mFacebookWidget->mLoggedIn)
 	{

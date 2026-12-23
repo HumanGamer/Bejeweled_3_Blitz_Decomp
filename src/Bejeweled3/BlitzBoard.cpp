@@ -44,7 +44,7 @@ BlitzBoard::BlitzBoard(int theMinutes)
     if (gApp->mFacebookWidget->mLoggedIn)
         mBestScore = gApp->mFacebookWidget->mMyHighScore != -1 ? gApp->mFacebookWidget->mMyHighScore : 0;
     else
-        mBestScore = gApp->mProfile->mStats[20]; // TODO: Figure out stats enum
+        mBestScore = gApp->mProfile->mStats[Profile::STAT_BLITZ_BEST_SCORE];
 
     mBackground = nullptr;
 

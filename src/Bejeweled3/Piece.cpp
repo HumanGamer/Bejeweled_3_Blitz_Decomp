@@ -74,9 +74,71 @@ void Piece::Init(int theId)
     mBoard->mPieceMap.insert(PieceMap::value_type(theId, this));
 }
 
+bool Piece::IsShrinking()
+{
+    // TODO: Implement
+    return false;
+}
+
+bool Piece::IsButton()
+{
+    return (mFlags & 0x30000) != 0;
+}
+
+float Piece::CX()
+{
+    // TODO: Implement
+    return 0.0f;
+}
+
+float Piece::CY()
+{
+    // TODO: Implement
+    return 0.0f;
+}
+
+int Piece::GetRow()
+{
+    // TODO: Implement
+    return 0;
+}
+
+int Piece::GetCol()
+{
+    // TODO: Implement
+    return 0;
+}
+
+void Piece::SetFlag(int theFlag, bool enabled)
+{
+    // TODO: Implement
+}
+
+void Piece::ClearFlag(int theFlag)
+{
+    // TODO: Implement
+}
+
+void Piece::ClearFlags()
+{
+    // TODO: Implement
+}
+
+float Piece::GetAngleRadius(float theAngle)
+{
+    // TODO: Implement
+    return 0.0f;
+}
+
 void Piece::Update()
 {
     // TODO: Implement
+}
+
+bool Piece::IsFlagSet(int theFlag)
+{
+    // TODO: Implement
+    return false;
 }
 
 void Piece::StampOverlay()
