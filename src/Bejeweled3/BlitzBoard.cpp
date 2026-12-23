@@ -129,8 +129,7 @@ BlitzBoard::~BlitzBoard()
 {
     gApp->KillDialog(DIALOG_RANKBAR);
 
-    // TODO: Implement
-    //delete mBadgeManager->mBadge;
+    delete mBadgeManager->mBadge;
 }
 
 void BlitzBoard::SetupBackground(bool loadNext)
