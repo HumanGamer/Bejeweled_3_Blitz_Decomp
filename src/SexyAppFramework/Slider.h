@@ -25,6 +25,16 @@ namespace Sexy
 
     public:
         Slider(Image* theTrackImage, Image* theThumbImage, int theId, SliderListener* theListener);
-        // TODO: Implement
+
+        virtual void SetValue(double theValue);
+
+        virtual bool HasTransparencies();
+        void Draw(Graphics* g) override;
+
+        void MouseMove(int x, int y) override;
+        void MouseDown(int x, int y, int theClickCount) override;
+        void MouseDrag(int x, int y) override;
+        void MouseUp(int x, int y) override;
+        void MouseLeave() override;
     };
 }

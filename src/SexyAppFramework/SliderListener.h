@@ -7,6 +7,8 @@ namespace Sexy
 {
     class SliderListener
     {
-        // TODO: Implement
+    public:
+        virtual void SliderVal(int theId, double theVal) {}
+        virtual void SliderReleased(int theId, double theVal) {}
     };
 }
