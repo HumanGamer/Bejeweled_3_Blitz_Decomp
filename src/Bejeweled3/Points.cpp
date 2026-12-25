@@ -8,3 +8,10 @@ Points::Points(Bej3App *theApp, Font *theFont, const std::string &theString, int
 {
     // TODO: Implement
 }
+
+PointsManager::PointsManager()
+{
+    mMouseVisible = false;
+    mClip = false;
+    mHasAlpha = true;
+}

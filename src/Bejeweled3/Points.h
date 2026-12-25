@@ -65,6 +65,7 @@ namespace Sexy
         PointsList mPointsList;
 
     public:
+        PointsManager();
         // TODO: Implement
     };
 }

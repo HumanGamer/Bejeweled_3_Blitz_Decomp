@@ -1,5 +1,7 @@
 #include "GraphicsRecorder.h"
 
+#include "Graphics.h"
+
 using namespace Sexy;
 
 GraphicsRecorder* Sexy::gGR = nullptr;
@@ -15,12 +17,24 @@ GraphicsRecorder::~GraphicsRecorder() = default;
 
 void GraphicsRecorder::DrawImage(Graphics *g, Image *theImage, int theX, int theY)
 {
-    // TODO: Implement
+    if (!gGR->mIgnoreDraws)
+        g->DrawImage(theImage, theX, theY);
+
+    if (mRecordDraws && !theImage->mFilePath.empty())
+    {
+        // TODO: Implement
+    }
 }
 
 void GraphicsRecorder::DrawImageCel(Graphics *g, Image *theImageStrip, int theX, int theY, int theCel)
 {
-    // TODO: Implement
+    if (!gGR->mIgnoreDraws)
+        g->DrawImageCel(theImageStrip, theX, theY, theCel);
+
+    if (mRecordDraws && !theImageStrip->mFilePath.empty())
+    {
+        // TODO: Implement
+    }
 }
 
 void GraphicsRecorder::ExecuteOperations(Graphics *g, int theTimestamp)

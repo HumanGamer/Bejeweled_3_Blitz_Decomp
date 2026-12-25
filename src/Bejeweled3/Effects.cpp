@@ -7,6 +7,8 @@ using namespace Sexy;
 EffectsManager::EffectsManager(Board *board)
 {
     // TODO: Implement
+    mMouseVisible = false;
+    // TODO: Implement
 }
 
 void EffectsManager::AddEffect(Effect *theEffect)
