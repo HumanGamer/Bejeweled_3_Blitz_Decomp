@@ -34,6 +34,8 @@ target_sources(${PROJECT_NAME} PRIVATE
     Badge.h
     GemOutlines.cpp
     GemOutlines.h
+    ColorCycle.cpp
+    ColorCycle.h
     PostGameWidget.cpp
     PostGameWidget.h
     Hyperspace.cpp
