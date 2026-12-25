@@ -76,6 +76,11 @@ namespace Sexy
         DIALOG_FB_NAG                 = 39,
     };
 
+    extern float S(float theNum);
+    extern int S(int theNum);
+    extern Point S(Point theNum);
+    extern Rect S(Rect theRect);
+
     class Bej3App : public SexyApp
     {
     public:
@@ -249,12 +254,4 @@ namespace Sexy
     public:
         void Draw(Graphics *g) override;
     };
-
-    // Originally this was just int and wasn't inlined (in most cases).
-    // But this is a better way of doing it.
-    template<typename T>
-    T S(T theNum)
-    {
-        return theNum * static_cast<T>(gApp->mArtRes) / static_cast<T>(1200);
-    }
 }

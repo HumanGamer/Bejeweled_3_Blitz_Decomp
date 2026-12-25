@@ -45,6 +45,26 @@ constexpr int ONLINE_BOOST_COSTS[NUM_BOOSTS]
     5000, 7500, 5500, 2500, 3500
 };
 
+float Sexy::S(float theNum)
+{
+	return (float)((double)theNum * gApp->mArtRes / 1200.0);
+}
+
+int Sexy::S(int theNum)
+{
+	return theNum * gApp->mArtRes / 1200;
+}
+
+Point Sexy::S(Point theNum)
+{
+	return {S(theNum.mX), S(theNum.mY)};
+}
+
+Rect Sexy::S(Rect theRect)
+{
+	return {S(theRect.mX), S(theRect.mY), S(theRect.mWidth), S(theRect.mHeight)};
+}
+
 Bej3App::Bej3App()
 {
     mLogDebugViewToFile = false;

@@ -7,10 +7,13 @@
 
 namespace Sexy
 {
+    class PopAnim;
+    class Piece;
     class PIEffect;
     class Image;
     class Board;
     class Effect;
+    class DistortEffect;
 
     class EffectsManager : public Widget
     {
@@ -22,6 +25,12 @@ namespace Sexy
         EffectsManager(Board* board);
         // TODO: Implement
         void AddEffect(Effect* theEffect);
+        // TODO: Implement
+        DistortEffect* AddHeatwave(float x, float y, float theScale);
+        // TODO: Implement
+        void FreePieceEffect(int thePieceId);
+        // TODO: Implement
+        void Clear();
         // TODO: Implement
     };
 
@@ -114,5 +123,58 @@ namespace Sexy
 
         void Update() override;
         void Draw(Graphics *g) override;
+    };
+
+    class CoinFlyEffect : public Effect
+    {
+    public:
+        float mRotPct;
+        float mOrigX;
+        float mOrigY;
+        CurvedVal mTransPct;
+        CurvedVal mSinkPct;
+
+    public:
+        CoinFlyEffect(int theCounter, Piece* thePiece); // TODO: theCounter was optimized out
+        void Update() override;
+        void Draw(Graphics *g) override;
+    };
+
+    class PopAnimEffect : public Effect
+    {
+    public:
+        PopAnim* mPopAnim;
+        bool mDoubleSpeed;
+
+    public:
+        PopAnimEffect(PopAnim* thePopAnim);
+        ~PopAnimEffect() override;
+
+        void Play();
+        void Play(std::string theComposition);
+
+        void Update() override;
+        void Draw(Graphics *g) override;
+    };
+
+    class DistortEffect
+    {
+    public:
+        enum
+        {
+            TYPE_RING,
+            TYPE_CIRCLE
+        };
+
+        int mType;
+        DPoint mCenter;
+        DPoint mMoveDelta;
+        CurvedVal mTexturePos;
+        CurvedVal mMovePct;
+        CurvedVal mIntensity;
+        CurvedVal mRadius;
+
+    public:
+        // TODO: Implement
     };
 }

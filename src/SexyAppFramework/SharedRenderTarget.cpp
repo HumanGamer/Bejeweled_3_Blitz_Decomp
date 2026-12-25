@@ -15,6 +15,12 @@ SharedRenderTarget::SharedRenderTarget()
     mLockHandle = 0;
 }
 
+DDImage *SharedRenderTarget::LockScreenImage(const char *theName)
+{
+    // TODO: Implement
+    return nullptr;
+}
+
 DDImage *SharedRenderTarget::Lock(int, int, ulong, const char *)
 {
     // TODO: Implement

@@ -318,7 +318,7 @@ void Background::LoadAnimProc()
         BkgPopAnim* anAnim = new BkgPopAnim(0, this, this);
         anAnim->mImageSearchPathVector.clear();
         anAnim->mImageSearchPathVector.push_back(aRelPath);
-        anAnim->mImgScale = S(mExtraImgScale);
+        anAnim->mImgScale = S((float)mExtraImgScale);
         anAnim->mDrawScale = S(1.0f);
         anAnim->LoadFile(ToString(mPath) /*, bool: constant-folded */);
 

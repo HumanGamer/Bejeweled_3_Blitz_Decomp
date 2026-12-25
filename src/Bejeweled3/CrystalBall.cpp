@@ -95,8 +95,8 @@ void CrystalBall::Draw(Graphics* g)
 	}
 
 	g->PushState();
-	g->TranslateF(mWidth * 0.5 + (1.0 - mFullPct.GetOutVal()) * S(mXBob.GetOutVal()),
-		mHeight * 0.5 + (1.0 - mFullPct.GetOutVal()) * S(mYBob.GetOutVal()));
+	g->TranslateF(mWidth * 0.5 + (1.0 - mFullPct.GetOutVal()) * S((float)mXBob.GetOutVal()),
+		mHeight * 0.5 + (1.0 - mFullPct.GetOutVal()) * S((float)mYBob.GetOutVal()));
 
 	float aScale = mScale.GetOutVal();
 	if (mZ > 0)

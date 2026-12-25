@@ -335,11 +335,16 @@ namespace Sexy
 
         void PushTransform(const SexyMatrix3& transform, bool concatenate = true);
         void PopTransform();
+        void PopTransform(SexyMatrix3& transform);
 
         bool SetTexture(int id, Image* theImage);
+
+        void SetTextureWrap(int, bool);
 
         void DrawPrimitiveEx(ulong unk1, EPrimitiveType type, const SexyVertex* vertices, int unk2, const Color& color, int unk3, float unk4, float unk5, bool constantFolded = true); // TODO: Figure out folded bool
 
         RenderEffect* GetEffect(RenderEffectDefinition* def);
+
+        bool SupportsPixelShaders();
     };
 }

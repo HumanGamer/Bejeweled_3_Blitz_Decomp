@@ -212,8 +212,8 @@ void MainMenu::SetupBackground()
 
     mBackground->mZOrder = -1;
 
-    double val = mRotation.GetOutVal(1920 * gApp->mArtRes);
-    mBackground->Resize(S(-1120.0 - val * 960.0), 0, S(1920), S(1200));
+    float val = mRotation.GetOutVal(1920 * gApp->mArtRes);
+    mBackground->Resize(S(-1120.0f - val * 960.0f), 0, S(1920), S(1200));
 
 	mPlayCrystalBall->mImage = gApp->mBlitzBackground->GetBackgroundImage();
 }
@@ -441,7 +441,7 @@ void MainMenu::Update()
 		ResizeButtons();
 
 	if (mRotation.IsInitialized())
-		mBackground->Resize((S(-1120.0 - mRotation.GetOutVal() * 960.0)), 0, S(1920), S(1200));
+		mBackground->Resize((S(-1120.0f - (float)mRotation.GetOutVal() * 960.0f)), 0, S(1920), S(1200));
 
 	//////////////////////////////////////////////////////////////////////////
 	/// 3D Cameras ///
@@ -538,7 +538,7 @@ void MainMenu::Update()
 		bool aVisible = false;
 		if (mRotation.GetOutVal() < -0.001)
 		{
-			mOptionsDialog->Move((int)(mRotation.GetOutVal() * S(-1920.0) - S(1450.0)), S(280));
+			mOptionsDialog->Move((int)(mRotation.GetOutVal() * S(-1920.0f) - S(1450.0f)), S(280));
 			aVisible = true;
 		}
 		mOptionsDialog->SetVisible(aVisible);
@@ -549,7 +549,7 @@ void MainMenu::Update()
 		bool aVisible = false;
 		if (mRotation.GetOutVal() > 0.001)
 		{
-			mRecordsScreen->Resize((int)(mRotation.GetOutVal() * S(-1920.0) + S(2080.0)), 0, S(1600), S(1200));
+			mRecordsScreen->Resize((int)(mRotation.GetOutVal() * S(-1920.0f) + S(2080.0f)), 0, S(1600), S(1200));
 			aVisible = true;
 		}
 		mRecordsScreen->SetVisible(aVisible);

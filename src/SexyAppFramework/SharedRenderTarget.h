@@ -33,6 +33,7 @@ namespace Sexy
     public:
         SharedRenderTarget();
         // TODO: Implement
+        DDImage* LockScreenImage(const char* theName);
 
         DDImage* Lock(int, int, ulong, const char*);
         bool Unlock();

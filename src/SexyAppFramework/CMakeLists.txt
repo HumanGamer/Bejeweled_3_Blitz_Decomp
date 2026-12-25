@@ -32,6 +32,8 @@ target_sources(${PROJECT_NAME} PRIVATE
     EditListener.h
     EditWidget.cpp
     EditWidget.h
+    Checkbox.cpp
+    Checkbox.h
     DialogButton.cpp
     DialogButton.h
     SEHCatcher.cpp

@@ -22,3 +22,34 @@ void GraphicsRecorder::DrawImageCel(Graphics *g, Image *theImageStrip, int theX,
 {
     // TODO: Implement
 }
+
+void GraphicsRecorder::ExecuteOperations(Graphics *g, int theTimestamp)
+{
+    // TODO: Implement
+}
+
+void GraphicsRecorder::ClearOperationsTo(int theTimestampTo)
+{
+    // TODO: Implement
+}
+
+void GraphicsRecorder::ClearOperationsFrom(int theTimestampFrom)
+{
+    // TODO: Implement
+}
+
+int GraphicsRecorder::GetFirstOperationTimestamp()
+{
+    if (mGraphicsOperations.empty())
+        return -1;
+
+    return mGraphicsOperations.front().mTimestamp;
+}
+
+int GraphicsRecorder::GetLastOperationTimestamp()
+{
+    if (mGraphicsOperations.empty())
+        return -1;
+
+    return mGraphicsOperations.back().mTimestamp;
+}

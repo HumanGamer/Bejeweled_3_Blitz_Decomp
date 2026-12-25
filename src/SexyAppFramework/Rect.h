@@ -84,6 +84,14 @@ namespace Sexy
             return *this;
         }
 
+        void Scale(double theScaleX, double theScaleY, int theCenterX, int theCenterY)
+        {
+            mWidth *= theScaleX;
+            mHeight *= theScaleY;
+            mX = theCenterX + theScaleX * (mX - theCenterX);
+            mY = theCenterY + theScaleY * (mY - theCenterY);
+        }
+
         bool operator==(const TRect<T>& theRect) const
         {
             return mX == theRect.mX && mY == theRect.mY && mWidth == theRect.mWidth && mHeight == theRect.mHeight;

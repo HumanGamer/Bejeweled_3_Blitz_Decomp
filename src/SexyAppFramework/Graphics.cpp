@@ -1194,10 +1194,20 @@ void Graphics3D::PopTransform()
     // TODO: Implement
 }
 
+void Graphics3D::PopTransform(SexyMatrix3 &transform)
+{
+    // TODO: Implement
+}
+
 bool Graphics3D::SetTexture(int id, Image *theImage)
 {
     // TODO: Implement
     return false;
+}
+
+void Graphics3D::SetTextureWrap(int, bool)
+{
+    // TODO: Implement
 }
 
 void Graphics3D::DrawPrimitiveEx(ulong unk1, EPrimitiveType type, const SexyVertex *vertices, int unk2, const Color &color, int unk3, float unk4, float unk5, bool constantFolded)
@@ -1209,4 +1219,10 @@ RenderEffect *Graphics3D::GetEffect(RenderEffectDefinition *def)
 {
     // TODO: Implement
     return nullptr;
+}
+
+bool Graphics3D::SupportsPixelShaders()
+{
+    // TODO: Implement
+    return false;
 }

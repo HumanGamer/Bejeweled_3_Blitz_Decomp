@@ -337,10 +337,10 @@ void WidgetManager::FlushDeferredOverlayWidgets(int theMaxPriority)
                     g.SetFastStretch(!g.Is3D());
                     g.SetLinearBlend(g.Is3D());
 
+                    mDeferredOverlayWidgets[i].first = nullptr;
+
                     aWidget->DrawOverlay(&g, aPriority);
                     g.PopState();
-
-                    mDeferredOverlayWidgets[i].first = nullptr;
                 }
                 else
                 {
@@ -358,9 +358,8 @@ void WidgetManager::FlushDeferredOverlayWidgets(int theMaxPriority)
             break;
         }
 
-        // Lowest overlay priority is higher or equal to our current widget,
-        //  so continue deferring
-        if (aNextMinPriority >= theMaxPriority)
+        // The next priority is above the requested maximum, so keep deferring
+        if (aNextMinPriority > theMaxPriority)
             break;
     }
 }

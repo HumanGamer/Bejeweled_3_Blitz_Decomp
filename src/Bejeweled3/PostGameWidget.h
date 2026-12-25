@@ -12,6 +12,13 @@ namespace Sexy
     class OfflineEndGameStatsWidget;
     class Bej3DialogButton;
 
+    class OfflineEndGameStatsWidget : public Widget
+    {
+    public:
+        CurvedVal mAlpha;
+        // TODO: Implement
+    };
+
     class PostGameWidget : public Widget, ButtonListener
     {
     public:

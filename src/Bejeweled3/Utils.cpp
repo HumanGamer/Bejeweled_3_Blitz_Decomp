@@ -88,3 +88,8 @@ Color Utils::ColorLerp(Color theColor1, Color theColor2, float theT)
     aColor.mAlpha += (theColor2.mAlpha - theColor1.mAlpha) * theT;
     return aColor;
 }
+
+void Utils::DrawImageCentered(Graphics *g, Image *theImage, float theX, float theY, int theJust, float theScaleX, float theScaleY)
+{
+    // TODO: Implement
+}

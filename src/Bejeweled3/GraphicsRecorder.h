@@ -14,6 +14,7 @@ namespace Sexy
     class GraphicsOperation
     {
     public:
+        int mTimestamp;
         int mType;
         Image* mImage;
         TRect<double> mDestRect; // TODO: Should this be FRect? or maybe DRect?
@@ -42,6 +43,13 @@ namespace Sexy
         void DrawImageCel(Graphics* g, Image* theImageStrip, int theX, int theY, int theCel);
 
         // TODO: Implement
+        void ExecuteOperations(Graphics* g, int theTimestamp);
+
+        void ClearOperationsTo(int theTimestampTo);
+        void ClearOperationsFrom(int theTimestampFrom);
+
+        int GetFirstOperationTimestamp();
+        int GetLastOperationTimestamp();
     };
 
     extern GraphicsRecorder* gGR;

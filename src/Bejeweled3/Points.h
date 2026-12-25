@@ -7,6 +7,10 @@
 
 namespace Sexy
 {
+    class ImageFont;
+    class MemoryImage;
+    class Font;
+    class Bej3App;
     class Points;
 
     typedef std::vector<Points*> PointsList;
@@ -51,6 +55,7 @@ namespace Sexy
         bool mDeleteMe;
 
     public:
+        Points(Bej3App* theApp, Font* theFont, const std::string& theString, int theX, int theY, float theLife, int theJustification, Color theColor, int theAnim);
         // TODO: Implement
     };
 

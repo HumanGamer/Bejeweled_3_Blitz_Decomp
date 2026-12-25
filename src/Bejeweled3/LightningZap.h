@@ -8,6 +8,7 @@
 
 namespace Sexy
 {
+    class Graphics;
     class Piece;
     class Board;
 
@@ -73,6 +74,13 @@ namespace Sexy
 
     public:
         LightningStorm(Board* theBoard, Piece* thePiece, int theType);
+        // TODO: Implement
+
+        void AddLightning(int theStartX, int theStartY, int theEndX, int theEndY);
+
+        void Update();
+        void Draw(Graphics* g);
+
         // TODO: Implement
     };
 }
