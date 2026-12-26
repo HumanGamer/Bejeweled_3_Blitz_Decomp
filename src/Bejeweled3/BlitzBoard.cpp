@@ -145,6 +145,36 @@ void BlitzBoard::SetupBackground(bool loadNext)
     }
 }
 
+void BlitzBoard::DrawBottomWidget(Graphics *g)
+{
+    g->PushState();
+
+    g->Translate(mSlideUIPct.GetOutVal() * S(-700), 0);
+    int x = ImgXOfs(IMAGE_INGAMEUI_BOTTOM_WIDGET_BLITZ_ID);
+    int y = ImgYOfs(IMAGE_INGAMEUI_BOTTOM_WIDGET_BLITZ_ID);
+    g->DrawImage(IMAGE_INGAMEUI_BOTTOM_WIDGET_BLITZ, S(x - 160), S(y));
+
+    g->PushState();
+    g->Translate(mHintButton->mX, mHintButton->mY);
+    mHintButton->Draw(g);
+    g->PopState();
+
+    g->PushState();
+    g->Translate(mMenuButton->mX, mMenuButton->mY);
+    mMenuButton->Draw(g);
+    g->PopState();
+
+    if (mResetButton != nullptr)
+    {
+        g->PushState();
+        g->Translate(mResetButton->mX, mResetButton->mY);
+        mResetButton->Draw(g);
+        g->PopState();
+    }
+
+    g->PopState();
+}
+
 void BlitzBoard::Draw(Graphics *g)
 {
     if (mSlideUIPct.GetOutVal() < 1.0 || mGameOverCount <= 0)

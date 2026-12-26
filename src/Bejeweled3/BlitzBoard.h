@@ -78,6 +78,8 @@ namespace Sexy
 
         // TODO: Implement
 
+        void DrawBottomWidget(Graphics *g) override;
+
         void Draw(Graphics *g) override;
         void DrawAll(ModalFlags *theFlags, Graphics *g) override;
     };
