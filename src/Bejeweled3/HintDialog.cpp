@@ -1,6 +1,7 @@
 #include "HintDialog.h"
 
 #include "Bej3App.h"
+#include "Board.h"
 #include "Resources.h"
 
 using namespace Sexy;
@@ -16,4 +17,8 @@ HintDialog::HintDialog(SexyString theHeader, SexyString theText)
                  BUTTONS_YES_NO)
 {
     // TODO: Implement
+
+    mYesButton->mLabel = _S("OK");
+    mNoButton->mLabel = _S("REPLAY");
+    mDialogListener = gApp->mBoard;
 }
