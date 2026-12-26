@@ -9,6 +9,11 @@ PopAnim::PopAnim(int theId, PopAnimListener *theListener)
     // TODO: Implement
 }
 
+PopAnim::PopAnim(const PopAnim &thePopAnim)
+{
+    // TODO: Implement
+}
+
 bool PopAnim::LoadFile(const std::string &fileName, bool unknownFolded)
 {
     // TODO: Implement

@@ -3,6 +3,7 @@
 #include "Buffer.h"
 #include "Common.h"
 #include "MTRand.h"
+#include "SexyMatrix.h"
 #include "SharedImage.h"
 #include "Widget.h"
 
@@ -136,7 +137,7 @@ namespace Sexy
         MTRand mRand;
         bool mRandUsed;
         DPoint mParticleAttachOffset;
-        // TODO: Implement
+        SexyTransform2D mTransform;
         Color mColor;
         bool mAdditive;
         bool mTransDirty;
@@ -149,6 +150,7 @@ namespace Sexy
 
     public:
         PopAnim(int theId, PopAnimListener* theListener);
+        PopAnim(const PopAnim& thePopAnim);
 
         // TODO: Implement
 
