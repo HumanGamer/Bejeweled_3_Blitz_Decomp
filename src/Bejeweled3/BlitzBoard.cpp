@@ -145,6 +145,27 @@ void BlitzBoard::SetupBackground(bool loadNext)
     }
 }
 
+void BlitzBoard::DisableUI(bool disabled)
+{
+    Board::DisableUI(disabled);
+
+    mResetButton->SetDisabled(disabled);
+}
+
+void BlitzBoard::DrawTopWidget(Graphics *g)
+{
+    g->PushState();
+    g->Translate(mSlideUIPct.GetOutVal() * S(-700), 0);
+    Board::DrawTopWidget(g);
+
+    if (mBoostsEnabled)
+    {
+        // TODO: Implement
+    }
+
+    g->PopState();
+}
+
 void BlitzBoard::DrawBottomWidget(Graphics *g)
 {
     g->PushState();

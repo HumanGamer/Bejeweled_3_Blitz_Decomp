@@ -78,6 +78,9 @@ namespace Sexy
 
         // TODO: Implement
 
+        void DisableUI(bool disabled) override;
+
+        void DrawTopWidget(Graphics *g) override;
         void DrawBottomWidget(Graphics *g) override;
 
         void Draw(Graphics *g) override;
