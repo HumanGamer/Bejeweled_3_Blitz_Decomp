@@ -542,6 +542,8 @@ namespace Sexy
         virtual void SwitchScreenMode(bool wantWindowed);
         virtual void SwitchScreenMode(bool wantWindowed, bool is3d, bool force = false);
 
+        void MirrorImage(Image* theImage);
+
         ulong HSLToRGB(int h, int s, int l);
         ulong RGBToHSL(int r, int g, int b);
         void HSLToRGB(const ulong* theSource, ulong* theDest, int theSize);

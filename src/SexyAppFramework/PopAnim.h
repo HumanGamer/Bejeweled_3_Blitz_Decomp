@@ -2,15 +2,55 @@
 
 #include "Buffer.h"
 #include "Common.h"
+#include "DescParser.h"
 #include "MTRand.h"
+#include "ResourceManager.h"
 #include "SexyMatrix.h"
 #include "SharedImage.h"
 #include "Widget.h"
 
 namespace Sexy
 {
+    class PIEffect;
+    class PASpriteInst;
     class PASpriteDef;
     class PopAnimListener;
+
+    class PATransform
+    {
+    public:
+        SexyMatrix3 mMatrix;
+
+    public:
+        // TODO: Implement
+    };
+
+    struct PAObjectInst
+    {
+        const char* mName;
+        PASpriteInst* mSpriteInst;
+        SexyTransform2D mTransform;
+        Color mColorMult;
+        bool mPredrawCallback;
+        bool mPostdrawCallback;
+    };
+
+    class PAParticleEffect
+    {
+    public:
+        ResourceManager::ResourceRef mResourceRef;
+        PIEffect* mEffect;
+        std::string mName;
+        int mLastUpdated;
+        bool mBehind;
+        bool mAttachEmitter;
+        bool mTransform;
+        double mXOfs;
+        double mYOfs;
+
+    public:
+        // TODO: Implement
+    };
 
     class PASpriteInst
     {
@@ -21,7 +61,11 @@ namespace Sexy
         int mFrameRepeats;
         bool mOnNewFrame;
         int mLastUpdated;
-        // TODO: Implement
+        PATransform mCurTransform;
+        Color mCurColor;
+        std::vector<PAObjectInst> mChildren;
+        PASpriteDef *mDef;
+        std::vector<PAParticleEffect> mParticleEffectVector;
 
     public:
         // TODO: Implement
@@ -29,6 +73,21 @@ namespace Sexy
 
     class PAObjectPos
     {
+    public:
+        const char* mName;
+        int         mObjectNum;
+        bool        mIsSprite;
+        bool        mIsAdditive;
+        int         mResNum;
+        int         mPreloadFrames;
+        int         mAnimFrameNum;
+        float       mTimeScale;
+        PATransform mTransform;
+        bool        mHasSrcRect;
+        Rect        mSrcRect;
+        Color       mColor;
+
+    public:
         // TODO: Implement
     };
 
@@ -102,7 +161,34 @@ namespace Sexy
 
     class PAImage
     {
+    public:
+        std::vector<SharedImageRef> mImages;
+        int mOrigWidth;
+        int mOrigHeight;
+        int mCols;
+        int mRows;
+        std::string mImageName;
+        int mDrawMode;
+        PATransform mTransform;
+
+    public:
         // TODO: Implement
+    };
+
+    class PopAnimModParser : public DescParser
+    {
+    public:
+        int mPassNum;
+        PopAnim* mPopAnim;
+        std::string mErrorHeader;
+
+    public:
+        PopAnimModParser();
+
+        bool Error(const std::string& theError);
+
+        void SetParamHelper(PASpriteDef* theSpriteDef, const std::string& theParam, int* unk1, const std::string& unk2);
+        bool HandleCommand(const ListDataElement &theParams) override;
     };
 
     typedef std::vector<std::string> ImageSearchPathVector;
@@ -154,10 +240,27 @@ namespace Sexy
 
         // TODO: Implement
 
-        bool LoadFile(const std::string& fileName, bool unknownFolded = false); // TODO: Figure out folded bool
+        bool Fail(const std::string& theError);
+
+        void Clear();
+
+        const std::string& Remap(const std::string& theString);
+
+        bool LoadFile(const std::string& theFileName, bool doMirror = false); // TODO: Figure out folded bool
+
+        bool LoadSpriteDef(Buffer* theBuffer, PASpriteDef* theSpriteDef);
 
         bool Play(int frame, bool constantFolded = false); // TODO: Figure out folded bool
 
+        virtual void Load_Init();
+        virtual bool Load_LoadPam(const std::string& theFileName);
+        virtual bool Load_LoadMod(const std::string& theFileName);
         virtual SharedImageRef Load_GetImageHook(const std::string& theFileDir, const std::string& theOrigName, const std::string& theRemappedName);
+        virtual bool Load_GetImage(PAImage* theImage, const std::string& theFileDir, const std::string& theOrigName, const std::string& theRemappedName);
+        virtual void Load_PostImageLoadHook(PAImage* theImage);
+
+        void Draw(Graphics *g) override;
+        void Update() override;
+        void UpdateF(float theFrac) override;
     };
 }

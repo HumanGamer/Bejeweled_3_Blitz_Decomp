@@ -320,7 +320,7 @@ void Background::LoadAnimProc()
         anAnim->mImageSearchPathVector.push_back(aRelPath);
         anAnim->mImgScale = S((float)mExtraImgScale);
         anAnim->mDrawScale = S(1.0f);
-        anAnim->LoadFile(ToString(mPath) /*, bool: constant-folded */);
+        anAnim->LoadFile(ToString(mPath));
 
         if (anAnim->mMainAnimDef != nullptr)
         {

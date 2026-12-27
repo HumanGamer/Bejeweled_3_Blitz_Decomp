@@ -743,6 +743,32 @@ void SexyAppBase::HandleNotifyGameMessage(int theType, int theParam)
     }
 }
 
+void SexyAppBase::MirrorImage(Image *theImage)
+{
+	// TODO: Copied from PopCapFramework v1.34, needs to be verified against original binary
+
+	MemoryImage* aSrcMemoryImage = dynamic_cast<MemoryImage*>(theImage);
+
+	ulong* aSrcBits = aSrcMemoryImage->GetBits();
+
+	int aPhysSrcWidth = aSrcMemoryImage->mWidth;
+	for (int y = 0; y < aSrcMemoryImage->mHeight; y++)
+	{
+		ulong* aLeftBits = aSrcBits + (y * aPhysSrcWidth);
+		ulong* aRightBits = aLeftBits + (aPhysSrcWidth - 1);
+
+		for (int x = 0; x < (aPhysSrcWidth >> 1); x++)
+		{
+			ulong aSwap = *aLeftBits;
+
+			*(aLeftBits++) = *aRightBits;
+			*(aRightBits--) = aSwap;
+		}
+	}
+
+	aSrcMemoryImage->BitsChanged();
+}
+
 ulong SexyAppBase::HSLToRGB(int h, int s, int l)
 {
 	// TODO: Copied from PopCapFramework v1.34, needs to be verified against original binary
