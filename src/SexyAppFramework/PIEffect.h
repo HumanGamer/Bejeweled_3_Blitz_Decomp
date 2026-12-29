@@ -169,6 +169,16 @@ namespace Sexy
     public:
         // TODO: Implement
 
+        int mWidth;
+        int mHeight;
+        Color mBkgColor;
+        int mFramerate;
+        int mFirstFrameNum;
+        int mLastFrameNum;
+        DDImage* mThumbnail;
+
+        // TODO: Implement
+
         PIEffectDef *mDef;
         std::vector<PILayer> mLayerVector;
 

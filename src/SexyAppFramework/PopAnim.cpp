@@ -3,9 +3,44 @@
 #include "AutoCrit.h"
 #include "Graphics.h"
 #include "MemoryImage.h"
+#include "PIEffect.h"
+#include "PopAnimListener.h"
+#include "SexyApp.h"
 #include "SexyAppBase.h"
+#include "DDImage.h"
+#include "SexyMath.h"
 
 using namespace Sexy;
+
+PATransform PATransform::InterpolateTo(const PATransform& theNextTransform, float thePct)
+{
+    PATransform aNewTransform;
+
+    aNewTransform.mMatrix.m00 = mMatrix.m00 * (1.0f - thePct) + theNextTransform.mMatrix.m00 * thePct;
+    aNewTransform.mMatrix.m01 = mMatrix.m01 * (1.0f - thePct) + theNextTransform.mMatrix.m01 * thePct;
+    aNewTransform.mMatrix.m10 = mMatrix.m10 * (1.0f - thePct) + theNextTransform.mMatrix.m10 * thePct;
+    aNewTransform.mMatrix.m11 = mMatrix.m11 * (1.0f - thePct) + theNextTransform.mMatrix.m11 * thePct;
+    aNewTransform.mMatrix.m02 = mMatrix.m02 * (1.0f - thePct) + theNextTransform.mMatrix.m02 * thePct;
+    aNewTransform.mMatrix.m12 = mMatrix.m12 * (1.0f - thePct) + theNextTransform.mMatrix.m12 * thePct;
+
+    return aNewTransform;
+}
+
+PATransform PATransform::TransformSrc(const PATransform &theSrcTransform)
+{
+    const SexyMatrix3& aSrc = theSrcTransform.mMatrix;
+
+    PATransform aNewTransform;
+
+    aNewTransform.mMatrix.m00 = aSrc.m00 * mMatrix.m00 + aSrc.m10 * mMatrix.m01;
+    aNewTransform.mMatrix.m01 = aSrc.m11 * mMatrix.m01 + mMatrix.m00 * aSrc.m01;
+    aNewTransform.mMatrix.m10 = mMatrix.m11 * aSrc.m10 + mMatrix.m10 * aSrc.m00;
+    aNewTransform.mMatrix.m11 = mMatrix.m10 * aSrc.m01 + aSrc.m11 * mMatrix.m11;
+    aNewTransform.mMatrix.m02 = aSrc.m02 * mMatrix.m00 + mMatrix.m02 + aSrc.m12 * mMatrix.m01;
+    aNewTransform.mMatrix.m12 = mMatrix.m10 * aSrc.m02 + mMatrix.m12 + aSrc.m12 * mMatrix.m11;
+
+    return aNewTransform;
+}
 
 PopAnimModParser::PopAnimModParser()
 {
@@ -520,6 +555,294 @@ bool PopAnim::Play(int frame, bool constantFolded)
     return false;
 }
 
+void PopAnim::InitSpriteInst(PASpriteInst *theSpriteInst, PASpriteDef *theSpriteDef)
+{
+    theSpriteInst->mFrameNum = 0.0f;
+    theSpriteInst->mFrameRepeats = 0;
+    theSpriteInst->mDelayFrames = 0;
+    theSpriteInst->mDef = theSpriteDef;
+    theSpriteInst->mLastUpdated = -1;
+    theSpriteInst->mOnNewFrame = true;
+
+    theSpriteInst->mChildren.clear();
+    theSpriteInst->mChildren.resize(theSpriteDef->mObjectDefVector.size());
+
+    for (int i = 0; i < (int)theSpriteDef->mObjectDefVector.size(); i++)
+    {
+        PAObjectDef* anObjectDef = &theSpriteDef->mObjectDefVector[i];
+        PAObjectInst* anObjectInst = &theSpriteInst->mChildren[i];
+
+        anObjectInst->mColorMult = Color::White;
+        anObjectInst->mName = anObjectDef->mName;
+
+        PASpriteDef* aChildDef = anObjectDef->mSpriteDef;
+        if (aChildDef != nullptr)
+        {
+            PASpriteInst* aChildInst = new PASpriteInst();
+            aChildInst->mParent = theSpriteInst;
+            InitSpriteInst(aChildInst, aChildDef);
+            anObjectInst->mSpriteInst = aChildInst;
+        }
+    }
+
+    if (theSpriteInst == mMainSpriteInst)
+        GetToFirstFrame();
+}
+
+bool PopAnim::SetupSpriteInst(const std::string &theName)
+{
+    if (mMainSpriteInst == nullptr)
+        return false;
+
+    // Already set up, and no particular sprite was asked for
+    if (mMainSpriteInst->mDef != nullptr && theName.empty())
+        return true;
+
+    if (mMainAnimDef->mMainSpriteDef != nullptr)
+    {
+        InitSpriteInst(mMainSpriteInst, mMainAnimDef->mMainSpriteDef);
+        return true;
+    }
+
+    if (mMainAnimDef->mSpriteDefVector.empty())
+        return false;
+
+    std::string aName = theName;
+    if (aName.empty())
+        aName = "main";
+
+    PASpriteDef* aWantedDef = nullptr;
+    for (int i = 0; i < (int)mMainAnimDef->mSpriteDefVector.size(); i++)
+    {
+        if (mMainAnimDef->mSpriteDefVector[i].mName != nullptr &&
+            _stricmp(mMainAnimDef->mSpriteDefVector[i].mName, aName.c_str()) == 0)
+        {
+            aWantedDef = &mMainAnimDef->mSpriteDefVector[i];
+        }
+    }
+
+    if (aWantedDef == nullptr)
+        aWantedDef = &mMainAnimDef->mSpriteDefVector[0];
+
+    if (aWantedDef != mMainSpriteInst->mDef)
+    {
+        if (mMainSpriteInst->mDef != nullptr)
+        {
+            delete mMainSpriteInst;
+            mMainSpriteInst = new PASpriteInst();
+            mMainSpriteInst->mParent = nullptr;
+        }
+
+        InitSpriteInst(mMainSpriteInst, aWantedDef);
+        mTransDirty = true;
+    }
+
+    return true;
+}
+
+void PopAnim::GetToFirstFrame()
+{
+    while (mMainSpriteInst->mDef != nullptr &&
+           mMainSpriteInst->mFrameNum < mMainSpriteInst->mDef->mWorkAreaStart)
+    {
+        bool wasAnimRunning = mAnimRunning;
+        bool wasPaused = mPaused;
+
+        // Force the animation to advance for this one tick
+        mAnimRunning = true;
+        mPaused = false;
+
+        Update();
+        if (gSexyApp->mVSyncUpdates)
+            UpdateF(1.0f);
+
+        mAnimRunning = wasAnimRunning;
+        mPaused = wasPaused;
+    }
+}
+
+void PopAnim::UpdateTransforms(PASpriteInst *theSpriteInst, PATransform *theTransform, const Color &theColor, bool parentFrozen)
+{
+    if (theTransform != nullptr)
+        theSpriteInst->mCurTransform = *theTransform;
+    else
+        theSpriteInst->mCurTransform.mMatrix = mTransform;
+
+    theSpriteInst->mCurColor = theColor;
+
+    PAFrame* aFrame = &theSpriteInst->mDef->mFrames[(uint)theSpriteInst->mFrameNum];
+
+    PATransform aNewTransform;
+    Color aNewColor;
+
+    bool isFrozen = parentFrozen || theSpriteInst->mDelayFrames > 0 || aFrame->mHasStop;
+
+    // Child sprites
+    for (int i = 0; i < (int)aFrame->mFrameObjectPosVector.size(); i++)
+    {
+        PAObjectPos* anObjectPos = &aFrame->mFrameObjectPosVector[i];
+        if (anObjectPos->mIsSprite)
+        {
+            CalcObjectPos(theSpriteInst, i, isFrozen, &aNewTransform, &aNewColor);
+
+            if (theTransform != nullptr)
+                aNewTransform = theTransform->TransformSrc(aNewTransform);
+
+            UpdateTransforms(theSpriteInst->mChildren[anObjectPos->mObjectNum].mSpriteInst,
+                             &aNewTransform, aNewColor, isFrozen);
+        }
+    }
+
+    // Attached particle emitters
+    for (int i = 0; i < (int)theSpriteInst->mParticleEffectVector.size(); i++)
+    {
+        PAParticleEffect* aParticleEffect = &theSpriteInst->mParticleEffectVector[i];
+        if (aParticleEffect->mAttachEmitter)
+        {
+            SexyTransform2D aTrans;
+
+            if (aParticleEffect->mTransform)
+            {
+                aTrans.Translate(aParticleEffect->mEffect->mWidth * 0.5f,
+                                 aParticleEffect->mEffect->mHeight * 0.5f);
+                aTrans = theSpriteInst->mCurTransform.mMatrix * aTrans;
+            }
+            else
+            {
+                SexyVector2 aPos = theSpriteInst->mCurTransform.mMatrix *
+                    SexyVector2(aParticleEffect->mXOfs, aParticleEffect->mYOfs);
+                aTrans.Translate(aPos.x, aPos.y);
+            }
+
+            aParticleEffect->mEffect->mEmitterTransform = aTrans;
+            aParticleEffect->mEffect->mEmitterTransform.Translate(mParticleAttachOffset.mX,
+                                                                  mParticleAttachOffset.mY);
+        }
+    }
+}
+
+void PopAnim::CalcObjectPos(PASpriteInst *theSpriteInst, int theObjectPosIdx, bool frozen, PATransform *theTransform, Color *theColor)
+{
+    PAFrame* aFrame = &theSpriteInst->mDef->mFrames[(uint)theSpriteInst->mFrameNum];
+    PAObjectPos* anObjectPos = &aFrame->mFrameObjectPosVector[theObjectPosIdx];
+    PAObjectInst* anObjectInst = &theSpriteInst->mChildren[anObjectPos->mObjectNum];
+
+    // This object in the previous, next and following frames
+    PAObjectPos* aPosArray[3] = { nullptr, nullptr, nullptr };
+    int anOffsets[3] = { (int)theSpriteInst->mDef->mFrames.size() - 1, 1, 2 };
+
+    if (theSpriteInst == mMainSpriteInst &&
+        theSpriteInst->mFrameNum >= theSpriteInst->mDef->mWorkAreaStart)
+    {
+        anOffsets[0] = theSpriteInst->mDef->mWorkAreaDuration - 1;
+    }
+
+    PATransform aTransform;
+    Color aColor;
+
+    if (mInterpolate && !frozen)
+    {
+        for (int anOffsetNum = 0; anOffsetNum < 3; anOffsetNum++)
+        {
+            PAFrame* aCheckFrame = &theSpriteInst->mDef->mFrames[
+                ((uint)theSpriteInst->mFrameNum + anOffsets[anOffsetNum])
+                    % theSpriteInst->mDef->mFrames.size()];
+
+            if (theSpriteInst == mMainSpriteInst &&
+                theSpriteInst->mFrameNum >= theSpriteInst->mDef->mWorkAreaStart)
+            {
+                // Wrap within the work area
+                aCheckFrame = &theSpriteInst->mDef->mFrames[
+                    ((int)theSpriteInst->mFrameNum + anOffsets[anOffsetNum]
+                        - theSpriteInst->mDef->mWorkAreaStart)
+                        % (theSpriteInst->mDef->mWorkAreaDuration + 1)
+                    + theSpriteInst->mDef->mWorkAreaStart];
+            }
+            else
+            {
+                aCheckFrame = &theSpriteInst->mDef->mFrames[
+                    ((uint)theSpriteInst->mFrameNum + anOffsets[anOffsetNum])
+                        % theSpriteInst->mDef->mFrames.size()];
+            }
+
+            if (aFrame->mHasStop)
+                aCheckFrame = aFrame;
+
+            // Try the same slot first, then search by object number
+            if (theObjectPosIdx < (int)aCheckFrame->mFrameObjectPosVector.size())
+            {
+                aPosArray[anOffsetNum] = &aCheckFrame->mFrameObjectPosVector[theObjectPosIdx];
+                if (aPosArray[anOffsetNum]->mObjectNum != anObjectPos->mObjectNum)
+                    aPosArray[anOffsetNum] = nullptr;
+            }
+
+            if (aPosArray[anOffsetNum] == nullptr)
+            {
+                for (int i = 0; i < (int)aCheckFrame->mFrameObjectPosVector.size(); i++)
+                {
+                    if (aCheckFrame->mFrameObjectPosVector[i].mObjectNum == anObjectPos->mObjectNum)
+                    {
+                        aPosArray[anOffsetNum] = &aCheckFrame->mFrameObjectPosVector[i];
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (aPosArray[1] != nullptr)
+        {
+            PAObjectPos* aNextObjectPos = aPosArray[1];
+            float anInterp = theSpriteInst->mFrameNum - (int)theSpriteInst->mFrameNum;
+
+            SexyVector2 aCurPos = anObjectPos->mTransform.mMatrix * SexyVector2(0.0f, 0.0f);
+            SexyVector2 aNextPos = aNextObjectPos->mTransform.mMatrix * SexyVector2(0.0f, 0.0f);
+
+            // Snap instead of blending across a sudden jump
+            if (aPosArray[0] != nullptr && aPosArray[2] != nullptr)
+            {
+                SexyVector2 aPrevPos = aPosArray[0]->mTransform.mMatrix * SexyVector2(0.0f, 0.0f);
+                SexyVector2 aLastPos = aPosArray[2]->mTransform.mMatrix * SexyVector2(0.0f, 0.0f);
+
+                SexyVector2 aPrevDelta = aCurPos - aPrevPos;
+                SexyVector2 aCurDelta = aNextPos - aCurPos;
+                SexyVector2 aNextDelta = aLastPos - aNextPos;
+
+                float aMaxLen = max(aPrevDelta.Magnitude(), aNextDelta.Magnitude());
+                float aDiffLen = (aNextDelta - aCurDelta).Magnitude();
+                float aThreshold = aPrevDelta.Magnitude() * 0.25f + aMaxLen * 0.5f
+                                 + aNextDelta.Magnitude() * 0.25f;
+
+                if (aDiffLen > aThreshold * 4.0f)
+                    anInterp = (anInterp >= 0.5f) ? 1.0f : 0.0f;
+            }
+
+            aTransform = anObjectPos->mTransform.InterpolateTo(aNextObjectPos->mTransform, anInterp);
+            aColor = Color(
+                (int)(anObjectPos->mColor.mRed * (1.0f - anInterp)
+                    + aNextObjectPos->mColor.mRed * anInterp + 0.5f),
+                (int)(anObjectPos->mColor.mGreen * (1.0f - anInterp)
+                    + aNextObjectPos->mColor.mGreen * anInterp + 0.5f),
+                (int)(anObjectPos->mColor.mBlue * (1.0f - anInterp)
+                    + aNextObjectPos->mColor.mBlue * anInterp + 0.5f),
+                (int)(anObjectPos->mColor.mAlpha * (1.0f - anInterp)
+                    + aNextObjectPos->mColor.mAlpha * anInterp + 0.5f));
+        }
+        else
+        {
+            aTransform = anObjectPos->mTransform;
+            aColor = anObjectPos->mColor;
+        }
+    }
+    else
+    {
+        aTransform = anObjectPos->mTransform;
+        aColor = anObjectPos->mColor;
+    }
+
+    theTransform->mMatrix = anObjectInst->mTransform * aTransform.mMatrix;
+    *theColor = aColor;
+}
+
 void PopAnim::Load_Init()
 {
     Clear();
@@ -788,10 +1111,399 @@ bool PopAnim::Load_GetImage(PAImage* theImage, const std::string& theFileDir,
 
 void PopAnim::Load_PostImageLoadHook(PAImage* theImage) {}
 
+void PopAnim::DrawParticleEffects(Graphics *g, PASpriteInst *theSpriteInst, PATransform *theTransform, const Color &theColor, bool front)
+{
+    if (theSpriteInst->mParticleEffectVector.size() > 0)
+    {
+        for (int i = 0; i < (int)theSpriteInst->mParticleEffectVector.size(); i++)
+        {
+            PAParticleEffect* aParticleEffect = &theSpriteInst->mParticleEffectVector[i];
+
+            if (aParticleEffect->mTransform)
+            {
+                PIEffect* anEffect = aParticleEffect->mEffect;
+
+                if (aParticleEffect->mAttachEmitter)
+                {
+                    anEffect->mDrawTransform.LoadIdentity();
+                    anEffect->mDrawTransform.Translate((float)-mParticleAttachOffset.mX,
+                                                       (float)-mParticleAttachOffset.mY);
+                }
+                else
+                {
+                    SexyTransform2D aTransform;
+                    aTransform.Translate(anEffect->mWidth * 0.5f, anEffect->mHeight * 0.5f);
+                    aTransform = theTransform->mMatrix * aTransform;
+                    anEffect->mDrawTransform = aTransform;
+                }
+
+                anEffect->mColor = theColor;
+            }
+
+            // false draws the effects behind the sprite, true the ones in front
+            if (aParticleEffect->mBehind == !front)
+                aParticleEffect->mEffect->Draw(g);
+        }
+    }
+}
+
+void PopAnim::DrawSpriteMirrored(Graphics* g, PASpriteInst* theSpriteInst, PATransform* theTransform,
+                                 const Color& theColor, bool additive, bool parentFrozen)
+{
+    DrawParticleEffects(g, theSpriteInst, theTransform, theColor, false);
+
+    PAFrame* aFrame = &theSpriteInst->mDef->mFrames[(unsigned int)theSpriteInst->mFrameNum];
+
+    PATransform aCurTransform;
+    Color aCurColor;
+
+    bool frozen = parentFrozen || theSpriteInst->mDelayFrames > 0 || aFrame->mHasStop;
+
+    for (int i = 0; i < (int)aFrame->mFrameObjectPosVector.size(); i++)
+    {
+        PAObjectPos* anObjectPos = &aFrame->mFrameObjectPosVector[i];
+
+        if (anObjectPos->mIsSprite)
+        {
+            PASpriteInst* aChild = theSpriteInst->mChildren[anObjectPos->mObjectNum].mSpriteInst;
+            aCurColor = aChild->mCurColor;
+            aCurTransform = aChild->mCurTransform;
+        }
+        else
+        {
+            CalcObjectPos(theSpriteInst, i, frozen, &aCurTransform, &aCurColor);
+        }
+
+        PATransform aNewTransform;
+        if (theTransform == NULL && mDrawScale != 1.0f)
+        {
+            PATransform aScale;
+            aScale.mMatrix.m00 = mDrawScale;
+            aScale.mMatrix.m11 = mDrawScale;
+            aNewTransform = aScale.TransformSrc(aCurTransform);
+        }
+        else if (theTransform != NULL && !anObjectPos->mIsSprite)
+        {
+            aNewTransform = theTransform->TransformSrc(aCurTransform);
+        }
+        else
+        {
+            aNewTransform = aCurTransform;
+        }
+
+        Color aColor(
+            aCurColor.mRed   * theColor.mRed   / 255,
+            aCurColor.mGreen * theColor.mGreen / 255,
+            aCurColor.mBlue  * theColor.mBlue  / 255,
+            aCurColor.mAlpha * theColor.mAlpha / 255);
+
+        if (aColor.mAlpha == 0)
+            continue;
+
+        if (anObjectPos->mIsSprite)
+        {
+            DrawSpriteMirrored(g, theSpriteInst->mChildren[anObjectPos->mObjectNum].mSpriteInst,
+                               &aNewTransform, aColor, anObjectPos->mIsAdditive || additive, frozen);
+        }
+        else
+        {
+            PAImage* anImage = &mImageVector[anObjectPos->mResNum];
+            PATransform aDrawTrans = aNewTransform.TransformSrc(anImage->mTransform);
+
+            g->SetColorizeImages(true);
+            g->SetColor(aColor);
+            g->SetDrawMode((additive || anObjectPos->mIsAdditive) ? Graphics::DRAWMODE_ADDITIVE
+                                                                  : anImage->mDrawMode);
+
+            DDImage* aDrawImage;
+            Rect aSrcRect(0, 0, 0, 0);
+            if (anObjectPos->mAnimFrameNum == 0 || anImage->mImages.size() == 1)
+            {
+                aDrawImage = anImage->mImages[0];
+                aSrcRect = aDrawImage->GetCelRect(anObjectPos->mAnimFrameNum);
+            }
+            else
+            {
+                aDrawImage = anImage->mImages[anObjectPos->mAnimFrameNum];
+                aSrcRect = aDrawImage->GetCelRect(0);
+            }
+
+            if (anObjectPos->mHasSrcRect)
+                aSrcRect = anObjectPos->mSrcRect;
+
+            if (mImgScale != 1.0f)
+            {
+                // Scale the matrix but keep the translation
+                float aTransX = aDrawTrans.mMatrix.m02;
+                float aTransY = aDrawTrans.mMatrix.m12;
+
+                PATransform aScale;
+                aScale.mMatrix.m00 = aScale.mMatrix.m11 = (float)(1.0 / mImgScale);
+                aDrawTrans = aScale.TransformSrc(aDrawTrans);
+
+                aDrawTrans.mMatrix.m02 = aTransX;
+                aDrawTrans.mMatrix.m12 = aTransY;
+            }
+
+            if (mDrawScale != 1.0f)
+                aDrawTrans.mMatrix.m02 = mAnimRect.mWidth * (1.0 - mDrawScale) + aDrawTrans.mMatrix.m02;
+
+            SexyMatrix3& aMat = aDrawTrans.mMatrix;
+
+            if (aMat.m00 == 1.0f && aMat.m01 == 0.0f && aMat.m10 == 0.0f && aMat.m11 == 1.0f)
+            {
+                // Translation only
+                float aX = (mAnimRect.mWidth - aSrcRect.mWidth) * 0.5
+                         - ((aSrcRect.mWidth - mAnimRect.mWidth) * 0.5 + aMat.m02);
+
+                g->DrawImageF(aDrawImage, aX, aMat.m12, aSrcRect);
+            }
+            else if (mVersion == 1 ||
+                     (aMat.m00 == aMat.m11 && aMat.m01 == -aMat.m10 &&
+                      fabs(aMat.m00 * aMat.m00 + aMat.m01 * aMat.m01 - 1.0) < 0.01))
+            {
+                // Pure rotation
+                float aRot = atan2f(aMat.m01, aMat.m00);
+                float aSin = sinf(-aRot);
+                float aCos = cosf(-aRot);
+
+                float aWidth = (float)aSrcRect.mWidth;
+                float aHeight = (float)aSrcRect.mHeight;
+
+                float aY = aMat.m12 + aWidth * aSin * 0.5 + aHeight * aCos * 0.5 - aHeight * 0.5;
+                float aX = aMat.m02 + aWidth * aCos * 0.5 - aHeight * aSin * 0.5;
+                aX = aX - aWidth * 0.5;
+                aX = (mAnimRect.mWidth - aSrcRect.mWidth) * 0.5
+                   - ((aSrcRect.mWidth - mAnimRect.mWidth) * 0.5 + aX);
+
+                g->DrawImageRotatedF(aDrawImage, aX, aY, -aRot, &aSrcRect);
+            }
+            else
+            {
+                // General matrix
+                SexyMatrix3 aCenter;
+                aCenter.LoadIdentity();
+                aCenter.m02 = aSrcRect.mWidth * 0.5f;
+                aCenter.m12 = aSrcRect.mHeight * 0.5f;
+                aDrawTrans.mMatrix = aDrawTrans.mMatrix * aCenter;
+
+                aDrawTrans.mMatrix.m02 = mAnimRect.mWidth - aDrawTrans.mMatrix.m02;
+                aDrawTrans.mMatrix.m01 = -aDrawTrans.mMatrix.m01;
+                aDrawTrans.mMatrix.m10 = -aDrawTrans.mMatrix.m10;
+
+                g->DrawImageMatrix(aDrawImage, aDrawTrans.mMatrix, aSrcRect, 0.0f, 0.0f);
+            }
+        }
+    }
+
+    DrawParticleEffects(g, theSpriteInst, theTransform, theColor, true);
+    g->SetColorizeImages(false);
+    g->SetDrawMode(Graphics::DRAWMODE_NORMAL);
+}
+
+void PopAnim::DrawSprite(Graphics *g, PASpriteInst *theSpriteInst, PATransform *theTransform, const Color &theColor, bool additive, bool parentFrozen)
+{
+    DrawParticleEffects(g, theSpriteInst, theTransform, theColor, false);
+
+    PAFrame* aFrame = &theSpriteInst->mDef->mFrames[(unsigned int)theSpriteInst->mFrameNum];
+
+    PATransform aCurTransform;
+    Color aCurColor;
+
+    bool frozen = parentFrozen || theSpriteInst->mDelayFrames > 0 || aFrame->mHasStop;
+
+    for (int i = 0; i < (int)aFrame->mFrameObjectPosVector.size(); i++)
+    {
+        PAObjectPos* anObjectPos = &aFrame->mFrameObjectPosVector[i];
+        PAObjectInst* anObjectInst = &theSpriteInst->mChildren[anObjectPos->mObjectNum];
+
+        if (mListener != nullptr && anObjectInst->mPredrawCallback)
+        {
+            anObjectInst->mPredrawCallback = mListener->PopAnimObjectPredraw(
+                mId, g, theSpriteInst, anObjectInst, theTransform, theColor);
+        }
+
+        if (anObjectPos->mIsSprite)
+        {
+            PASpriteInst* aChild = theSpriteInst->mChildren[anObjectPos->mObjectNum].mSpriteInst;
+            aCurColor = aChild->mCurColor;
+            aCurTransform = aChild->mCurTransform;
+        }
+        else
+        {
+            CalcObjectPos(theSpriteInst, i, frozen, &aCurTransform, &aCurColor);
+        }
+
+        PATransform aNewTransform;
+        if (theTransform == nullptr && mDrawScale != 1.0f)
+        {
+            PATransform aScale;
+            aScale.mMatrix.m00 = mDrawScale;
+            aScale.mMatrix.m11 = mDrawScale;
+            aScale.mMatrix = mTransform * aScale.mMatrix;
+            aNewTransform = aScale.TransformSrc(aCurTransform);
+        }
+        else if (theTransform != nullptr && !anObjectPos->mIsSprite)
+        {
+            aNewTransform = theTransform->TransformSrc(aCurTransform);
+        }
+        else
+        {
+            aNewTransform = aCurTransform;
+            if (mDrawScale != 1.0f)
+            {
+                PATransform aScale;
+                aScale.mMatrix.m00 = mDrawScale;
+                aScale.mMatrix.m11 = mDrawScale;
+                aNewTransform.mMatrix = aScale.mMatrix * aNewTransform.mMatrix;
+            }
+            aNewTransform.mMatrix = mTransform * aNewTransform.mMatrix;
+        }
+
+        Color aColor(
+            aCurColor.mRed   * theColor.mRed   * anObjectInst->mColorMult.mRed   / 65025,
+            aCurColor.mGreen * theColor.mGreen * anObjectInst->mColorMult.mGreen / 65025,
+            aCurColor.mBlue  * theColor.mBlue  * anObjectInst->mColorMult.mBlue  / 65025,
+            aCurColor.mAlpha * theColor.mAlpha * anObjectInst->mColorMult.mAlpha / 65025);
+
+        // Fully transparent: skips the postdraw callback too
+        if (aColor.mAlpha == 0)
+            continue;
+
+        if (anObjectPos->mIsSprite)
+        {
+            DrawSprite(g, theSpriteInst->mChildren[anObjectPos->mObjectNum].mSpriteInst,
+                       &aNewTransform, aColor, additive || anObjectPos->mIsAdditive, frozen);
+        }
+        else
+        {
+            PAImage* anImage = &mImageVector[anObjectPos->mResNum];
+            PATransform aDrawTrans = aNewTransform.TransformSrc(anImage->mTransform);
+
+            g->SetColorizeImages(true);
+            g->SetColor(aColor);
+            g->SetDrawMode((additive || anObjectPos->mIsAdditive) ? Graphics::DRAWMODE_ADDITIVE
+                                                                  : anImage->mDrawMode);
+            DDImage* aDrawImage;
+            Rect aSrcRect(0, 0, 0, 0);
+            if (anObjectPos->mAnimFrameNum == 0 || anImage->mImages.size() == 1)
+            {
+                aDrawImage = anImage->mImages[0];
+                aSrcRect = aDrawImage->GetCelRect(anObjectPos->mAnimFrameNum);
+            }
+            else
+            {
+                aDrawImage = anImage->mImages[anObjectPos->mAnimFrameNum];
+                aSrcRect = aDrawImage->GetCelRect(0);
+            }
+
+            if (anObjectPos->mHasSrcRect)
+                aSrcRect = anObjectPos->mSrcRect;
+
+            if (mImgScale != 1.0f)
+            {
+                // Scale the matrix but keep the translation
+                float aTransX = aDrawTrans.mMatrix.m02;
+                float aTransY = aDrawTrans.mMatrix.m12;
+
+                PATransform aScale;
+                aScale.mMatrix.m00 = aScale.mMatrix.m11 = (float)(1.0 / mImgScale);
+                aDrawTrans = aScale.TransformSrc(aDrawTrans);
+
+                aDrawTrans.mMatrix.m02 = aTransX;
+                aDrawTrans.mMatrix.m12 = aTransY;
+            }
+
+            SexyMatrix3& aMat = aDrawTrans.mMatrix;
+
+            if (fabs(aMat.m00 - 1.0) <= 0.001f && fabs(aMat.m01) <= 0.001f &&
+                fabs(aMat.m10) <= 0.001f && fabs(aMat.m11 - 1.0) <= 0.001f)
+            {
+                // Translation only
+                float aFracX = fabs(aMat.m02 - (int)aMat.m02);
+                float aFracY = fabs(aMat.m12 - (int)aMat.m12);
+
+                if (aFracX <= SEXYMATH_EPSILON && aFracY <= SEXYMATH_EPSILON)
+                {
+                    if (mColorizeType)
+                        g->SetColor(aColor == Color::White ? Color(0, 255, 0) : Color(128, 255, 0));
+
+                    g->DrawImage(aDrawImage, (int)aMat.m02, (int)aMat.m12, aSrcRect);
+                }
+                else
+                {
+                    if (mColorizeType)
+                        g->SetColor(aColor == Color::White ? Color(0, 0, 255) : Color(128, 0, 255));
+
+                    g->DrawImageF(aDrawImage, aMat.m02, aMat.m12, aSrcRect);
+                }
+            }
+            else if (mVersion == 1 ||
+                     (aMat.m00 == aMat.m11 && aMat.m01 == -aMat.m10 &&
+                      fabs(aMat.m00 * aMat.m00 + aMat.m01 * aMat.m01 - 1.0) < 0.01))
+            {
+                // Pure rotation
+                float aRot = atan2f(aMat.m01, aMat.m00);
+                float aCos = cosf(-aRot);
+                float aSin = sinf(-aRot);
+
+                float aWidth = (float)aSrcRect.mWidth;
+                float aHeight = (float)aSrcRect.mHeight;
+
+                float aX = aMat.m02 + aWidth * aCos * 0.5f - aHeight * aSin * 0.5f - aWidth * 0.5f;
+                float aY = aMat.m12 + aWidth * aSin * 0.5f + aHeight * aCos * 0.5f - aHeight * 0.5f;
+
+                if (mColorizeType)
+                    g->SetColor(aColor == Color::White ? Color(0, 0, 255) : Color(64, 64, 255));
+
+                g->DrawImageRotatedF(aDrawImage, aX, aY, aRot, &aSrcRect);
+            }
+            else
+            {
+                // General matrix
+                SexyMatrix3 aCenter;
+                aCenter.LoadIdentity();
+                aCenter.m02 = aSrcRect.mWidth * 0.5f;
+                aCenter.m12 = aSrcRect.mHeight * 0.5f;
+                aDrawTrans.mMatrix = aDrawTrans.mMatrix * aCenter;
+
+                if (mColorizeType)
+                    g->SetColor(Color(255, 0, 0));
+
+                g->DrawImageMatrix(aDrawImage, aDrawTrans.mMatrix, aSrcRect, 0.0f, 0.0f);
+            }
+        }
+
+        if (mListener != nullptr && anObjectInst->mPostdrawCallback)
+        {
+            anObjectInst->mPostdrawCallback = mListener->PopAnimObjectPostdraw(
+                mId, g, theSpriteInst, anObjectInst, theTransform, theColor);
+        }
+    }
+
+    DrawParticleEffects(g, theSpriteInst, theTransform, theColor, true);
+    g->SetColorizeImages(false);
+    g->SetDrawMode(Graphics::DRAWMODE_NORMAL);
+}
+
 void PopAnim::Draw(Graphics *g)
 {
-    Widget::Draw(g);
-    // TODO: Implement
+    if (!mLoaded)
+        return;
+
+    if (!SetupSpriteInst())
+        return;
+
+    if (mTransDirty)
+    {
+        UpdateTransforms(mMainSpriteInst, nullptr, mColor, false);
+        mTransDirty = false;
+    }
+
+    if (mMirror)
+        DrawSpriteMirrored(g, mMainSpriteInst, nullptr, mColor, mAdditive, false);
+    else
+        DrawSprite(g, mMainSpriteInst, nullptr, mColor, mAdditive, false);
 }
 
 void PopAnim::Update()

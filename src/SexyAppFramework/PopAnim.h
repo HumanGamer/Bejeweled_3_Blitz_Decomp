@@ -22,6 +22,10 @@ namespace Sexy
         SexyMatrix3 mMatrix;
 
     public:
+        PATransform() { mMatrix.LoadIdentity(); }
+
+        PATransform InterpolateTo(const PATransform& theNextTransform, float thePct);
+        PATransform TransformSrc(const PATransform& theSrcTransform);
         // TODO: Implement
     };
 
@@ -254,12 +258,26 @@ namespace Sexy
 
         bool Play(int frame = 0, bool constantFolded = false); // TODO: Figure out folded bool
 
+        void InitSpriteInst(PASpriteInst *theSpriteInst, PASpriteDef *theSpriteDef);
+        bool SetupSpriteInst(const std::string& theName = "");
+
+        void GetToFirstFrame();
+
+        void UpdateTransforms(PASpriteInst* theSpriteInst, PATransform* theTransform, const Color& theColor, bool parentFrozen);
+
+        void CalcObjectPos(PASpriteInst* theSpriteInst, int theObjectPosIdx, bool frozen, PATransform* theTransform, Color* theColor);
+
         virtual void Load_Init();
         virtual bool Load_LoadPam(const std::string& theFileName);
         virtual bool Load_LoadMod(const std::string& theFileName);
         virtual SharedImageRef Load_GetImageHook(const std::string& theFileDir, const std::string& theOrigName, const std::string& theRemappedName);
         virtual bool Load_GetImage(PAImage* theImage, const std::string& theFileDir, const std::string& theOrigName, const std::string& theRemappedName);
         virtual void Load_PostImageLoadHook(PAImage* theImage);
+
+        void DrawParticleEffects(Graphics* g, PASpriteInst* theSpriteInst, PATransform* theTransform, const Color& theColor, bool front);
+
+        virtual void DrawSpriteMirrored(Graphics* g, PASpriteInst* theSpriteInst, PATransform* theTransform, const Color& theColor, bool additive, bool parentFrozen);
+        virtual void DrawSprite(Graphics* g, PASpriteInst* theSpriteInst, PATransform* theTransform, const Color& theColor, bool additive, bool parentFrozen);
 
         void Draw(Graphics *g) override;
         void Update() override;

@@ -2,6 +2,8 @@
 
 #include "Common.h"
 
+const float SEXYMATH_EPSILON = 0.001f;
+
 namespace Sexy
 {
     class SexyMathHermite
