@@ -250,7 +250,9 @@ namespace Sexy
 
         bool LoadSpriteDef(Buffer* theBuffer, PASpriteDef* theSpriteDef);
 
-        bool Play(int frame, bool constantFolded = false); // TODO: Figure out folded bool
+        void ResetAnim();
+
+        bool Play(int frame = 0, bool constantFolded = false); // TODO: Figure out folded bool
 
         virtual void Load_Init();
         virtual bool Load_LoadPam(const std::string& theFileName);

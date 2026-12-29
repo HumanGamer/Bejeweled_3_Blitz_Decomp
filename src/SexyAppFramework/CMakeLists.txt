@@ -36,6 +36,8 @@ target_sources(${PROJECT_NAME} PRIVATE
     Checkbox.h
     DialogButton.cpp
     DialogButton.h
+    HyperlinkWidget.cpp
+    HyperlinkWidget.h
     SEHCatcher.cpp
     SEHCatcher.h
     SharedImage.cpp

@@ -1511,7 +1511,7 @@ Image *ImageLib::GetImage(const std::string &theFileName, bool lookForAlphaImage
     if (sOrder == -1)
         sOrder = p_GetFileSearchOrder();
 
-    if (searchOrder != 0)
+    if (sOrder != 0)
         return GetImageInternal(theFileName, lookForAlphaImage, sOrder);
 
     Image* result = GetImageInternal(theFileName, lookForAlphaImage, 2);

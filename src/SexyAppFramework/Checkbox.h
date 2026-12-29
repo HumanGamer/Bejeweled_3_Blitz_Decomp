@@ -23,8 +23,14 @@ namespace Sexy
         Color mCheckColor;
 
     public:
-        // TODO: Implement
+	    virtual void SetChecked(bool checked, bool tellListener = true);
+        virtual bool IsChecked();
 
-        bool IsChecked();
+        void MouseDown(int x, int y, int theClickCount) override { Widget::MouseDown(x, y, theClickCount); }
+        void MouseDown(int x, int y, int theBtnNum, int theClickCount) override;
+        void Draw(Graphics* g) override;
+
+    public:
+        Checkbox(Image* theUncheckedImage, Image* theCheckedImage, int theId, CheckboxListener* theCheckboxListener);
     };
 }

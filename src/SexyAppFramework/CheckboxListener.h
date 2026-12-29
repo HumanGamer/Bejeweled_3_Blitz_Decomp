@@ -7,6 +7,7 @@ namespace Sexy
 {
     class CheckboxListener
     {
-        // TODO: Implement
+    public:
+        virtual void CheckboxChecked(int theId, bool checked) {}
     };
 }

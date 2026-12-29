@@ -5,6 +5,8 @@
 #include "ImageFont.h"
 #include "ImageLib.h"
 #include "PerfTimer.h"
+#include "PIEffect.h"
+#include "PopAnim.h"
 #include "SexyAppBase.h"
 #include "SoundManager.h"
 #include "SysFont.h"
@@ -118,7 +120,15 @@ void ResourceManager::FontRes::ApplyConfig()
 ///////////////////////////////////////////////////////////////////////////////
 void ResourceManager::PopAnimRes::DeleteResource()
 {
-    // TODO: Implement
+	if (mResourceRef.HasResource())
+		mResourceRef.Release();
+	else
+		delete mPopAnim;
+
+	mPopAnim = nullptr;
+
+	if (mGlobalPtr != nullptr)
+		*((void**) mGlobalPtr) = nullptr;
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -229,7 +239,7 @@ ResourceManager::~ResourceManager()
 void ResourceManager::Deref(BaseRes *baseRes)
 {
     baseRes->mRefCount--;
-    if (baseRes->mRefCount == 1)
+    if (baseRes->mRefCount == 0)
         baseRes->DeleteResource();
 }
 
@@ -1181,20 +1191,48 @@ bool ResourceManager::DoLoadFont(FontRes* theRes)
 
 bool ResourceManager::DoLoadPopAnim(PopAnimRes *theRes)
 {
-	AutoCrit autoCrit(mLoadCrit);
+	AutoCrit aCrit(mLoadCrit);
 
-	// TODO: Implement
+	PopAnim* aPopAnim = new PopAnim(0, nullptr);
 
-	return false;
+	// Scale art that comes from the base-resolution folder
+	std::string aPrefix = StrFormat("images\\%d\\", mBaseArtRes);
+	if (_strnicmp(theRes->mPath.c_str(), aPrefix.c_str(), aPrefix.length()) == 0)
+	{
+		aPopAnim->mImgScale = (float)mCurArtRes / mBaseArtRes;
+		aPopAnim->mDrawScale = (float)mCurArtRes / mBaseArtRes;
+	}
+
+	aPopAnim->LoadFile(theRes->mPath);
+
+	if (!aPopAnim->mError.empty())
+	{
+		Fail("PopAnim loading error: " + aPopAnim->mError + " on file " + theRes->mPath);
+		delete aPopAnim;
+		return false;
+	}
+
+	theRes->mPopAnim = aPopAnim;
+	return true;
 }
 
 bool ResourceManager::DoLoadPIEffect(PIEffectRes *theRes)
 {
-	AutoCrit autoCrit(mLoadCrit);
+	AutoCrit aCrit(mLoadCrit);
 
 	// TODO: Implement
+	/*PIEffect* aPIEffect = new PIEffect();
+	aPIEffect->LoadEffect(theRes->mPath);
 
-	return false;
+	if (!aPIEffect->mError.empty())
+	{
+		Fail("PIEffect loading error: " + aPIEffect->mError + " on file " + theRes->mPath);
+		delete aPIEffect;
+		return false;
+	}
+
+	theRes->mPIEffect = aPIEffect;*/
+	return true;
 }
 
 bool ResourceManager::DoLoadResource(BaseRes *theRes, bool *success)

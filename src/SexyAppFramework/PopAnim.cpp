@@ -509,6 +509,11 @@ bool PopAnim::LoadSpriteDef(Buffer *theBuffer, PASpriteDef *theSpriteDef)
     return true;
 }
 
+void PopAnim::ResetAnim()
+{
+    // TODO: Implement
+}
+
 bool PopAnim::Play(int frame, bool constantFolded)
 {
     // TODO: Implement

@@ -539,28 +539,22 @@ void Bej3App::Init()
 
 void Bej3App::LoadingThreadProc()
 {
-    int numResources = mResourceManager->GetNumResources("LoadingThread");
+	// 7 extra progress steps on top of the resource count
+	mNumLoadingThreadTasks = mResourceManager->GetNumResources("LoadingThread") + 7;
 
-    mNumLoadingThreadTasks = numResources + 7; // TODO: Why +7?
+	mResourceManager->StartLoadResources("LoadingThread");
+	while (mResourceManager->LoadNextResource())
+	{
+		if (mShutdown)
+			return;
 
-    mResourceManager->StartLoadResources("LoadingThread");
+		mCompletedLoadingThreadTasks++;
+	}
 
-    if (mResourceManager->LoadNextResource())
-    {
-        while (!mShutdown)
-        {
-            mCompletedLoadingThreadTasks++;
-            if (!mResourceManager->LoadNextResource())
-                goto LABEL_8;
-        }
-    }
-    else
-    {
-LABEL_8:
-        if (!ExtractLoadingThreadResources(mResourceManager))
-            ShowResourceError(false);
-        MakeShrunkenGems();
-    }
+	if (!ExtractLoadingThreadResources(mResourceManager))
+		ShowResourceError();
+
+	MakeShrunkenGems();
 }
 
 void Bej3App::DialogButtonDepress(int theDialogId, int theButtonId)
