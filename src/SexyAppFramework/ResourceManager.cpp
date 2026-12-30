@@ -135,7 +135,15 @@ void ResourceManager::PopAnimRes::DeleteResource()
 ///////////////////////////////////////////////////////////////////////////////
 void ResourceManager::PIEffectRes::DeleteResource()
 {
-    // TODO: Implement
+	if (mResourceRef.HasResource())
+		mResourceRef.Release();
+	else
+		delete mPIEffect;
+
+	mPIEffect = nullptr;
+
+	if (mGlobalPtr != nullptr)
+		*((void**) mGlobalPtr) = nullptr;
 }
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -1220,8 +1228,7 @@ bool ResourceManager::DoLoadPIEffect(PIEffectRes *theRes)
 {
 	AutoCrit aCrit(mLoadCrit);
 
-	// TODO: Implement
-	/*PIEffect* aPIEffect = new PIEffect();
+	PIEffect* aPIEffect = new PIEffect();
 	aPIEffect->LoadEffect(theRes->mPath);
 
 	if (!aPIEffect->mError.empty())
@@ -1231,7 +1238,7 @@ bool ResourceManager::DoLoadPIEffect(PIEffectRes *theRes)
 		return false;
 	}
 
-	theRes->mPIEffect = aPIEffect;*/
+	theRes->mPIEffect = aPIEffect;
 	return true;
 }
 

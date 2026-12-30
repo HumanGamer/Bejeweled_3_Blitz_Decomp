@@ -192,6 +192,11 @@ namespace Sexy
 
         PIEffectDef *mDef;
         std::vector<PILayer> mLayerVector;
+        std::string mError;
+        bool mLoaded;
+        int mUpdateCnt;
+        float mFrameNum;
+        bool mIsNewFrame;
 
         // TODO: Implement
 
