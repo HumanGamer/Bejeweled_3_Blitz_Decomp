@@ -3,6 +3,7 @@
 #include "Color.h"
 #include "Common.h"
 #include "ImageFont.h"
+#include "MTRand.h"
 #include "SexyMatrix.h"
 
 namespace Sexy
@@ -167,6 +168,16 @@ namespace Sexy
     class PIEffect
     {
     public:
+        PFILE* mFP;
+        int mFileChecksum;
+        bool mIsPPF;
+        bool mAutoPadImages;
+        int mVersion;
+        std::string mSrcFileName;
+        std::string mDestFileName;
+        MTRand mRand;
+        Buffer mStartupState;
+
         // TODO: Implement
 
         int mWidth;
@@ -204,6 +215,10 @@ namespace Sexy
         PIEffect();
         PIEffect(const PIEffect& thePIEffect);
         ~PIEffect();
+
+        bool LoadEffect(const std::string& thePath);
+
+        void ResetAnim();
 
         // TODO: Implement
 

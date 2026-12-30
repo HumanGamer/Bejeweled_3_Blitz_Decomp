@@ -18,6 +18,7 @@ namespace ImageLib
 
 namespace Sexy
 {
+    class Color;
     class ICfgMachine;
     class ICfgCompiler;
     class PopLoc;
@@ -542,8 +543,11 @@ namespace Sexy
         virtual void SwitchScreenMode(bool wantWindowed);
         virtual void SwitchScreenMode(bool wantWindowed, bool is3d, bool force = false);
 
+        void ColorizeImage(Image* theImage, const Color& theColor);
+        // TODO: Implement
         void MirrorImage(Image* theImage);
-
+        // TODO: Implement
+        void RotateImageHue(Sexy::MemoryImage *theImage, int theDelta);
         ulong HSLToRGB(int h, int s, int l);
         ulong RGBToHSL(int r, int g, int b);
         void HSLToRGB(const ulong* theSource, ulong* theDest, int theSize);

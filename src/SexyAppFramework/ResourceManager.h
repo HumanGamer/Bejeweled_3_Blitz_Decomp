@@ -21,7 +21,7 @@ namespace Sexy
 
     class ResourceManager
     {
-    protected:
+    public:
         enum ResType
         {
             ResType_Image,
@@ -32,6 +32,7 @@ namespace Sexy
             Num_ResTypes
         };
 
+    protected:
         struct BaseRes;
 
     public:
@@ -261,6 +262,8 @@ namespace Sexy
         virtual Font* GetFontThrow(const std::string &theId);
         virtual PIEffect* GetPIEffectThrow(const std::string &theId);
         virtual PopAnim* GetPopAnimThrow(const std::string &theId);
+
+        ResourceRef GetResourceRefFromPath(const std::string& thePath);
 
         void RegisterGlobalPtr(const std::string& theId, void* theGlobalPtr);
         Point& GetImageOffset(const std::string& theId);

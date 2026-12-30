@@ -1487,6 +1487,22 @@ PopAnim *ResourceManager::GetPopAnimThrow(const std::string &theId)
     throw ResourceManagerException(GetErrorText());
 }
 
+ResourceManager::ResourceRef ResourceManager::GetResourceRefFromPath(const std::string &thePath)
+{
+	std::string anUpperPath = Upper(thePath);
+
+	for (int i = 0; i < Num_ResTypes; i++)
+	{
+		for (ResMap::iterator anItr = mResMaps[i].begin(); anItr != mResMaps[i].end(); ++anItr)
+		{
+			if (anUpperPath == Upper(anItr->second->mPath))
+				return GetResourceRef(anItr->second);
+		}
+	}
+
+	return {};
+}
+
 void ResourceManager::RegisterGlobalPtr(const std::string& theId, void* theGlobalPtr)
 {
 	for (int aResType = 0; aResType < Num_ResTypes; aResType++)

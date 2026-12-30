@@ -22,6 +22,17 @@ PIEffect::~PIEffect()
     // TODO: Implement
 }
 
+bool PIEffect::LoadEffect(const std::string &thePath)
+{
+    // TODO: Implement
+    return false;
+}
+
+void PIEffect::ResetAnim()
+{
+    // TODO: Implement
+}
+
 PIEffect *PIEffect::Duplicate()
 {
     return new PIEffect(*this);

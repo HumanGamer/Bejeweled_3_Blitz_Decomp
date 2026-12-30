@@ -4,6 +4,7 @@
 
 namespace Sexy
 {
+    class PIEffect;
     class Color;
     class PATransform;
     class Graphics;
@@ -13,11 +14,12 @@ namespace Sexy
     class PopAnimListener
     {
     public:
-        // TODO: Implement
-
+        virtual void PopAnimPlaySample(const std::string& theName, int thePan, double theVolume, double theSteps) {}
+        virtual PIEffect* PopAnimLoadParticleEffect(const std::string& theName) { return nullptr; }
         virtual bool PopAnimObjectPredraw(int theId, Graphics* g, PASpriteInst* theSpriteInst, PAObjectInst* theObjectInst, PATransform* theTransform, const Color& theColor) { return false; }
         virtual bool PopAnimObjectPostdraw(int theId, Graphics* g, PASpriteInst* theSpriteInst, PAObjectInst* theObjectInst, PATransform* theTransform, const Color& theColor) { return false; }
-
-        // TODO: Implement
+        virtual void PopAnimStopped(int theId) {}
+        virtual bool PopAnimCommand(int theId, PASpriteInst* theSpriteInst, const std::string& theCommand, const std::string& theParam) { PopAnimCommand(theId, theCommand, theParam); return false; }
+        virtual void PopAnimCommand(int theId, const std::string& theCommand, const std::string& theParam) {}
     };
 }

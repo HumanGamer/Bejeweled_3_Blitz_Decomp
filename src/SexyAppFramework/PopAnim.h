@@ -12,8 +12,8 @@
 namespace Sexy
 {
     class PIEffect;
-    class PASpriteInst;
-    class PASpriteDef;
+    struct PASpriteInst;
+    struct PASpriteDef;
     class PopAnimListener;
 
     class PATransform
@@ -26,7 +26,6 @@ namespace Sexy
 
         PATransform InterpolateTo(const PATransform& theNextTransform, float thePct);
         PATransform TransformSrc(const PATransform& theSrcTransform);
-        // TODO: Implement
     };
 
     struct PAObjectInst
@@ -39,9 +38,8 @@ namespace Sexy
         bool mPostdrawCallback;
     };
 
-    class PAParticleEffect
+    struct PAParticleEffect
     {
-    public:
         ResourceManager::ResourceRef mResourceRef;
         PIEffect* mEffect;
         std::string mName;
@@ -51,14 +49,10 @@ namespace Sexy
         bool mTransform;
         double mXOfs;
         double mYOfs;
-
-    public:
-        // TODO: Implement
     };
 
-    class PASpriteInst
+    struct PASpriteInst
     {
-    public:
         PASpriteInst* mParent;
         int mDelayFrames;
         float mFrameNum;
@@ -71,13 +65,11 @@ namespace Sexy
         PASpriteDef *mDef;
         std::vector<PAParticleEffect> mParticleEffectVector;
 
-    public:
-        // TODO: Implement
+        ~PASpriteInst();
     };
 
-    class PAObjectPos
+    struct PAObjectPos
     {
-    public:
         const char* mName;
         int         mObjectNum;
         bool        mIsSprite;
@@ -90,52 +82,38 @@ namespace Sexy
         bool        mHasSrcRect;
         Rect        mSrcRect;
         Color       mColor;
-
-    public:
-        // TODO: Implement
     };
 
-    class PACommand
+    struct PACommand
     {
-    public:
         std::string mCommand;
         std::string mParam;
-
-    public:
-        // TODO: Implement
     };
 
     typedef std::vector<PAObjectPos> FrameObjectPosVector;
     typedef std::vector<PACommand> PACommandVector;
 
-    class PAFrame
+    struct PAFrame
     {
-    public:
         FrameObjectPosVector mFrameObjectPosVector;
         bool mHasStop;
         PACommandVector mCommandVector;
 
-    public:
-        // TODO: Implement
+        PAFrame() : mHasStop(false) {}
     };
 
-    class PAObjectDef
+    struct PAObjectDef
     {
-    public:
         const char* mName;
         PASpriteDef* mSpriteDef;
-
-    public:
-        // TODO: Implement
     };
 
     typedef std::vector<PAFrame> PAFrameVector;
     typedef std::vector<PAObjectDef> ObjectDefVector;
     typedef std::map<std::string, int> StringToIntMap;
 
-    class PASpriteDef
+    struct PASpriteDef
     {
-    public:
         const char* mName;
         PAFrameVector mFrames;
         int mWorkAreaStart;
@@ -144,8 +122,7 @@ namespace Sexy
         ObjectDefVector mObjectDefVector;
         float mAnimRate;
 
-    public:
-        // TODO: Implement
+        int GetLabelFrame(const std::string& theFrameLabel);
     };
 
     typedef std::vector<PASpriteDef> PASpriteDefVector;
@@ -160,12 +137,12 @@ namespace Sexy
         int mRefCount;
 
     public:
-        // TODO: Implement
+        PopAnimDef() : mRefCount(0) {}
+        ~PopAnimDef() { delete mMainSpriteDef; }
     };
 
-    class PAImage
+    struct PAImage
     {
-    public:
         std::vector<SharedImageRef> mImages;
         int mOrigWidth;
         int mOrigHeight;
@@ -174,9 +151,6 @@ namespace Sexy
         std::string mImageName;
         int mDrawMode;
         PATransform mTransform;
-
-    public:
-        // TODO: Implement
     };
 
     class PopAnimModParser : public DescParser
@@ -191,7 +165,7 @@ namespace Sexy
 
         bool Error(const std::string& theError);
 
-        void SetParamHelper(PASpriteDef* theSpriteDef, const std::string& theParam, int* unk1, const std::string& unk2);
+        void SetParamHelper(PASpriteDef *theSpriteDef, const std::string& theCommandName, int* theOccurrence, const std::string& theNewParam);
         bool HandleCommand(const ListDataElement &theParams) override;
     };
 
@@ -254,16 +228,29 @@ namespace Sexy
 
         bool LoadSpriteDef(Buffer* theBuffer, PASpriteDef* theSpriteDef);
 
+        void ResetAnimHelper(PASpriteInst* theSpriteInst);
         void ResetAnim();
 
-        bool Play(int frame = 0, bool constantFolded = false); // TODO: Figure out folded bool
+        bool Play(int theFrameNum = 0, bool resetAnim = false); // TODO: Figure out folded bool
+        bool Play(const std::string& theFrameLabel, bool resetAnim);
+
+        void DoFramesHit(PASpriteInst* theSpriteInst, PAObjectPos* theObjectPos);
 
         void InitSpriteInst(PASpriteInst *theSpriteInst, PASpriteDef *theSpriteDef);
         bool SetupSpriteInst(const std::string& theName = "");
 
         void GetToFirstFrame();
 
+        void AnimUpdate(float theFrac);
+
+        void IncSpriteInstFrame(PASpriteInst* theSpriteInst, PAObjectPos* theObjectPos, float theFrac);
+        void PrepSpriteInstFrame(PASpriteInst* theSpriteInst, PAObjectPos* theObjectPos);
+        void FrameHit(PASpriteInst* theSpriteInst, PAFrame* theFrame, PAObjectPos* theObjectPos);
+
         void UpdateTransforms(PASpriteInst* theSpriteInst, PATransform* theTransform, const Color& theColor, bool parentFrozen);
+
+        void UpdateParticles(PASpriteInst* theSpriteInst, PAObjectPos* theObjectPos);
+        void CleanParticles(PASpriteInst* theSpriteInst, bool force);
 
         void CalcObjectPos(PASpriteInst* theSpriteInst, int theObjectPosIdx, bool frozen, PATransform* theTransform, Color* theColor);
 
@@ -273,6 +260,7 @@ namespace Sexy
         virtual SharedImageRef Load_GetImageHook(const std::string& theFileDir, const std::string& theOrigName, const std::string& theRemappedName);
         virtual bool Load_GetImage(PAImage* theImage, const std::string& theFileDir, const std::string& theOrigName, const std::string& theRemappedName);
         virtual void Load_PostImageLoadHook(PAImage* theImage);
+        virtual void Load_AddRemap(const std::string& theWildcard, const std::string& theReplacement);
 
         void DrawParticleEffects(Graphics* g, PASpriteInst* theSpriteInst, PATransform* theTransform, const Color& theColor, bool front);
 

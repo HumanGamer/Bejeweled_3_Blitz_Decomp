@@ -743,6 +743,70 @@ void SexyAppBase::HandleNotifyGameMessage(int theType, int theParam)
     }
 }
 
+void SexyAppBase::ColorizeImage(Image* theImage, const Color& theColor)
+{
+	// TODO: Copied from PopCapFramework v1.34, needs to be verified against original binary
+
+	MemoryImage* aSrcMemoryImage = dynamic_cast<MemoryImage*>(theImage);
+
+	if (aSrcMemoryImage == nullptr)
+		return;
+
+	ulong* aBits;
+	int aNumColors;
+
+	if (aSrcMemoryImage->mColorTable == nullptr)
+	{
+		aBits = aSrcMemoryImage->GetBits();
+		aNumColors = theImage->GetWidth()*theImage->GetHeight();
+	}
+	else
+	{
+		aBits = aSrcMemoryImage->mColorTable;
+		aNumColors = 256;
+	}
+
+	if ((theColor.mAlpha <= 255) && (theColor.mRed <= 255) &&
+		(theColor.mGreen <= 255) && (theColor.mBlue <= 255))
+	{
+		for (int i = 0; i < aNumColors; i++)
+		{
+			ulong aColor = aBits[i];
+
+			aBits[i] =
+				((((aColor & 0xFF000000) >> 8) * theColor.mAlpha) & 0xFF000000) |
+				((((aColor & 0x00FF0000) * theColor.mRed) >> 8) & 0x00FF0000) |
+				((((aColor & 0x0000FF00) * theColor.mGreen) >> 8) & 0x0000FF00)|
+				((((aColor & 0x000000FF) * theColor.mBlue) >> 8) & 0x000000FF);
+		}
+	}
+	else
+	{
+		for (int i = 0; i < aNumColors; i++)
+		{
+			ulong aColor = aBits[i];
+
+			int aAlpha = ((aColor >> 24) * theColor.mAlpha) / 255;
+			int aRed = (((aColor >> 16) & 0xFF) * theColor.mRed) / 255;
+			int aGreen = (((aColor >> 8) & 0xFF) * theColor.mGreen) / 255;
+			int aBlue = ((aColor & 0xFF) * theColor.mBlue) / 255;
+
+			if (aAlpha > 255)
+				aAlpha = 255;
+			if (aRed > 255)
+				aRed = 255;
+			if (aGreen > 255)
+				aGreen = 255;
+			if (aBlue > 255)
+				aBlue = 255;
+
+			aBits[i] = (aAlpha << 24) | (aRed << 16) | (aGreen << 8) | (aBlue);
+		}
+	}
+
+	aSrcMemoryImage->BitsChanged();
+}
+
 void SexyAppBase::MirrorImage(Image *theImage)
 {
 	// TODO: Copied from PopCapFramework v1.34, needs to be verified against original binary
@@ -767,6 +831,80 @@ void SexyAppBase::MirrorImage(Image *theImage)
 	}
 
 	aSrcMemoryImage->BitsChanged();
+}
+
+void SexyAppBase::RotateImageHue(Sexy::MemoryImage *theImage, int theDelta)
+{
+	// TODO: Copied from PopCapFramework v1.34, needs to be verified against original binary
+
+	while (theDelta < 0)
+		theDelta += 256;
+
+	int aSize = theImage->mWidth * theImage->mHeight;
+	DWORD *aPtr = theImage->GetBits();
+	for (int i=0; i<aSize; i++)
+	{
+		DWORD aPixel = *aPtr;
+		int alpha = aPixel&0xff000000;
+		int r = (aPixel>>16)&0xff;
+		int g = (aPixel>>8) &0xff;
+		int b = aPixel&0xff;
+
+		int maxval = max(r, max(g, b));
+		int minval = min(r, min(g, b));
+		int h = 0;
+		int s = 0;
+		int l = (minval+maxval)/2;
+		int delta = maxval - minval;
+
+		if (delta != 0)
+		{
+			s = (delta * 256) / ((l <= 128) ? (minval + maxval) : (512 - maxval - minval));
+
+			if (r == maxval)
+				h = (g == minval ? 1280 + (((maxval-b) * 256) / delta) :  256 - (((maxval - g) * 256) / delta));
+			else if (g == maxval)
+				h = (b == minval ?  256 + (((maxval-r) * 256) / delta) :  768 - (((maxval - b) * 256) / delta));
+			else
+				h = (r == minval ?  768 + (((maxval-g) * 256) / delta) : 1280 - (((maxval - r) * 256) / delta));
+
+			h /= 6;
+		}
+
+		h += theDelta;
+		if (h >= 256)
+			h -= 256;
+
+		double v= (l < 128) ? (l * (255+s))/255 :
+				(l+s-l*s/255);
+
+		int y = (int) (2*l-v);
+
+		int aColorDiv = (6 * h) / 256;
+		int x = (int)(y+(v-y)*((h - (aColorDiv * 256 / 6)) * 6)/255);
+		if (x > 255)
+			x = 255;
+
+		int z = (int) (v-(v-y)*((h - (aColorDiv * 256 / 6)) * 6)/255);
+		if (z < 0)
+			z = 0;
+
+		switch (aColorDiv)
+		{
+			case 0: r = (int) v; g = x; b = y; break;
+			case 1: r = z; g= (int) v; b = y; break;
+			case 2: r = y; g= (int) v; b = x; break;
+			case 3: r = y; g = z; b = (int) v; break;
+			case 4: r = x; g = y; b = (int) v; break;
+			case 5: r = (int) v; g = y; b = z; break;
+			default: r = (int) v; g = x; b = y; break;
+		}
+
+		*aPtr++ = alpha | (r<<16) | (g << 8) | (b);
+
+	}
+
+	theImage->BitsChanged();
 }
 
 ulong SexyAppBase::HSLToRGB(int h, int s, int l)

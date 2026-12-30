@@ -42,26 +42,265 @@ PATransform PATransform::TransformSrc(const PATransform &theSrcTransform)
     return aNewTransform;
 }
 
+PASpriteInst::~PASpriteInst()
+{
+    for (int i = 0; i < (int)mChildren.size(); i++)
+        delete mChildren[i].mSpriteInst;
+
+    while (!mParticleEffectVector.empty())
+    {
+        delete mParticleEffectVector.back().mEffect;
+        mParticleEffectVector.pop_back();
+    }
+}
+
+int PASpriteDef::GetLabelFrame(const std::string &theFrameLabel)
+{
+    std::string anUpperLabel = StringToUpper(theFrameLabel);
+
+    std::map<std::string, int>::iterator anItr = mLabels.find(anUpperLabel);
+    if (anItr == mLabels.end())
+        return -1;
+
+    return anItr->second;
+}
+
 PopAnimModParser::PopAnimModParser()
 {
-    // TODO: Implement
+    mCmdSep = 2;
 }
 
 bool PopAnimModParser::Error(const std::string &theError)
 {
-    // TODO: Implement
+    if (gSexyApp != nullptr)
+    {
+        std::string aFullError = mErrorHeader + theError;
+
+        if (mCurrentLine.length() > 0)
+        {
+            aFullError += " on Line " + StrFormat("%d:\r\n\r\n", mCurrentLineNum)
+                          + WStringToString(mCurrentLine);
+        }
+
+        gSexyApp->Popup(aFullError);
+    }
+
     return false;
 }
 
-void PopAnimModParser::SetParamHelper(PASpriteDef *theSpriteDef, const std::string &theParam, int *unk1, const std::string &unk2)
+static bool WildcardMatches(const std::string& theString, const std::string& thePattern)
 {
-    // TODO: Implement
+    static std::string aUnused; // constructed on first call, never read
+
+    if (thePattern.length() == 0)
+        return false;
+
+    if (thePattern[0] != '*')
+    {
+        // No wildcard: exact, case-sensitive
+        if (thePattern[thePattern.length() - 1] != '*')
+            return thePattern == theString;
+
+        // "abc*": prefix
+        if (theString.length() < thePattern.length() - 1)
+            return false;
+
+        return strnicmp(thePattern.c_str(), theString.c_str(), thePattern.length() - 1) == 0;
+    }
+
+    if (thePattern.length() == 1)
+        return true;
+
+    // "*abc": suffix
+    if (thePattern[thePattern.length() - 1] != '*')
+    {
+        if (theString.length() < thePattern.length() - 1)
+            return false;
+
+        return stricmp(thePattern.c_str() + 1,
+                       theString.c_str() + theString.length() - thePattern.length() + 1) == 0;
+    }
+
+    // "*abc*": substring
+    int aMatchLen = thePattern.length() - 2;
+    int aLastStart = theString.length() - aMatchLen;
+
+    for (int i = 0; i <= aLastStart; i++)
+    {
+        int j;
+        for (j = 0; j < aMatchLen; j++)
+        {
+            if (toupper((unsigned char)thePattern[j + 1]) != toupper((unsigned char)theString[i + j]))
+                break;
+        }
+
+        if (j >= aMatchLen)
+            return true;
+    }
+
+    return false;
+}
+
+void PopAnimModParser::SetParamHelper(PASpriteDef *theSpriteDef, const std::string& theCommandName, int* theOccurrence, const std::string& theNewParam)
+{
+    if (*theOccurrence == 0)
+        return;
+
+    for (int i = 0; i < (int)theSpriteDef->mFrames.size(); i++)
+    {
+        PAFrame* aFrame = &theSpriteDef->mFrames[i];
+
+        for (int j = 0; j < (int)aFrame->mCommandVector.size(); j++)
+        {
+            PACommand* aCommand = &aFrame->mCommandVector[j];
+
+            if (WildcardMatches(aCommand->mCommand, theCommandName))
+            {
+                if (*theOccurrence <= 1)
+                    aCommand->mParam = theNewParam;
+
+                if (--(*theOccurrence) == 0)
+                    return;
+            }
+        }
+    }
 }
 
 bool PopAnimModParser::HandleCommand(const ListDataElement &theParams)
 {
-    // TODO: Implement
-    return false;
+    std::wstring aCommand = ((SingleDataElement*)theParams.mElementVector[0])->mString;
+    int aNumParams = (int)theParams.mElementVector.size() - 1;
+
+    if (aCommand == L"SetPamFile")
+    {
+        if (mPassNum == 1)
+        {
+            if (aNumParams != 1)
+                return Error("Invalid Number of Parameters");
+
+            // The first SetPamFile wins
+            if (mPopAnim->mModPamFile.length() == 0)
+            {
+                std::wstring aFileName;
+                if (!DataToString(theParams.mElementVector[1], &aFileName))
+                    Error("Invalid Paramater Type");
+
+                mPopAnim->mModPamFile = ToString(aFileName);
+            }
+        }
+    }
+    else if (aCommand == L"Remap")
+    {
+        if (mPassNum == 1)
+        {
+            if (aNumParams != 2)
+                return Error("Invalid Number of Parameters");
+
+            std::wstring aWildcard;
+            if (!DataToString(theParams.mElementVector[1], &aWildcard))
+                Error("Invalid Paramater Type");
+
+            std::wstring aReplacement;
+            if (!DataToString(theParams.mElementVector[2], &aReplacement))
+                Error("Invalid Paramater Type");
+
+            mPopAnim->Load_AddRemap(ToString(aWildcard), ToString(aReplacement));
+        }
+    }
+    else if (aCommand == L"Colorize" || aCommand == L"HueShift")
+    {
+        if (mPassNum == 2)
+        {
+            std::wstring aWildcard;
+            if (!DataToString(theParams.mElementVector[1], &aWildcard))
+                Error("Invalid Paramater Type");
+
+            bool aFound = false;
+
+            for (int i = 0; i < (int)mPopAnim->mImageVector.size(); i++)
+            {
+                PAImage* anImage = &mPopAnim->mImageVector[i];
+
+                for (int j = 0; j < (int)anImage->mImages.size(); j++)
+                {
+                    if (!WildcardMatches(anImage->mImageName, ToString(aWildcard)))
+                        continue;
+
+                    if (aCommand == L"Colorize")
+                    {
+                        std::vector<int> aValues;
+                        if (!DataToIntVector(theParams.mElementVector[2], &aValues) ||
+                            (aValues.size() != 3 && aValues.size() != 4))
+                        {
+                            Error("Invalid Paramater Type");
+                        }
+
+                        Color aColor;
+                        if (aValues.size() == 3)
+                            aColor = Color(aValues[0], aValues[1], aValues[2]);
+                        else
+                            aColor = Color(aValues[0], aValues[1], aValues[2], aValues[3]);
+
+                        gSexyApp->ColorizeImage(anImage->mImages[j].operator->(), aColor);
+                    }
+                    else
+                    {
+                        int aHue = 0;
+                        if (!DataToInt(theParams.mElementVector[2], &aHue))
+                            return false;
+
+                        gSexyApp->RotateImageHue((MemoryImage*)anImage->mImages[j], aHue);
+                    }
+
+                    aFound = true;
+                }
+            }
+
+            if (!aFound)
+                return Error("Unable to locate specified element");
+        }
+    }
+    else if (aCommand == L"SetParam")
+    {
+        if (mPassNum == 2)
+        {
+            if (aNumParams != 2)
+                return Error("Invalid Number of Parameters");
+
+            std::wstring aName;
+            if (!DataToString(theParams.mElementVector[1], &aName))
+                Error("Invalid Paramater Type");
+
+            std::wstring aNewParam;
+            if (!DataToString(theParams.mElementVector[2], &aNewParam))
+                Error("Invalid Paramater Type");
+
+            // "name[N]" changes only the Nth match
+            int anOccurrence = -1;
+            int aBracketPos = aName.find(L"[");
+            if (aBracketPos != std::wstring::npos)
+            {
+                anOccurrence = _wtoi(aName.c_str() + aBracketPos + 1);
+                aName = aName.substr(0, aBracketPos);
+            }
+
+            SetParamHelper(mPopAnim->mMainAnimDef->mMainSpriteDef,
+                           ToString(aName), &anOccurrence, ToString(aNewParam));
+
+            for (int i = 0; i < (int)mPopAnim->mMainAnimDef->mSpriteDefVector.size(); i++)
+            {
+                SetParamHelper(&mPopAnim->mMainAnimDef->mSpriteDefVector[i],
+                               ToString(aName), &anOccurrence, ToString(aNewParam));
+            }
+        }
+    }
+    else
+    {
+        Error("Unknown Command");
+        return false;
+    }
+
+    return true;
 }
 
 PopAnim::PopAnim(int theId, PopAnimListener *theListener)
@@ -544,15 +783,102 @@ bool PopAnim::LoadSpriteDef(Buffer *theBuffer, PASpriteDef *theSpriteDef)
     return true;
 }
 
-void PopAnim::ResetAnim()
+void PopAnim::ResetAnimHelper(PASpriteInst* theSpriteInst)
 {
-    // TODO: Implement
+    theSpriteInst->mFrameNum = 0.0f;
+    theSpriteInst->mFrameRepeats = 0;
+    theSpriteInst->mDelayFrames = 0;
+    theSpriteInst->mLastUpdated = -1;
+    theSpriteInst->mOnNewFrame = true;
+
+    for (int i = 0; i < (int)theSpriteInst->mParticleEffectVector.size(); i++)
+        theSpriteInst->mParticleEffectVector[i].mEffect->ResetAnim();
+
+    for (int i = 0; i < (int)theSpriteInst->mChildren.size(); i++)
+    {
+        PASpriteInst* aChild = theSpriteInst->mChildren[i].mSpriteInst;
+
+        if (aChild != nullptr)
+            ResetAnimHelper(aChild);
+    }
+
+    mTransDirty = true;
 }
 
-bool PopAnim::Play(int frame, bool constantFolded)
+void PopAnim::ResetAnim()
 {
-    // TODO: Implement
-    return false;
+    ResetAnimHelper(mMainSpriteInst);
+    CleanParticles(mMainSpriteInst, true);
+    mAnimRunning = false;
+    GetToFirstFrame();
+}
+
+bool PopAnim::Play(int theFrameNum, bool resetAnim)
+{
+    if (!SetupSpriteInst())
+        return false;
+
+    if (theFrameNum >= (int)mMainSpriteInst->mDef->mFrames.size())
+    {
+        mAnimRunning = false;
+        return false;
+    }
+
+    if (mMainSpriteInst->mFrameNum != (float)theFrameNum)
+        ResetAnim();
+
+    mPaused = false;
+    mAnimRunning = true;
+    mMainSpriteInst->mDelayFrames = 0;
+    mMainSpriteInst->mFrameNum = (float)theFrameNum;
+    mMainSpriteInst->mFrameRepeats = 0;
+
+    CleanParticles(mMainSpriteInst, true);
+    DoFramesHit(mMainSpriteInst, nullptr);
+    MarkDirty();
+    return true;
+}
+
+bool PopAnim::Play(const std::string& theFrameLabel, bool resetAnim)
+{
+    mAnimRunning = false;
+
+    if (mMainAnimDef->mMainSpriteDef != nullptr)
+    {
+        if (!SetupSpriteInst())
+            return false;
+
+        int aFrameNum = mMainAnimDef->mMainSpriteDef->GetLabelFrame(theFrameLabel);
+        if (aFrameNum == -1)
+            return false;
+
+        mLastPlayedFrameLabel = theFrameLabel;
+        return Play(aFrameNum, resetAnim);
+    }
+
+    // With no main sprite, the string is used as the sprite name instead
+    SetupSpriteInst(theFrameLabel);
+    return Play(mMainSpriteInst->mDef->mWorkAreaStart, resetAnim);
+}
+
+void PopAnim::DoFramesHit(PASpriteInst* theSpriteInst, PAObjectPos* theObjectPos)
+{
+    PAFrame* aFrame = &theSpriteInst->mDef->mFrames[(unsigned int)theSpriteInst->mFrameNum];
+
+    FrameHit(theSpriteInst, aFrame, theObjectPos);
+
+    for (int i = 0; i < (int)aFrame->mFrameObjectPosVector.size(); i++)
+    {
+        PAObjectPos* anObjectPos = &aFrame->mFrameObjectPosVector[i];
+
+        if (anObjectPos->mIsSprite)
+        {
+            PASpriteInst* aChild = theSpriteInst->mChildren[anObjectPos->mObjectNum].mSpriteInst;
+
+            if (aChild != nullptr)
+                DoFramesHit(aChild, anObjectPos);
+        }
+    }
 }
 
 void PopAnim::InitSpriteInst(PASpriteInst *theSpriteInst, PASpriteDef *theSpriteDef)
@@ -661,6 +987,374 @@ void PopAnim::GetToFirstFrame()
     }
 }
 
+void PopAnim::AnimUpdate(float theFrac)
+{
+    if (!mAnimRunning)
+        return;
+
+    mTransDirty = true;
+    IncSpriteInstFrame(mMainSpriteInst, nullptr, theFrac);
+    PrepSpriteInstFrame(mMainSpriteInst, nullptr);
+    MarkDirty();
+}
+
+void PopAnim::IncSpriteInstFrame(PASpriteInst* theSpriteInst, PAObjectPos* theObjectPos, float theFrac)
+{
+    int aLastFrameNum = (int)theSpriteInst->mFrameNum;
+    PAFrame* aFrame = &theSpriteInst->mDef->mFrames[aLastFrameNum];
+
+    if (aFrame->mHasStop)
+        return;
+
+    float aTimeScale = (theObjectPos != nullptr) ? theObjectPos->mTimeScale : 1.0f;
+
+    theSpriteInst->mFrameNum += theSpriteInst->mDef->mAnimRate / (1000.0 / gSexyAppBase->mFrameTime)
+                                * theFrac / aTimeScale;
+
+    if (theSpriteInst == mMainSpriteInst)
+    {
+        if (!theSpriteInst->mDef->mFrames.back().mHasStop)
+        {
+            if ((int)theSpriteInst->mFrameNum >= theSpriteInst->mDef->mWorkAreaStart
+                                                 + theSpriteInst->mDef->mWorkAreaDuration + 1)
+            {
+                theSpriteInst->mFrameRepeats++;
+                theSpriteInst->mFrameNum -= theSpriteInst->mDef->mWorkAreaDuration + 1;
+            }
+        }
+        else if ((int)theSpriteInst->mFrameNum >= theSpriteInst->mDef->mWorkAreaStart
+                                                  + theSpriteInst->mDef->mWorkAreaDuration)
+        {
+            theSpriteInst->mOnNewFrame = true;
+            theSpriteInst->mFrameNum = (float)(theSpriteInst->mDef->mWorkAreaStart
+                                               + theSpriteInst->mDef->mWorkAreaDuration);
+
+            if (theSpriteInst->mDef->mWorkAreaDuration != 0)
+            {
+                mAnimRunning = false;
+
+                if (mListener != nullptr)
+                    mListener->PopAnimStopped(mId);
+                return;
+            }
+
+            theSpriteInst->mFrameRepeats++;
+        }
+    }
+    else if ((int)theSpriteInst->mFrameNum >= (int)theSpriteInst->mDef->mFrames.size())
+    {
+        theSpriteInst->mFrameRepeats++;
+        theSpriteInst->mFrameNum -= (int)theSpriteInst->mDef->mFrames.size();
+    }
+
+    theSpriteInst->mOnNewFrame = (int)theSpriteInst->mFrameNum != aLastFrameNum;
+
+    if (theSpriteInst->mOnNewFrame && theSpriteInst->mDelayFrames > 0)
+    {
+        theSpriteInst->mOnNewFrame = false;
+        theSpriteInst->mFrameNum = (float)aLastFrameNum;
+        theSpriteInst->mDelayFrames--;
+        return;
+    }
+
+    for (int i = 0; i < (int)aFrame->mFrameObjectPosVector.size(); i++)
+    {
+        PAObjectPos* anObjectPos = &aFrame->mFrameObjectPosVector[i];
+
+        if (anObjectPos->mIsSprite)
+        {
+            IncSpriteInstFrame(theSpriteInst->mChildren[anObjectPos->mObjectNum].mSpriteInst,
+                               anObjectPos, theFrac / aTimeScale);
+        }
+    }
+}
+
+void PopAnim::PrepSpriteInstFrame(PASpriteInst* theSpriteInst, PAObjectPos* theObjectPos)
+{
+    PAFrame* aFrame = &theSpriteInst->mDef->mFrames[(unsigned int)theSpriteInst->mFrameNum];
+
+    if (theSpriteInst->mOnNewFrame)
+        FrameHit(theSpriteInst, aFrame, theObjectPos);
+
+    if (aFrame->mHasStop)
+    {
+        if (theSpriteInst == mMainSpriteInst)
+        {
+            mAnimRunning = false;
+
+            if (mListener != nullptr)
+                mListener->PopAnimStopped(mId);
+        }
+        return;
+    }
+
+    for (int i = 0; i < (int)aFrame->mFrameObjectPosVector.size(); i++)
+    {
+        PAObjectPos* anObjectPos = &aFrame->mFrameObjectPosVector[i];
+
+        if (anObjectPos->mIsSprite)
+        {
+            PASpriteInst* aChild = theSpriteInst->mChildren[anObjectPos->mObjectNum].mSpriteInst;
+
+            if (aChild != nullptr)
+            {
+                int aPhysFrameNum = (int)theSpriteInst->mFrameNum
+                                    + theSpriteInst->mDef->mFrames.size() * theSpriteInst->mFrameRepeats;
+
+                // The child wasn't updated on this frame or the one before, so restart it
+                if (aChild->mLastUpdated != aPhysFrameNum - 1 && aChild->mLastUpdated != aPhysFrameNum)
+                {
+                    aChild->mFrameNum = 0.0f;
+                    aChild->mFrameRepeats = 0;
+                    aChild->mDelayFrames = 0;
+                    aChild->mOnNewFrame = true;
+                }
+
+                PrepSpriteInstFrame(aChild, anObjectPos);
+                aChild->mLastUpdated = aPhysFrameNum;
+            }
+        }
+    }
+}
+
+void PopAnim::FrameHit(PASpriteInst* theSpriteInst, PAFrame* theFrame, PAObjectPos* theObjectPos)
+{
+    theSpriteInst->mOnNewFrame = false;
+
+    // Run child sprites ahead by their preload frames
+    for (int i = 0; i < (int)theFrame->mFrameObjectPosVector.size(); i++)
+    {
+        PAObjectPos* anObjectPos = &theFrame->mFrameObjectPosVector[i];
+
+        if (anObjectPos->mIsSprite)
+        {
+            PASpriteInst* aChild = theSpriteInst->mChildren[anObjectPos->mObjectNum].mSpriteInst;
+
+            if (aChild != nullptr)
+            {
+                for (int j = 0; j < anObjectPos->mPreloadFrames; j++)
+                {
+                    IncSpriteInstFrame(aChild, anObjectPos,
+                        (float)(1000.0 / gSexyAppBase->mFrameTime / theSpriteInst->mDef->mAnimRate));
+                }
+            }
+        }
+    }
+
+    for (int i = 0; i < (int)theFrame->mCommandVector.size(); i++)
+    {
+        PACommand* aCommand = &theFrame->mCommandVector[i];
+
+        if (mListener != nullptr &&
+            mListener->PopAnimCommand(mId, theSpriteInst, aCommand->mCommand, aCommand->mParam))
+        {
+            continue;
+        }
+
+        if (Lower(aCommand->mCommand) == "delay")
+        {
+            int aCommaPos = aCommand->mParam.find(",");
+
+            if (aCommaPos != std::string::npos)
+            {
+                int aMin = atoi(Trim(aCommand->mParam.substr(0, aCommaPos)).c_str());
+                int aMax = atoi(Trim(aCommand->mParam.substr(aCommaPos + 1)).c_str());
+
+                if (aMax <= aMin)
+                    aMax = aMin + 1;
+
+                theSpriteInst->mDelayFrames = aMin + Rand() % (aMax - aMin);
+            }
+            else
+            {
+                theSpriteInst->mDelayFrames = atoi(Trim(aCommand->mParam).c_str());
+            }
+        }
+        else if (Lower(aCommand->mCommand) == "playsample")
+        {
+            std::string aParams = aCommand->mParam;
+            double aVolume = 1.0;
+            int aPan = 0;
+            double aNumSteps = 0.0;
+            std::string aSampleName;
+            bool aFirstParam = true;
+
+            while (!aParams.empty())
+            {
+                std::string aParam;
+                int aCommaPos = aParams.find(",");
+
+                if (aCommaPos == std::string::npos)
+                    aParam = aParams;
+                else
+                    aParam = aParams.substr(0, aCommaPos);
+
+                if (aFirstParam)
+                {
+                    aSampleName = aParam;
+                    aFirstParam = false;
+                }
+                else
+                {
+                    int aSpacePos;
+                    while ((aSpacePos = aParam.find(" ")) != std::string::npos)
+                        aParam.erase(aParam.begin() + aSpacePos);
+
+                    if (strnicmp(aParam.c_str(), "volume=", 7) == 0)
+                        StringToDouble(aParam.substr(7), &aVolume);
+                    else if (strnicmp(aParam.c_str(), "pan=", 4) == 0)
+                        StringToInt(aParam.substr(4), &aPan);
+                    else if (strnicmp(aParam.c_str(), "steps=", 6) == 0)
+                        StringToDouble(aParam.substr(6), &aNumSteps);
+                }
+
+                if (aCommaPos == std::string::npos)
+                    break;
+
+                aParams = aParams.substr(aCommaPos + 1);
+            }
+
+            if (mListener != nullptr)
+                mListener->PopAnimPlaySample(aSampleName, aPan, aVolume, aNumSteps);
+        }
+        else if (Lower(aCommand->mCommand) == "addparticleeffect")
+        {
+            std::string aParams = aCommand->mParam;
+
+            PAParticleEffect aParticleEffect;
+            aParticleEffect.mXOfs = 0.0;
+            aParticleEffect.mYOfs = 0.0;
+            aParticleEffect.mBehind = false;
+            aParticleEffect.mAttachEmitter = false;
+            aParticleEffect.mEffect = nullptr;
+            aParticleEffect.mTransform = false;
+            aParticleEffect.mLastUpdated = mUpdateCnt;
+
+            bool aOnce = false;
+            std::string aName;
+            bool aFirstParam = true;
+
+            while (!aParams.empty())
+            {
+                std::string aParam;
+                int aCommaPos = aParams.find(",");
+
+                if (aCommaPos == std::string::npos)
+                    aParam = aParams;
+                else
+                    aParam = aParams.substr(0, aCommaPos);
+
+                aParam = Trim(aParam);
+
+                if (aFirstParam)
+                {
+                    aParticleEffect.mName = aParam;
+                    aName = aParam;
+                    aFirstParam = false;
+                }
+                else
+                {
+                    int aSpacePos;
+                    while ((aSpacePos = aParam.find(" ")) != std::string::npos)
+                        aParam.erase(aParam.begin() + aSpacePos);
+
+                    if (strnicmp(aParam.c_str(), "x=", 2) == 0)
+                        StringToDouble(aParam.substr(2), &aParticleEffect.mXOfs);
+                    else if (strnicmp(aParam.c_str(), "y=", 2) == 0)
+                        StringToDouble(aParam.substr(2), &aParticleEffect.mYOfs);
+                    else if (stricmp(aParam.c_str(), "attachemitter") == 0)
+                        aParticleEffect.mAttachEmitter = true;
+                    else if (stricmp(aParam.c_str(), "once") == 0)
+                        aOnce = true;
+                    else if (stricmp(aParam.c_str(), "behind") == 0)
+                        aParticleEffect.mBehind = true;
+                    else if (stricmp(aParam.c_str(), "transform") == 0)
+                        aParticleEffect.mTransform = true;
+                }
+
+                if (aCommaPos == std::string::npos)
+                    break;
+
+                aParams = aParams.substr(aCommaPos + 1);
+            }
+
+            if (aOnce)
+            {
+                for (int j = 0; j < (int)theSpriteInst->mParticleEffectVector.size(); j++)
+                {
+                    // Leaves the whole function, not just this command
+                    if (theSpriteInst->mParticleEffectVector[j].mName == aName)
+                        return;
+                }
+            }
+
+            std::string aParentPath = GetPathFrom("..\\" + aName + "\\" + aName, GetFileDir(mLoadedPamFile));
+            std::string aLocalPath = GetPathFrom(aName + "\\" + aName, GetFileDir(mLoadedPamFile));
+
+            if (mListener != nullptr)
+                aParticleEffect.mEffect = mListener->PopAnimLoadParticleEffect(aName);
+
+            if (aParticleEffect.mEffect == nullptr)
+            {
+                ResourceManager::ResourceRef aRef = gSexyAppBase->mResourceManager->GetResourceRefFromPath(aLocalPath + ".ppf");
+
+                if ((PIEffect*)aRef == nullptr)
+                    aRef = gSexyAppBase->mResourceManager->GetResourceRefFromPath(aParentPath + ".ppf");
+
+                if ((PIEffect*)aRef == nullptr)
+                {
+                    aRef = gSexyAppBase->mResourceManager->GetResourceRef(
+                        ResourceManager::ResType_PIEffect, "PIEFFECT_" + Upper(aName));
+                }
+
+                if ((PIEffect*)aRef != nullptr)
+                {
+                    aParticleEffect.mEffect = ((PIEffect*)aRef)->Duplicate();
+                    aParticleEffect.mResourceRef = aRef;
+                }
+            }
+
+            if (aParticleEffect.mEffect == nullptr)
+            {
+                aParticleEffect.mEffect = new PIEffect();
+
+                if (!aParticleEffect.mEffect->LoadEffect(aLocalPath + ".ppf") &&
+                    !aParticleEffect.mEffect->LoadEffect(aParentPath + ".ppf") &&
+                    !aParticleEffect.mEffect->LoadEffect(aLocalPath + ".ip3"))
+                {
+                    delete aParticleEffect.mEffect;
+                    aParticleEffect.mEffect = nullptr;
+                }
+
+                if (aParticleEffect.mEffect == nullptr)
+                    continue;
+            }
+
+            if (!mRandUsed)
+            {
+                mRandUsed = true;
+                mRand.SRand(Rand());
+            }
+
+            PIEffect* anEffect = aParticleEffect.mEffect;
+
+            if (anEffect->mRandSeeds.size() != 0)
+                anEffect->mRand.SRand(anEffect->mRandSeeds[mRand.Next() % anEffect->mRandSeeds.size()]);
+            else
+                anEffect->mRand.SRand(mRand.Next());
+
+            anEffect->mWantsSRand = false;
+
+            int anUpdateCount = (int)(theObjectPos->mPreloadFrames / theObjectPos->mTimeScale
+                                      / theSpriteInst->mDef->mAnimRate * 100.0 + 0.5);
+            for (int j = 0; j < anUpdateCount; j++)
+                anEffect->Update();
+
+            theSpriteInst->mParticleEffectVector.push_back(aParticleEffect);
+        }
+    }
+}
+
 void PopAnim::UpdateTransforms(PASpriteInst *theSpriteInst, PATransform *theTransform, const Color &theColor, bool parentFrozen)
 {
     if (theTransform != nullptr)
@@ -718,6 +1412,86 @@ void PopAnim::UpdateTransforms(PASpriteInst *theSpriteInst, PATransform *theTran
             aParticleEffect->mEffect->mEmitterTransform.Translate(mParticleAttachOffset.mX,
                                                                   mParticleAttachOffset.mY);
         }
+    }
+}
+
+void PopAnim::UpdateParticles(PASpriteInst* theSpriteInst, PAObjectPos* theObjectPos)
+{
+    if (theSpriteInst == nullptr)
+        return;
+
+    for (int i = 0; i < (int)theSpriteInst->mParticleEffectVector.size(); i++)
+    {
+        PAParticleEffect* aParticleEffect = &theSpriteInst->mParticleEffectVector[i];
+        PIEffect* anEffect = aParticleEffect->mEffect;
+
+        SexyVector2 aPos(0.0f, 0.0f);
+        if (!aParticleEffect->mAttachEmitter)
+        {
+            aPos = theSpriteInst->mCurTransform.mMatrix *
+                   SexyVector2((float)aParticleEffect->mXOfs, (float)aParticleEffect->mYOfs);
+        }
+
+        anEffect->mDrawTransform.LoadIdentity();
+        anEffect->mDrawTransform.Translate(aPos.x, aPos.y);
+
+        if (mMirror)
+        {
+            anEffect->mDrawTransform.Translate((float)-(mAnimRect.mWidth / 2), 0.0f);
+            anEffect->mDrawTransform.Scale(-1.0f, 1.0f);
+            anEffect->mDrawTransform.Translate((float)(mAnimRect.mWidth / 2), 0.0f);
+        }
+
+        anEffect->mDrawTransform.Scale(mDrawScale, mDrawScale);
+
+        if (aParticleEffect->mTransform && theObjectPos != NULL)
+            anEffect->mAnimSpeed = (float)(1.0 / theObjectPos->mTimeScale);
+
+        anEffect->Update();
+        aParticleEffect->mLastUpdated = mUpdateCnt;
+
+        if (!anEffect->IsActive())
+        {
+            delete anEffect;
+            theSpriteInst->mParticleEffectVector.erase(theSpriteInst->mParticleEffectVector.begin() + i);
+            i--;
+        }
+    }
+
+    PAFrame* aFrame = &theSpriteInst->mDef->mFrames[(unsigned int)theSpriteInst->mFrameNum];
+
+    for (int i = 0; i < (int)aFrame->mFrameObjectPosVector.size(); i++)
+    {
+        PAObjectPos* anObjectPos = &aFrame->mFrameObjectPosVector[i];
+
+        if (anObjectPos->mIsSprite)
+            UpdateParticles(theSpriteInst->mChildren[anObjectPos->mObjectNum].mSpriteInst, anObjectPos);
+    }
+}
+
+void PopAnim::CleanParticles(PASpriteInst* theSpriteInst, bool force)
+{
+    if (theSpriteInst == nullptr)
+        return;
+
+    for (int i = 0; i < (int)theSpriteInst->mParticleEffectVector.size(); i++)
+    {
+        PAParticleEffect* aParticleEffect = &theSpriteInst->mParticleEffectVector[i];
+
+        if (aParticleEffect->mLastUpdated != mUpdateCnt || force)
+        {
+            delete aParticleEffect->mEffect;
+            theSpriteInst->mParticleEffectVector.erase(theSpriteInst->mParticleEffectVector.begin() + i);
+            i--;
+        }
+    }
+
+    for (int i = 0; i < (int)theSpriteInst->mChildren.size(); i++)
+    {
+        PASpriteInst* aChild = theSpriteInst->mChildren[i].mSpriteInst;
+
+        if (aChild != nullptr)
+            CleanParticles(aChild, force);
     }
 }
 
@@ -1110,6 +1884,11 @@ bool PopAnim::Load_GetImage(PAImage* theImage, const std::string& theFileDir,
 }
 
 void PopAnim::Load_PostImageLoadHook(PAImage* theImage) {}
+
+void PopAnim::Load_AddRemap(const std::string& theWildcard, const std::string& theReplacement)
+{
+    mRemapList.push_back(std::pair<std::string, std::string>(theWildcard, theReplacement));
+}
 
 void PopAnim::DrawParticleEffects(Graphics *g, PASpriteInst *theSpriteInst, PATransform *theTransform, const Color &theColor, bool front)
 {
@@ -1508,12 +2287,29 @@ void PopAnim::Draw(Graphics *g)
 
 void PopAnim::Update()
 {
+    if (!mLoaded)
+        return;
+
     Widget::Update();
-    // TODO: Implement
+
+    if (!SetupSpriteInst())
+        return;
+
+    if (!gSexyApp->mVSyncUpdates)
+        UpdateF(1.0f);
+
+    UpdateTransforms(mMainSpriteInst, nullptr, mColor, false);
+    mTransDirty = false;
+
+    if (!mPaused)
+    {
+        UpdateParticles(mMainSpriteInst, nullptr);
+        CleanParticles(mMainSpriteInst, false);
+    }
 }
 
 void PopAnim::UpdateF(float theFrac)
 {
-    Widget::UpdateF(theFrac);
-    // TODO: Implement
+    if (!mPaused)
+        PopAnim::AnimUpdate(theFrac);
 }
