@@ -1,25 +1,61 @@
 #pragma once
 
+#include "Bezier.h"
 #include "Color.h"
 #include "Common.h"
 #include "ImageFont.h"
 #include "MTRand.h"
+#include "ObjectPool.h"
 #include "SexyMatrix.h"
 
 namespace Sexy
 {
+    class PIEmitter;
+    class PIEmitterInstance;
+    class PIFreeEmitterInstance;
+    class PIParticleInstance;
+
     struct PIValuePoint2D
     {
         float mTime;
         DPoint mValue;
     };
 
+    struct PIValuePoint
+    {
+        float mTime;
+        float mValue;
+    };
+
+    struct PIInterpolatorPoint
+    {
+        int mValue;
+        float mTime;
+    };
+
+    class PIInterpolator
+    {
+    public:
+        std::vector<PIInterpolatorPoint> mInterpolatorPointVector;
+
+    public:
+        // TODO: Implement
+    };
+
     class PIValue
     {
     public:
-        // TODO: Implement
+        std::vector<float> mQuantTable;
+        std::vector<PIValuePoint> mValuePointVector;
+        Bezier mBezier;
+        float mLastTime;
+        float mLastValue;
+        float mLastCurveT;
+        float mLastCurveTDelta;
 
     public:
+        float GetValueAt(float theTime, float theDefault);
+        void QuantizeCurve();
         // TODO: Implement
     };
 
@@ -27,9 +63,16 @@ namespace Sexy
     {
     public:
         std::vector<PIValuePoint2D> mValuePoint2DVector;
-        // TODO: Implement
+        Bezier mBezier;
+        float mLastTime;
+        DPoint mLastPoint;
+        float mLastVelocityTime;
+        DPoint mLastVelocity;
 
     public:
+        PIValue2D() { mLastTime = -1.0f; }
+
+        DPoint GetValueAt(float theTime);
         // TODO: Implement
     };
 
@@ -51,19 +94,63 @@ namespace Sexy
         // TODO: Implement
     };
 
-    class PIEmitterInstanceDef
+    struct PIEmitterInstanceDef
     {
-    public:
-        // TODO: Implement
-
-    public:
-        // TODO: Implement
+        std::string mName;
+        int mFramesToPreload;
+        int mEmitterDefIdx;
+        int mEmitterGeom;
+        bool mEmitIn;
+        bool mEmitOut;
+        int mEmitAtPointsNum;
+        int mEmitAtPointsNum2;
+        bool mIsSuperEmitter;
+        IntVector mFreeEmitterIndices;
+        bool mInvertMask;
+        PIValue2D mPosition;
+        PIValue mValues[19];
+        std::vector<PIValue2D> mPoints;
     };
 
     class PIParticleDef
     {
     public:
-        // TODO: Implement
+        PIEmitter *mParent;
+        std::string mName;
+        int mTextureIdx;
+        PIValue mValues[28];
+        DPoint mRefPointOfs;
+        bool mLockAspect;
+        bool mIntense;
+        bool mSingleParticle;
+        bool mPreserveColor;
+        bool mAttachToEmitter;
+        int mAnimSpeed;
+        bool mAnimStartOnRandomFrame;
+        float mAttachVal;
+        bool mFlipHorz;
+        bool mFlipVert;
+        int mRepeatColor;
+        int mRepeatAlpha;
+        bool mRandomGradientColor;
+        bool mUseNextColorKey;
+        bool mGetColorFromLayer;
+        bool mUpdateColorFromLayer;
+        bool mGetTransparencyFromLayer;
+        bool mUpdateTransparencyFromLayer;
+        int mNumberOfEachColor;
+        bool mLinkTransparencyToColor;
+        bool mUseKeyColorsOnly;
+        bool mUseEmitterAngleAndRange;
+        bool mAngleAlignToMotion;
+        bool mAngleKeepAlignedToMotion;
+        bool mAngleRandomAlign;
+        int mAngleAlignOffset;
+        int mAngleValue;
+        int mAngleRange;
+        int mAngleOffset;
+        PIInterpolator mColor;
+        PIInterpolator mAlpha;
 
     public:
         // TODO: Implement
@@ -86,7 +173,11 @@ namespace Sexy
     class PITexture
     {
     public:
-        // TODO: Implement
+        std::string mName;
+        std::vector<SharedImageRef> mImageVector;
+        SharedImageRef mImageStrip;
+        int mNumCels;
+        bool mPadded;
 
     public:
         // TODO: Implement
@@ -140,14 +231,23 @@ namespace Sexy
         // TODO: Implement
     };
 
+    typedef std::vector<PIEmitterInstance> EmitterInstanceVector;
     class PILayer
     {
     public:
         PILayerDef *mLayerDef;
-        // TODO: Implement
+        EmitterInstanceVector mEmitterInstanceVector;
+        bool mVisible;
+        Color mColor;
+        DDImage* mBkgImage;
+        Point mBkgImgDrawOfs;
+        SexyMatrix3 mBkgTransform;
 
     public:
-        // TODO: Implement
+        PILayer();
+
+        PIEmitterInstance* GetEmitter(int theId);
+        PIEmitterInstance* GetEmitter(const std::string& theName = "");
 
         void SetVisible(bool visible);
     };
@@ -165,6 +265,121 @@ namespace Sexy
         // TODO: Implement
     };
 
+    class PIParticleGroup
+    {
+    public:
+        PIParticleInstance* mHead;
+        PIParticleInstance* mTail;
+        int mCount;
+        bool mIsSuperEmitter;
+        bool mWasEmitted;
+
+    public:
+        PIParticleGroup();
+        // TODO: Implement
+    };
+
+    class PIParticleDefInstance
+    {
+    public:
+        // TODO: Implement
+
+    public:
+        // TODO: Implement
+    };
+
+    typedef std::vector<PIParticleDefInstance> ParticleDefInstanceVector;
+    class PIEmitterBase
+    {
+    public:
+        ParticleDefInstanceVector mParticleDefInstanceVector;
+        PIParticleGroup mParticleGroup;
+    };
+
+    class PIEmitterInstance : public PIEmitterBase
+    {
+    public:
+        PIEmitterInstanceDef* mEmitterInstanceDef;
+        bool mWasActive;
+        bool mWithinLifeFrame;
+        ParticleDefInstanceVector mSuperEmitterParticleDefInstanceVector;
+        PIParticleGroup mSuperEmitterGroup;
+        ParticleDefInstanceVector mParticleDefInstanceVector;
+        PIParticleGroup mParticleGroup;
+        Color mTintColor;
+        SharedImageRef mMaskImage;
+        SexyTransform2D mTransform;
+        DPoint mOffset;
+        float mNumberScale;
+        bool mVisible;
+
+    public:
+        PIEmitterInstance();
+        void SetVisible(bool theVisible);
+    };
+
+    class PIParticleInstance
+    {
+    public:
+        enum
+        {
+            VARIATION_LIFE,
+            VARIATION_SIZE_X,
+            VARIATION_SIZE_Y,
+            VARIATION_VELOCITY,
+            VARIATION_WEIGHT,
+            VARIATION_SPIN,
+            VARIATION_MOTION_RAND,
+            VARIATION_BOUNCE,
+            VARIATION_ZOOM,
+            NUM_VARIATIONS,
+        };
+
+        PIParticleInstance* mPrev;
+        PIParticleInstance* mNext;
+        PIParticleDef* mParticleDef;
+        PIEmitter* mEmitterSrc;
+        int mNum;
+        PIFreeEmitterInstance* mParentFreeEmitter;
+        DPoint mPos;
+        DPoint mOrigPos;
+        DPoint mEmittedPos;
+        DPoint mLastEmitterPos;
+        DPoint mVel;
+        float mImgAngle;
+        float mVariationValues[9];
+        float mZoom;
+        float mSrcSizeXMult;
+        float mSrcSizeYMult;
+        float mGradientRand;
+        float mOrigEmitterAng;
+        int mAnimFrameRand;
+        Transform mTransform;
+        float mTransformScaleFactor;
+        int mImgIdx;
+        float mThicknessHitVariation;
+        float mTicks;
+        float mLife;
+        float mLifePct;
+        bool mHasDrawn;
+        uint mBkgColor;
+
+        static int mCount;
+
+    public:
+        PIParticleInstance();
+        ~PIParticleInstance();
+    };
+
+    class PIFreeEmitterInstance : public PIParticleInstance
+    {
+    public:
+        PIEmitterBase mEmitter;
+
+    public:
+        // TODO: Implement
+    };
+
     class PIEffect
     {
     public:
@@ -177,9 +392,12 @@ namespace Sexy
         std::string mDestFileName;
         MTRand mRand;
         Buffer mStartupState;
-
-        // TODO: Implement
-
+        uchar mBuf[1024];
+        int mBufTemp;
+        int mBufPos;
+        std::string mNotes;
+        int mFileIdx;
+        StringVector mStringVector;
         int mWidth;
         int mHeight;
         Color mBkgColor;
@@ -187,9 +405,7 @@ namespace Sexy
         int mFirstFrameNum;
         int mLastFrameNum;
         DDImage* mThumbnail;
-
-        // TODO: Implement
-
+        StringStringMap mNotesParams;
         PIEffectDef *mDef;
         std::vector<PILayer> mLayerVector;
         std::string mError;
@@ -197,9 +413,8 @@ namespace Sexy
         int mUpdateCnt;
         float mFrameNum;
         bool mIsNewFrame;
-
-        // TODO: Implement
-
+        ObjectPool<PIParticleInstance> mParticlePool;
+        ObjectPool<PIFreeEmitterInstance> mFreeEmitterPool;
         bool mHasEmitterTransform;
         bool mHasDrawTransform;
         bool mDrawTransformSimple;
@@ -221,7 +436,16 @@ namespace Sexy
         PIEffect(const PIEffect& thePIEffect);
         ~PIEffect();
 
+        void Deref();
+        bool Fail(const std::string& theError);
+
+        void Clear();
+
         bool LoadEffect(const std::string& thePath);
+
+        bool ExpectCmd(const std::string& theExpectedCmd);
+
+        void SetImageOpts(DDImage* theImage);
 
         void ResetAnim();
 
@@ -234,9 +458,28 @@ namespace Sexy
         PILayer* GetLayer(int theIndex);
         PILayer* GetLayer(const std::string& theName);
 
+        SharedImageRef GetImage(const std::string& theName, const std::string& theFilename);
+
+        std::string GetNotesParam(const std::string& theNote, const std::string& theParam);
+
         bool IsActive();
 
         void Update();
         void Draw(Graphics* g);
+
+        void* ReadBytes(void* theData, int theSize);
+        uchar ReadByte()  { return *(uchar*)ReadBytes(&mBufTemp, 1); }
+        short ReadShort() { return *(short*)ReadBytes(&mBufTemp, 2); }
+        int   ReadInt()   { return *(int*)ReadBytes(&mBufTemp, 4); }
+        float ReadFloat() { return *(float*)ReadBytes(&mBufTemp, 4); }
+        bool ReadBool() { return mIsPPF ? (ReadByte() != 0) : (ReadInt() != 0); }
+        std::string ReadString();
+        std::string ReadStringS();
+        void ReadValue2D(PIValue2D* theValue2D);
+        void ReadEPoint(PIValue2D* theValue2D);
+        void ReadValue(PIValue* theValue);
+        void ReadEmitterType(PIEmitter* theEmitter);
+
+        void WriteToCache();
     };
 }

@@ -253,8 +253,7 @@ bool Board::LoadGame()
 
 void Board::ConfigureBarEmitter()
 {
-    // TODO: Implement
-    /*int aX = S(ImgXOfs(IMAGE_INGAMEUI_BOTTOM_FRAME_BACK_ID) - 160);
+    int aX = S(ImgXOfs(IMAGE_INGAMEUI_BOTTOM_FRAME_BACK_ID) - 160);
     int aY = S(ImgYOfs(IMAGE_INGAMEUI_BOTTOM_FRAME_BACK_ID));
     double aWidth = IMAGE_INGAMEUI_BOTTOM_FRAME_BACK->GetCelWidth();
     double aHeight = IMAGE_INGAMEUI_BOTTOM_FRAME_BACK->GetCelHeight();
@@ -270,7 +269,7 @@ void Board::ConfigureBarEmitter()
     aDeflector.mPoints[2].mValuePoint2DVector[0].mValue.mX = 0.0;
     aDeflector.mPoints[2].mValuePoint2DVector[0].mValue.mY = aHeight;
     aDeflector.mPoints[3].mValuePoint2DVector[0].mValue.mX = aWidth;
-    aDeflector.mPoints[3].mValuePoint2DVector[0].mValue.mY = aHeight;*/
+    aDeflector.mPoints[3].mValuePoint2DVector[0].mValue.mY = aHeight;
 }
 
 bool Board::IsPieceSwapping(Piece* piece, bool includeIgnored, bool onlyCheckForwardSwaps)
@@ -472,8 +471,7 @@ void Board::StartMultiplierGemEffect(Piece *thePiece)
 
 void Board::StartLaserGemEffect(Piece *thePiece)
 {
-    // TODO: Implement
-    /*ParticleEffect* anEffect = new ParticleEffect(PIEFFECT_STARGEM);
+    ParticleEffect* anEffect = new ParticleEffect(PIEFFECT_STARGEM);
     anEffect->mPieceIdRel = thePiece->mId;
     anEffect->mPIEffect->mEmitAfterTimeline = true;
     anEffect->mDoDrawTransform = true;
@@ -482,9 +480,9 @@ void Board::StartLaserGemEffect(Piece *thePiece)
         anEffect->mPIEffect->GetLayer(i + 1)->SetVisible(i == thePiece->mColor);
     anEffect->mPIEffect->GetLayer("Top")->SetVisible(false);
 
-    PIEmitter* anEmitter = anEffect->mPIEffect->GetLayer(thePiece->mColor + 1)->GetEmitter("Stars");
+    PIEmitterInstance *anEmitter = anEffect->mPIEffect->GetLayer(thePiece->mColor + 1)->GetEmitter("Stars");
     if (anEmitter != nullptr)
-        anEmitter->mVisible = false;
+        anEmitter->SetVisible(false);
     mPreFXManager->AddEffect(anEffect);
 
     anEffect = new ParticleEffect(PIEFFECT_STARGEM);
@@ -496,8 +494,8 @@ void Board::StartLaserGemEffect(Piece *thePiece)
 
     anEmitter = anEffect->mPIEffect->GetLayer(thePiece->mColor + 1)->GetEmitter("Glow");
     if (anEmitter != nullptr)
-        anEmitter->mVisible = false;
-    mPostFXManager->AddEffect(anEffect);*/
+        anEmitter->SetVisible(false);
+    mPostFXManager->AddEffect(anEffect);
 }
 
 void Board::StartBoostGemEffect(Piece *thePiece)
@@ -3479,8 +3477,7 @@ void Board::UpdateCountPopups()
 
 void Board::UpdateBar()
 {
-    // TODO: Implement
-    /*float aLevelPct = GetLevelPct();
+    float aLevelPct = GetLevelPct();
     float aDiff = aLevelPct - mLevelBarPct;
     if (aDiff <= 0.0f)
         mLevelBarPct = max(aDiff * 0.05f + mLevelBarPct - 0.0001f, aLevelPct);
@@ -3508,7 +3505,7 @@ void Board::UpdateBar()
     {
         mLevelBarWarning.SetCurve("b;0,1,0.02,1,####    {~###     &####");
         mLevelBarWarning.SetMode(1);
-    }*/
+    }
 }
 
 void Board::EncodeSpeedBonus()
@@ -5538,8 +5535,7 @@ void Board::DrawFrame(Graphics *g)
 
 void Board::DrawBar(Graphics *g)
 {
-    // TODO: Implement
-    /*g->SetColorizeImages(true);
+    g->SetColorizeImages(true);
     double anAlpha = pow((double)GetAlpha(), 4.0);
     g->SetColor(Color(255, 255, 255, (int)(GetAlpha() * 255.0f)));
 
@@ -5579,7 +5575,7 @@ void Board::DrawBar(Graphics *g)
     PIEFFECT_LEVELBAR->Draw(g);
     PIEFFECT_LEVELBAR->mDrawTransform = aTrans;
     g->SetColor(Color(255, 255, 0));
-    g->SetClipRect(anOldClip);*/
+    g->SetClipRect(anOldClip);
 }
 
 void Board::DrawGameElements(Graphics *g)

@@ -139,6 +139,14 @@ Color Color::FAlpha(float theAlpha)
     return Color(255, 255, 255, (int)(theAlpha * 255.0));
 }
 
+Color Color::FromInt(ulong theColor)
+{
+    return Color((theColor >> 16) & 0xFF,
+                 (theColor >> 8) & 0xFF,
+                 theColor & 0xFF,
+                 (theColor >> 24) & 0xFF);
+}
+
 ulong Color::ToInt() const
 {
     return (mAlpha << 24) | (mRed << 16) | (mGreen << 8) | (mBlue);

@@ -38,6 +38,8 @@ target_sources(${PROJECT_NAME} PRIVATE
     DialogButton.h
     HyperlinkWidget.cpp
     HyperlinkWidget.h
+    ObjectPool.cpp
+    ObjectPool.h
     SEHCatcher.cpp
     SEHCatcher.h
     SharedImage.cpp
@@ -61,6 +63,8 @@ target_sources(${PROJECT_NAME} PRIVATE
     CurvedVal.h
     SexyMath.cpp
     SexyMath.h
+    Bezier.cpp
+    Bezier.h
     SexyMatrix.cpp
     SexyMatrix.h
     BSpline.cpp

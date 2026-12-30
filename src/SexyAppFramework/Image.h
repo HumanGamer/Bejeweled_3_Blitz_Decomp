@@ -90,6 +90,8 @@ namespace Sexy
 
         virtual MemoryImage* AsMemoryImage() { return nullptr; }
 
+        void AddImageFlags(ImageFlags theFlags);
+
         // TODO: Implement
     };
 }

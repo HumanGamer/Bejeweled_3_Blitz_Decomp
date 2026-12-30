@@ -75,6 +75,11 @@ Rect Image::GetCelRect(int theCol, int theRow)
     return Rect(x, y, w, h);
 }
 
+void Image::AddImageFlags(ImageFlags theFlags)
+{
+    mImageFlags |= theFlags;
+}
+
 AnimInfo::AnimInfo()
 {
     mAnimType = AnimType_None;

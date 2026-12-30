@@ -45,6 +45,7 @@ namespace Sexy
         Color operator*(float theAlphaMult) const;
 
         static Color FAlpha(float theAlpha);
+        static Color FromInt(ulong theColor);
     };
 
     bool operator==(const Color& theColor1, const Color& theColor2);
