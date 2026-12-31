@@ -351,6 +351,34 @@ PopAnim::PopAnim(const PopAnim &thePopAnim)
     mMainAnimDef->mRefCount++;
 }
 
+PopAnim *PopAnim::Duplicate()
+{
+    return new PopAnim(*this);
+}
+
+bool PopAnim::IsActive()
+{
+    return mAnimRunning || HasParticles(mMainSpriteInst);
+}
+
+bool PopAnim::HasParticles(PASpriteInst *theSpriteInst)
+{
+    if (theSpriteInst == nullptr)
+        return false;
+
+    if (!theSpriteInst->mParticleEffectVector.empty())
+        return true;
+
+    for (int i = 0; i < (int)theSpriteInst->mChildren.size(); i++)
+    {
+        PASpriteInst* aChildInst = theSpriteInst->mChildren[i].mSpriteInst;
+        if (aChildInst != nullptr && HasParticles(aChildInst))
+            return true;
+    }
+
+    return false;
+}
+
 bool PopAnim::Fail(const std::string &theError)
 {
     mError = theError;

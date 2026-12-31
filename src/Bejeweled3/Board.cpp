@@ -5077,13 +5077,19 @@ void Board::DrawPieceShadow(Graphics* g, Piece* thePiece)
     g->SetColorizeImages(true);
     g->SetColor(Color(255, 255, 255, (int)(thePiece->mAlpha.GetOutVal() * 255.0 * GetPieceAlpha())));
 
-    if (thePiece->IsFlagSet(Piece::PIECEFLAG_POINT_MULTIPLIER) || (uint)thePiece->mColor <= 6
-        || thePiece->IsFlagSet(Piece::PIECEFLAG_LASER))
+    if (thePiece->IsFlagSet(Piece::PIECEFLAG_POINT_MULTIPLIER))
     {
         int aCel = (int)min(IMAGE_GEMS_RED->GetCelCount() * thePiece->mRotPct,
                             (float)(IMAGE_GEMS_RED->GetCelCount() - 1));
-        g->DrawImageCel(*(Image**)gResources[IMAGE_GEMSSHADOW_RED_ID + thePiece->mColor],
-                        S(anOfsX), S(anOfsY), aCel);
+        gGR->DrawImageCel(g, *(Image**)gResources[IMAGE_GEMSSHADOW_RED_ID + thePiece->mColor],
+                          S(anOfsX), S(anOfsY), aCel);
+    }
+    else if ((uint)thePiece->mColor <= 6 || thePiece->IsFlagSet(Piece::PIECEFLAG_LASER))
+    {
+        int aCel = (int)min(IMAGE_GEMS_RED->GetCelCount() * thePiece->mRotPct,
+                            (float)(IMAGE_GEMS_RED->GetCelCount() - 1));
+        gGR->DrawImageCel(g, *(Image**)gResources[IMAGE_GEMSSHADOW_RED_ID + thePiece->mColor],
+                          S(anOfsX), S(anOfsY), aCel);
     }
     else if (thePiece->IsFlagSet(Piece::PIECEFLAG_DRAGONSTONE))
     {
@@ -8543,11 +8549,11 @@ void Board::DrawPointMultiplier(Graphics *g, bool front)
 
         g->PushState();
         if (mTimeExpired)
-            g->SetScale(0.292f, 0.292f, (float)aX, (float)aY);
+            gGR->SetScale(g, 0.292f, 0.292f, (float)aX, (float)aY);
         else if (mPointMultScale.GetOutVal() != 1.0)
         {
             float aScale = (float)mPointMultScale.GetOutVal();
-            g->SetScale(aScale, aScale, (float)aX, (float)aY);
+            gGR->SetScale(g, aScale, aScale, (float)aX, (float)aY);
         }
 
         Color aColor = mPointMultColor;
@@ -8558,14 +8564,14 @@ void Board::DrawPointMultiplier(Graphics *g, bool front)
         aColor.mAlpha = (int)(GetPieceAlpha() * 255.0 * (1.0 - mSlideUIPct.GetOutVal())
                               * mPointMultAlpha.GetOutVal() * (1.0 - mPointMultTextMorph.GetOutVal()) * 0.5);
         g->SetColor(aColor);
-        g->DrawImageCel(IMAGE_MULTIPLIER_LARGE_BACK,
+        gGR->DrawImageCel(g, IMAGE_MULTIPLIER_LARGE_BACK,
                         aX - IMAGE_MULTIPLIER_LARGE_BACK->GetCelWidth() / 2,
                         aY - IMAGE_MULTIPLIER_LARGE_BACK->GetCelHeight() / 2, mPointMultiplier - 1);
 
         aColor.mAlpha = (int)(GetPieceAlpha() * 255.0 * (1.0 - mSlideUIPct.GetOutVal())
                               * (1.0 - mPointMultTextMorph.GetOutVal()));
         g->SetColor(aColor);
-        g->DrawImageCel(IMAGE_MULTIPLIER_LARGE_FRONT,
+        gGR->DrawImageCel(g, IMAGE_MULTIPLIER_LARGE_FRONT,
                         aX - IMAGE_MULTIPLIER_LARGE_BACK->GetCelWidth() / 2,
                         aY - IMAGE_MULTIPLIER_LARGE_BACK->GetCelHeight() / 2, mPointMultiplier - 1);
         g->PopState();

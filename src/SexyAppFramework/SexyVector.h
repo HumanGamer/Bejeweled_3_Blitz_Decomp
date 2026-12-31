@@ -101,6 +101,12 @@ namespace Sexy
         // TODO: Implement
     };
 
+    class SexyVertex2DDT : public SexyVertex2D
+    {
+    public:
+        float u2, v2;
+    };
+
     class SexyVertex3D : public SexyVertex
     {
     public:

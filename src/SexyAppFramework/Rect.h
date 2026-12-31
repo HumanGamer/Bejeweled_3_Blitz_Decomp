@@ -106,4 +106,5 @@ namespace Sexy
 
     typedef TRect<int> Rect;
     typedef TRect<float> FRect;
+    typedef TRect<double> DRect;
 }

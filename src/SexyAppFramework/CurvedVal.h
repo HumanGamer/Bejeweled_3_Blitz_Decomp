@@ -130,6 +130,8 @@ namespace Sexy
         bool HasBeenTriggered();
         bool IsDoingCurve();
 
+        operator double() { return GetOutVal(); }
+
         typedef std::map<std::string, CurveCacheRecord> CurveCacheMap;
         static CurveCacheMap mCurveCacheMap;
     };

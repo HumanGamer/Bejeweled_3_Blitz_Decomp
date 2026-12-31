@@ -1391,6 +1391,10 @@ Graphics3D::Graphics3D(Graphics *theGraphics, RenderDevice3D *theRenderDevice, c
     mRenderDevice = theRenderDevice;
 }
 
+void Graphics3D::ClearColorBuffer(const Color &theColor)
+{
+    // TODO: Implement
+}
 
 void Graphics3D::ClearMask()
 {

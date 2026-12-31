@@ -338,6 +338,7 @@ namespace Sexy
         Graphics3D(Graphics* theGraphics, RenderDevice3D* theRenderDevice, const HRenderContext& theContext);
 
         // TODO: Implement
+        void ClearColorBuffer(const Color& theColor);
 
         void ClearMask();
         void SetBackfaceCulling(bool cullClockwise, bool cullCounterClockwise);

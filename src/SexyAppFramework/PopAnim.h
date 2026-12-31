@@ -137,7 +137,7 @@ namespace Sexy
         int mRefCount;
 
     public:
-        PopAnimDef() : mRefCount(0) {}
+        PopAnimDef() : mMainSpriteDef(nullptr), mRefCount(0) {}
         ~PopAnimDef() { delete mMainSpriteDef; }
     };
 
@@ -216,6 +216,12 @@ namespace Sexy
         PopAnim(int theId, PopAnimListener* theListener);
         PopAnim(const PopAnim& thePopAnim);
 
+        PopAnim* Duplicate();
+
+        bool IsActive();
+
+        bool HasParticles(PASpriteInst* theSpriteInst);
+
         // TODO: Implement
 
         bool Fail(const std::string& theError);
@@ -232,7 +238,7 @@ namespace Sexy
         void ResetAnim();
 
         bool Play(int theFrameNum = 0, bool resetAnim = false); // TODO: Figure out folded bool
-        bool Play(const std::string& theFrameLabel, bool resetAnim);
+        bool Play(const std::string& theFrameLabel, bool resetAnim = false);
 
         void DoFramesHit(PASpriteInst* theSpriteInst, PAObjectPos* theObjectPos);
 

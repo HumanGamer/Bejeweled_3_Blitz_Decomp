@@ -4,9 +4,11 @@
 #include <Widget.h>
 
 #include "CurvedVal.h"
+#include "SharedRenderTarget.h"
 
 namespace Sexy
 {
+    class DDImage;
     class PopAnim;
     class Piece;
     class PIEffect;
@@ -15,23 +17,54 @@ namespace Sexy
     class Effect;
     class DistortEffect;
 
+    typedef std::multimap<int, Effect*> EffectMap;
+    typedef std::list<DistortEffect> DistortEffectList;
     class EffectsManager : public Widget
     {
     public:
-        // TODO: Implement
+        Board* mBoard;
+        EffectMap mEffectMap;
+        DistortEffectList mDistortEffectList;
+        bool mApplyBoardTransformToDraw;
+        bool mDisableMask;
+        bool mDoDistorts;
+        bool mIs3d;
+        SharedRenderTarget mHeightImageSharedRT;
+        DDImage* mHeightImage;
+        bool mHeightImageUsed;
+        bool mHeightImageDirty;
+        bool mRewindEffect;
         float mAlpha;
 
     public:
-        EffectsManager(Board* board);
-        // TODO: Implement
-        void AddEffect(Effect* theEffect);
-        // TODO: Implement
-        DistortEffect* AddHeatwave(float x, float y, float theScale);
-        // TODO: Implement
-        void FreePieceEffect(int thePieceId);
-        // TODO: Implement
+        EffectsManager(Board* theBoard);
+        ~EffectsManager() override;
+
         void Clear();
-        // TODO: Implement
+
+        void AddEffect(Effect* theEffect);
+        void FreePieceEffect(int thePieceId);
+
+        void AddedToManager(WidgetManager *theWidgetManager) override;
+        void Update() override;
+
+        void DrawOverlay(Graphics *g) override;
+        void DoDraw(Graphics* g, bool isOverlay);
+        void Draw(Graphics *g) override;
+        void BltDouble(Graphics* g, Image* theImage, const DRect& theDestRect, const Color& theColor, float theDestScale);
+        void BltDoubleFromSrcRect(Graphics* g, Image* theImage, const DRect& theDestRect, const DRect& theSrcRect, const Color& theColor, float theDestScale);
+        void RenderDistortEffects(Graphics* g);
+
+        void AddSteamExplosion(float theX, float theY, Color theColor);
+        DistortEffect* AddHeatwave(float theX, float theY, float theScale);
+        void CreateDistortionMap();
+        void ClearDistortionMap(Graphics* g);
+
+        bool IsEmpty();
+        Effect* AllocEffect(int theType);
+        void FreeEffect(Effect* theEffect);
+
+        DDImage* GetHeightImage();
     };
 
     class Effect
@@ -123,6 +156,9 @@ namespace Sexy
 
         void Update() override;
         void Draw(Graphics *g) override;
+
+        void SetEmitAfterTimeline(bool theEmitAfterTimeline);
+        void Stop();
     };
 
     class CoinFlyEffect : public Effect
@@ -152,6 +188,7 @@ namespace Sexy
 
         void Play();
         void Play(std::string theComposition);
+        void Stop();
 
         void Update() override;
         void Draw(Graphics *g) override;
@@ -175,6 +212,7 @@ namespace Sexy
         CurvedVal mRadius;
 
     public:
+        DistortEffect();
         // TODO: Implement
     };
 }

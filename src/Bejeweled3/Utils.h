@@ -28,7 +28,8 @@ namespace Sexy
         static Color ColorLerp(Color theColor1, Color theColor2, float theT);
 
         static void DrawImageCentered(Graphics* g, Image* theImage, float theX, float theY, int theJust, float theScaleX, float theScaleY);
-
+        static void MyDrawImageRotated(Graphics* g, Image* theImage, const Rect& theSrcRect, float theX, float theY, double theRot, float theScaleX, float theScaleY);
+        static void MyDrawImageRotated(Graphics* g, Image* theImage, float theX, float theY, double theRot, float theScaleX, float theScaleY);
         // TODO: Implement
     };
 }
