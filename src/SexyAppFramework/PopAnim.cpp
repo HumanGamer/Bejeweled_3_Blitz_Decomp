@@ -1726,10 +1726,10 @@ bool PopAnim::Load_LoadPam(const std::string &theFileName)
         }
         else
         {
-            anImage->mTransform.mMatrix.m00 = aBuffer.ReadLong() / 65536 * 20;
-            anImage->mTransform.mMatrix.m01 = aBuffer.ReadLong() / 65536 * 20;
-            anImage->mTransform.mMatrix.m10 = aBuffer.ReadLong() / 65536 * 20;
-            anImage->mTransform.mMatrix.m11 = aBuffer.ReadLong() / 65536 * 20;
+            anImage->mTransform.mMatrix.m00 = aBuffer.ReadLong() / (65536.0 * 20.0);
+            anImage->mTransform.mMatrix.m01 = aBuffer.ReadLong() / (65536.0 * 20.0);
+            anImage->mTransform.mMatrix.m10 = aBuffer.ReadLong() / (65536.0 * 20.0);
+            anImage->mTransform.mMatrix.m11 = aBuffer.ReadLong() / (65536.0 * 20.0);
         }
         anImage->mTransform.mMatrix.m02 = aBuffer.ReadShort() / 20.0;
         anImage->mTransform.mMatrix.m12 = aBuffer.ReadShort() / 20.0;
