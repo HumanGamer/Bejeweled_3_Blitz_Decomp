@@ -172,6 +172,7 @@ namespace Sexy
 
     public:
         CoinFlyEffect(int theCounter, Piece* thePiece); // TODO: theCounter was optimized out
+        ~CoinFlyEffect() override;
         void Update() override;
         void Draw(Graphics *g) override;
     };
@@ -213,6 +214,5 @@ namespace Sexy
 
     public:
         DistortEffect();
-        // TODO: Implement
     };
 }

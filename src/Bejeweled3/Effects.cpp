@@ -5,6 +5,7 @@
 #include "Piece.h"
 #include "Board.h"
 #include "DDImage.h"
+#include "FacebookWidget.h"
 #include "GraphicsRecorder.h"
 #include "WidgetManager.h"
 #include "MemoryImage.h"
@@ -967,17 +968,92 @@ void ParticleEffect::Stop()
 CoinFlyEffect::CoinFlyEffect(int theCounter, Piece *thePiece) // TODO: theCounter was optimized out
     : Effect(TYPE_CUSTOMCLASS)
 {
-    // TODO: Implement
+	mDAlpha = 0.0f;
+
+	mTransPct.SetCurve("b+0,1,0.01,1,#### 0####    C~###    P~###");
+	mCurvedScale.SetCurve("b+0,1,0.01,1,P### ~~###      QPoi: O:###", &mTransPct);
+	mSinkPct.SetCurve("b+1,-1,0.01,1,P### %m###  kP###~?###     4####", &mTransPct);
+	mCurvedAlpha.SetCurve("b+0,1,0.01,1,~###        Q~### O####", &mTransPct);
+
+	if (thePiece != nullptr)
+	{
+		mX = mOrigX = thePiece->mX + 64.0f;
+		mY = mOrigY = thePiece->mY + 64.0f;
+		mRotPct = thePiece->mRotPct;
+	}
+	else
+	{
+		mX = mOrigX = 240.0f;
+		mY = mOrigY = 260.0f;
+		mRotPct = 0.0f;
+		mSinkPct.SetCurve("b+1,-1,0.01,1,P###         ~####", &mTransPct);
+	}
 }
+
+CoinFlyEffect::~CoinFlyEffect() = default;
 
 void CoinFlyEffect::Update()
 {
-    // TODO: Implement
+	mCurvedAlpha.IncInVal();
+	mCurvedScale.IncInVal();
+
+	mX = mOrigX - (mOrigX - 240.0) * mTransPct;
+	mY = mOrigY - (mOrigY - 570.0) * mTransPct;
+
+	mRotPct += 0.04f;
+	if (mRotPct >= 1.0f)
+		mRotPct -= 1.0f;
+
+	mTransPct.IncInVal();
+	mSinkPct.IncInVal();
+
+	if (mTransPct.HasBeenTriggered())
+	{
+		mDeleteMe = true;
+		mFXManager->mBoard->DepositCoin();
+	}
+
+	if (gApp->mFacebookWidget->mLoggedIn)
+		gApp->mCoinImage = IMAGE_COIN_GOLD;
+	else
+		gApp->mCoinImage = IMAGE_COIN_SILVER;
 }
 
 void CoinFlyEffect::Draw(Graphics *g)
 {
-    // TODO: Implement
+	Transform aTrans;
+	aTrans.Scale(mCurvedScale, mCurvedScale);
+
+	mSinkPct.GetOutVal();
+
+	int aFrame = (int)(mRotPct * 20.0);
+
+	g->PushState();
+	g->SetColorizeImages(true);
+
+	int aGlow = (int)(mCurvedAlpha * 96.0);
+	g->SetDrawMode(1);
+	g->SetColor(Color(aGlow, aGlow, aGlow));
+	g->SetDrawMode(0);
+
+	g->SetColor(Color::White);
+	g->mColor.mAlpha = (int)(mCurvedAlpha * 255.0);
+	g->SetDrawMode(0);
+
+	float aY = S(mY);
+	int aSinkDist = S(150);
+	double aSinkPct = mSinkPct;
+	float aX = S(mX);
+
+	Image* aCoinImage = gApp->mCoinImage;
+	Rect aSrcRect(
+		(aFrame % aCoinImage->mNumCols) * aCoinImage->GetCelWidth(),
+		(aFrame / aCoinImage->mNumCols) * aCoinImage->GetCelHeight(),
+		aCoinImage->GetCelWidth(),
+		aCoinImage->GetCelHeight());
+
+	g->DrawImageTransform(aCoinImage, aTrans, aSrcRect, aX, aY + aSinkPct * aSinkDist);
+	g->PopState();
 }
 
 PopAnimEffect::PopAnimEffect(PopAnim *thePopAnim)
