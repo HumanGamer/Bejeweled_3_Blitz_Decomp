@@ -36,6 +36,9 @@
 
 using namespace Sexy;
 
+// TODO: This fix was put here because the frame always flashes in Bejeweled Blitz if it's untimed, this fix is not in the original binary, but may be in Bejeweled 3
+#define FIX_UNTIMED
+
 // Explosion bookkeeping used by ExplodeAt and ExplodeAtHelper
 static int gExplodeCount = 0;
 static int gShardCount = 0;
@@ -3501,6 +3504,11 @@ void Board::UpdateBar()
 
     CheckLevelBar();
 
+#ifdef FIX_UNTIMED
+    if (GetTimeLimit() == 0)
+        return;
+#endif
+
     if (GetTicksLeft() < 1000 && !mLevelBarWarning.IsInitialized())
     {
         mLevelBarWarning.SetCurve("b;0,1,0.02,1,####    {~###     &####");
@@ -5507,6 +5515,11 @@ void Board::DrawFrame(Graphics *g)
     g->DrawImage(IMAGE_INGAMEUI_BOTTOM_FRAME,
                  S(ImgXOfs(IMAGE_INGAMEUI_BOTTOM_FRAME_ID) - 160),
                  S(ImgYOfs(IMAGE_INGAMEUI_BOTTOM_FRAME_ID)));
+
+#ifdef FIX_UNTIMED
+    if (GetTimeLimit() == 0)
+        return;
+#endif
 
     // Pulsing glow during the last 10 seconds
     int aTicksLeft = GetTicksLeft();
