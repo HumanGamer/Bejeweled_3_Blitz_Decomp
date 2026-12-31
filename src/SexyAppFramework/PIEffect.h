@@ -323,6 +323,8 @@ namespace Sexy
         std::map<int, int> mEmitterRefMap;
 
     public:
+        PIEffectDef();
+        ~PIEffectDef();
         // TODO: Implement
     };
 

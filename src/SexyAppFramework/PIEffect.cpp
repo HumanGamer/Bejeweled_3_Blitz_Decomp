@@ -371,6 +371,20 @@ void PILayer::SetVisible(bool theVisible)
     mVisible = theVisible;
 }
 
+PIEffectDef::PIEffectDef()
+{
+    mRefCount = 1;
+}
+
+PIEffectDef::~PIEffectDef()
+{
+    for (int i = 0; i < (int)mEmitterVector.size(); i++)
+        delete mEmitterVector[i];
+
+    for (int i = 0; i < (int)mTextureVector.size(); i++)
+        delete mTextureVector[i];
+}
+
 PIParticleGroup::PIParticleGroup()
 {
     mIsSuperEmitter = false;
