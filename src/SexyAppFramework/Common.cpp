@@ -34,6 +34,11 @@ void Sexy::SRand(ulong theSeed)
 	gMTRand.SRand(theSeed);
 }
 
+float Sexy::DegToRad(float theDeg)
+{
+	return (float)(theDeg * SEXY_PI_SHORT / 180.0);
+}
+
 std::string Sexy::vformat(const char* fmt, va_list argPtr)
 {
 	// TODO: Copied from PopcapFramework 1.3, needs to be verified against decomp

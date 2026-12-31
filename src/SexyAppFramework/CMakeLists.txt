@@ -65,6 +65,8 @@ target_sources(${PROJECT_NAME} PRIVATE
     SexyMath.h
     Bezier.cpp
     Bezier.h
+    PolyDivide.cpp
+    PolyDivide.h
     SexyMatrix.cpp
     SexyMatrix.h
     BSpline.cpp

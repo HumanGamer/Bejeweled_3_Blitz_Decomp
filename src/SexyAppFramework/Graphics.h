@@ -8,6 +8,7 @@
 
 namespace Sexy
 {
+    class TriVertex;
     class RenderEffectDefinition;
     class RenderEffect;
     class D3DObject;
@@ -41,6 +42,8 @@ namespace Sexy
             DWORD mHandleDword;
             void* mHandlePtr;
         };
+
+        HRenderContext(DWORD theHandle) { mHandleDword = theHandle; }
     };
 
     class GraphicsState
@@ -87,10 +90,16 @@ namespace Sexy
         Graphics3D* mGraphics3D;
         Edge* mPFActiveEdgeList;
         int mPFNumActiveEdges;
+        static const Point* mPFPoints;
         int mPFNumVertices;
         GraphicsStateList mStateStack;
 
     protected:
+        static int PFCompareInd(const void* u, const void* v);
+        static int PFCompareActive(const void* u, const void* v);
+        void PFDelete(int i);
+        void PFInsert(int i, int y);
+
         void InitRenderInfo(const Graphics* theGraphics);
 
         void CalcFinalColor();
@@ -138,7 +147,11 @@ namespace Sexy
         void ClearRect(const Rect& theRect);
         void DrawString(const SexyString& theString, int theX, int theY);
 
-        // TODO: Implement
+    private:
+        bool DrawLineClipHelper(double* theStartX, double* theStartY, double *theEndX, double* theEndY);
+    public:
+        void DrawLine(int theStartX, int theStartY, int theEndX, int theEndY);
+        void PolyFill(const Point *theVertexList, int theNumVertices, bool convex = false);
 
         void DrawImage(Image* theImage, int theX, int theY);
         void DrawImage(Image* theImage, int theX, int theY, const Rect& theSrcRect);
@@ -160,11 +173,11 @@ namespace Sexy
         void DrawImageMatrix(Image* theImage, const SexyMatrix3 &theMatrix, const Rect &theSrcRect, float x = 0, float y = 0);
         void DrawImageTransform(Image* theImage, const Transform &theTransform, float x = 0, float y = 0);
         void DrawImageTransform(Image* theImage, const Transform &theTransform, const Rect &theSrcRect, float x = 0, float y = 0);
-
         void DrawImageTransformF(Image* theImage, const Transform &theTransform, float x = 0, float y = 0);
         void DrawImageTransformF(Image* theImage, const Transform &theTransform, const Rect &theSrcRect, float x = 0, float y = 0);
-
-        // TODO: Implement
+        void DrawTriangleTex(Image *theTexture, const SexyVertex2D &v1, const SexyVertex2D &v2, const SexyVertex2D &v3);
+        void DrawTrianglesTex(Image *theTexture, const SexyVertex2D theVertices[][3], int theNumTriangles);
+        void DrawTrianglesTex(Image *theTexture, const SexyVertex2D theVertices[][3], int theNumTriangles, const Color &theColor, int theDrawMode, float theTransX, float theTransY, bool blend, const Rect *theClipRect);
 
         void DrawImageCel(Image* theImageStrip, int theX, int theY, int theCel);
         void DrawImageCel(Image* theImageStrip, const Rect& theDestRect, int theCel);
@@ -195,6 +208,8 @@ namespace Sexy
 
         void PushColorMult();
         void PopColorMult();
+
+        const Color& GetFinalColor() { return !mPushedColorVector.empty() ? mFinalColor : mColor; }
 
         // TODO: Implement
 

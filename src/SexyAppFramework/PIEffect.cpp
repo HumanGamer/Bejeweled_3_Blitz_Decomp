@@ -4,8 +4,59 @@
 #include "DDImage.h"
 #include "PakInterface.h"
 #include "PerfTimer.h"
+#include "PolyDivide.h"
 
 using namespace Sexy;
+
+static ulong InterpColor(ulong theColor1, ulong theColor2, float theLerp)
+{
+    if (theLerp == 0.0f)
+        return theColor1;
+
+    float t = max(theLerp, 0.0f);
+    double anInvT = 1.0 - t;
+
+    double anAlpha = min((theColor2 & 0xFF000000) * t + (theColor1 & 0xFF000000) * anInvT, 4278190080.0);
+    double aRed = min((theColor2 & 0x00FF0000) * t + (theColor1 & 0x00FF0000) * anInvT, 16711680.0);
+    double aGreen = min((theColor2 & 0x0000FF00) * t + (theColor1 & 0x0000FF00) * anInvT, 65280.0);
+    double aBlue = min((theColor2 & 0x000000FF) * t + (theColor1 & 0x000000FF) * anInvT, 255.0);
+
+    return ((ulong)anAlpha & 0xFF000000) | ((ulong)aRed & 0x00FF0000)
+        | ((ulong)aGreen & 0x0000FF00) | ((ulong)aBlue & 0x000000FF);
+}
+
+int PIInterpolator::GetValueAt(float theTime)
+{
+    if (mInterpolatorPointVector.size() == 1)
+        return mInterpolatorPointVector[0].mValue;
+
+    // theTime is a fraction of the span from the first keyframe to the last
+    float aTime = mInterpolatorPointVector.front().mTime
+        + (mInterpolatorPointVector.back().mTime - mInterpolatorPointVector.front().mTime) * theTime;
+
+    for (int i = 1; i < (int)mInterpolatorPointVector.size(); i++)
+    {
+        PIInterpolatorPoint* aPrevPoint = &mInterpolatorPointVector[i - 1];
+        PIInterpolatorPoint* aPoint = &mInterpolatorPointVector[i];
+
+        if ((aPrevPoint->mTime <= aTime && aPoint->mTime >= aTime)
+            || i == (int)mInterpolatorPointVector.size() - 1)
+        {
+            float aLerp = min((aTime - aPrevPoint->mTime) / (aPoint->mTime - aPrevPoint->mTime), 1.0);
+            return InterpColor(aPrevPoint->mValue, aPoint->mValue, aLerp);
+        }
+    }
+
+    return 0;
+}
+
+int PIInterpolator::GetKeyframeNum(int theIdx)
+{
+    if (mInterpolatorPointVector.empty())
+        return 0;
+
+    return mInterpolatorPointVector[theIdx % mInterpolatorPointVector.size()].mValue;
+}
 
 float PIValue::GetValueAt(float theTime, float theDefault)
 {
@@ -126,7 +177,7 @@ void PIValue::QuantizeCurve()
     float aLastValue;
     int i = 0;
 
-    TPoint<double> aPoint = mBezier.Evaluate(aCurveT);
+    DPoint aPoint = mBezier.Evaluate(aCurveT);
     int aPos = (int)((aPoint.mX - aFirstTime) / aSpan * 255.0 + 0.5);
 
     do
@@ -175,6 +226,42 @@ void PIValue::QuantizeCurve()
     }
 }
 
+float PIValue::GetNextKeyframeTime(float theTime)
+{
+    for (int i = 0; i < (int)mValuePointVector.size(); i++)
+    {
+        PIValuePoint* aPoint = &mValuePointVector[i];
+        if (aPoint->mTime >= theTime)
+            return aPoint->mTime;
+    }
+
+    return 0.0f;
+}
+
+float PIValue::GetLastKeyframe(float theTime)
+{
+    for (int i = (int)mValuePointVector.size() - 1; i >= 0; i--)
+    {
+        PIValuePoint* aPoint = &mValuePointVector[i];
+        if (aPoint->mTime <= theTime)
+            return aPoint->mValue;
+    }
+
+    return 0.0f;
+}
+
+float PIValue::GetLastKeyframeTime(float theTime)
+{
+    for (int i = (int)mValuePointVector.size() - 1; i >= 0; i--)
+    {
+        PIValuePoint* aPoint = &mValuePointVector[i];
+        if (aPoint->mTime <= theTime)
+            return aPoint->mTime;
+    }
+
+    return 0.0f;
+}
+
 DPoint PIValue2D::GetValueAt(float theTime)
 {
     if (theTime == mLastTime)
@@ -211,6 +298,45 @@ DPoint PIValue2D::GetValueAt(float theTime)
     }
 
     return mLastPoint;
+}
+
+DPoint PIValue2D::GetVelocityAt(float theTime)
+{
+    if (theTime != mLastVelocityTime)
+    {
+        mLastVelocityTime = theTime;
+
+        if (mValuePoint2DVector.size() <= 1)
+            return DPoint(0, 0);
+
+        if (mBezier.IsInitialized())
+        {
+            mLastVelocity = mBezier.Velocity(theTime, false); // TODO: Folded bool
+        }
+        else
+        {
+            bool found = false;
+            for (int i = 1; i < (int)mValuePoint2DVector.size(); i++)
+            {
+                PIValuePoint2D* aPrevPoint = &mValuePoint2DVector[i - 1];
+                PIValuePoint2D* aPoint = &mValuePoint2DVector[i];
+
+                if ((aPrevPoint->mTime <= theTime && aPoint->mTime >= theTime)
+                    || i == (int)mValuePoint2DVector.size() - 1)
+                {
+                    mLastVelocity = aPoint->mValue - aPrevPoint->mValue;
+                    found = true;
+                    break;
+                }
+            }
+
+            // Can't be reached, since size() >= 2 here, but the exe has it.
+            if (!found)
+                mLastVelocity = DPoint(0, 0);
+        }
+    }
+
+    return mLastVelocity;
 }
 
 PILayer::PILayer()
@@ -252,6 +378,14 @@ PIParticleGroup::PIParticleGroup()
     mHead = nullptr;
     mTail = nullptr;
     mCount = 0;
+}
+
+void PIParticleDefInstance::Reset()
+{
+    mNumberAcc = 0.0f;
+    mCurNumberVariation = 0.0f;
+    mParticlesEmitted = 0;
+    mTicks = 0;
 }
 
 PIEmitterInstance::PIEmitterInstance()
@@ -1031,7 +1165,68 @@ void PIEffect::SetImageOpts(DDImage *theImage)
 
 void PIEffect::ResetAnim()
 {
-    // TODO: Implement
+    mFrameNum = 0.0f;
+
+    for (int aLayerIdx = 0; aLayerIdx < (int)mDef->mLayerDefVector.size(); aLayerIdx++)
+    {
+        PILayerDef* aLayerDef = &mDef->mLayerDefVector[aLayerIdx];
+        PILayer* aLayer = &mLayerVector[aLayerIdx];
+
+        for (int anEmitterIdx = 0; anEmitterIdx < (int)aLayer->mEmitterInstanceVector.size(); anEmitterIdx++)
+        {
+            PIEmitterInstanceDef* anEmitterInstanceDef = &aLayerDef->mEmitterInstanceDefVector[anEmitterIdx];
+            PIEmitterInstance* anEmitterInstance = &aLayer->mEmitterInstanceVector[anEmitterIdx];
+
+            // Free every super-emitter child and the particles it owns.
+            PIFreeEmitterInstance* aFreeEmitter =
+                (PIFreeEmitterInstance*)anEmitterInstance->mSuperEmitterGroup.mHead;
+            while (aFreeEmitter != nullptr)
+            {
+                PIFreeEmitterInstance* aNextFreeEmitter = (PIFreeEmitterInstance*)aFreeEmitter->mNext;
+
+                PIParticleInstance* aParticle = aFreeEmitter->mEmitter.mParticleGroup.mHead;
+                while (aParticle != nullptr)
+                {
+                    PIParticleInstance* aNext = aParticle->mNext;
+                    mParticlePool.Free(aParticle);
+                    aParticle = aNext;
+                }
+
+                mFreeEmitterPool.Free(aFreeEmitter);
+                aFreeEmitter = aNextFreeEmitter;
+            }
+            anEmitterInstance->mSuperEmitterGroup.mHead = nullptr;
+            anEmitterInstance->mSuperEmitterGroup.mTail = nullptr;
+            anEmitterInstance->mSuperEmitterGroup.mCount = 0;
+
+            // Free the emitter's own particles.
+            PIParticleInstance* aParticle = anEmitterInstance->mParticleGroup.mHead;
+            while (aParticle != nullptr)
+            {
+                PIParticleInstance* aNext = aParticle->mNext;
+                mParticlePool.Free(aParticle);
+                aParticle = aNext;
+            }
+            anEmitterInstance->mParticleGroup.mHead = nullptr;
+            anEmitterInstance->mParticleGroup.mTail = nullptr;
+            anEmitterInstance->mParticleGroup.mCount = 0;
+
+            for (int i = 0; i < (int)anEmitterInstanceDef->mFreeEmitterIndices.size(); i++)
+                anEmitterInstance->mSuperEmitterParticleDefInstanceVector[i].Reset();
+
+            PIEmitter* anEmitter = mDef->mEmitterVector[anEmitterInstanceDef->mEmitterDefIdx];
+            for (int i = 0; i < (int)anEmitter->mParticleDefVector.size(); i++)
+                anEmitterInstance->mParticleDefInstanceVector[i].Reset();
+
+            anEmitterInstance->mWithinLifeFrame = true;
+            anEmitterInstance->mWasActive = false;
+        }
+    }
+
+    mCurNumEmitters = 0;
+    mCurNumParticles = 0;
+    mLastDrawnPixelCount = 0;
+    mWantsSRand = true;
 }
 
 PIEffect *PIEffect::Duplicate()
@@ -1066,15 +1261,34 @@ SharedImageRef PIEffect::GetImage(const std::string& theName, const std::string&
     return gSexyAppBase->GetSharedImage(GetPathFrom(theFilename, GetFileDir(mSrcFileName, true)));
 }
 
-std::string PIEffect::GetNotesParam(const std::string &theNote, const std::string &theParam)
+std::string PIEffect::GetNotesParam(const std::string& theName, const std::string& theDefault)
 {
-    // TODO: Implement
-    return "";
+    std::map<std::string, std::string>::iterator anItr = mNotesParams.find(Upper(theName));
+    return (anItr != mNotesParams.end()) ? anItr->second : theDefault;
 }
 
 bool PIEffect::IsActive()
 {
-    // TODO: Implement
+    for (int aLayerIdx = 0; aLayerIdx < (int)mDef->mLayerDefVector.size(); ++aLayerIdx)
+    {
+        PILayerDef* aLayerDef = &mDef->mLayerDefVector[aLayerIdx];
+        PILayer*    aLayer    = &mLayerVector[aLayerIdx];
+
+        for (int anEmitterIdx = 0; anEmitterIdx < (int)aLayer->mEmitterInstanceVector.size(); ++anEmitterIdx)
+        {
+            PIEmitterInstanceDef* anInstanceDef = &aLayerDef->mEmitterInstanceDefVector[anEmitterIdx];
+            PIEmitterInstance*    anInstance    = &aLayer->mEmitterInstanceVector[anEmitterIdx];
+
+            if (anInstance->mVisible
+                && (mFrameNum <= anInstanceDef->mValues[PIEmitterInstanceDef::VALUE_ACTIVE].GetNextKeyframeTime(mFrameNum)
+                    || anInstance->mWithinLifeFrame
+                    || anInstance->mSuperEmitterGroup.mHead != nullptr
+                    || anInstance->mParticleGroup.mHead != nullptr))
+            {
+                return true;
+            }
+        }
+    }
     return false;
 }
 
@@ -1085,7 +1299,370 @@ void PIEffect::Update()
 
 void PIEffect::Draw(Graphics *g)
 {
-    // TODO: Implement
+    SexyAutoPerf anAutoPerf("PIEffect::Draw");
+
+    mLastDrawnPixelCount = 0;
+
+    for (int aLayerIdx = 0; aLayerIdx < (int)mDef->mLayerDefVector.size(); aLayerIdx++)
+    {
+        PILayer* aLayer = &mLayerVector[aLayerIdx];
+        if (aLayer->mVisible)
+            DrawLayer(g, aLayer);
+    }
+
+    if (mDebug)
+    {
+        g->PushState();
+        g->SetColor(Color::Black);
+        g->FillRect(-4, -4, 8, 8);
+        g->SetColor(Color::White);
+        g->FillRect(-3, -3, 6, 6);
+        g->PopState();
+    }
+
+    mLastDrawnPixelCount = (int)(GetMatrixScale(mDrawTransform) * mLastDrawnPixelCount);
+}
+
+void PIEffect::DrawLayer(Graphics* g, PILayer* theLayer)
+{
+    g->PushState();
+    g->SetColorizeImages(true);
+
+    PILayerDef* aLayerDef = theLayer->mLayerDef;
+
+    // Particles
+    for (int anEmitterIdx = 0; anEmitterIdx < (int)theLayer->mEmitterInstanceVector.size(); anEmitterIdx++)
+    {
+        PIEmitterInstanceDef* anInstanceDef = &aLayerDef->mEmitterInstanceDefVector[anEmitterIdx];
+        PIEmitterInstance* anInstance = &theLayer->mEmitterInstanceVector[anEmitterIdx];
+
+        if (!anInstance->mVisible)
+            continue;
+
+        for (int aPass = 0; aPass < 2; aPass++)
+        {
+            if (anInstanceDef->mIsSuperEmitter)
+            {
+                for (int i = 0; i < (int)anInstanceDef->mFreeEmitterIndices.size(); i++)
+                {
+                    // Looked up and never used
+                    PIEmitter* anEmitter = mDef->mEmitterVector[anInstanceDef->mFreeEmitterIndices[i]];
+
+                    PIFreeEmitterInstance* aFreeEmitter =
+                        (PIFreeEmitterInstance*)anInstance->mSuperEmitterGroup.mHead;
+                    while (aFreeEmitter != nullptr)
+                    {
+                        DrawParticleGroup(g, theLayer, anInstance, &aFreeEmitter->mEmitter.mParticleGroup, aPass == 0);
+
+                        if (mDebug)
+                        {
+                            g->SetDrawMode(Graphics::DRAWMODE_NORMAL);
+                            DPoint aPos = TransformFPoint(aFreeEmitter->mTransform.GetMatrix(), DPoint(0, 0));
+                            g->SetColor(Color::Black);
+                            g->DrawRect((int)(aPos.mX - 3.0), (int)(aPos.mY - 3.0), 3, 3);
+                            g->SetColor(Color::White);
+                            g->DrawRect((int)(aPos.mX - 2.0), (int)(aPos.mY - 2.0), 3, 3);
+                        }
+
+                        aFreeEmitter = (PIFreeEmitterInstance*)aFreeEmitter->mNext;
+                    }
+                }
+            }
+            else
+            {
+                // Looked up and never used
+                PIEmitter* anEmitter = mDef->mEmitterVector[anInstanceDef->mEmitterDefIdx];
+
+                DrawParticleGroup(g, theLayer, anInstance, &anInstance->mParticleGroup, aPass == 0);
+            }
+        }
+    }
+
+    g->SetDrawMode(Graphics::DRAWMODE_NORMAL);
+
+    // Blockers
+    for (int aBlockerIdx = 0; aBlockerIdx < (int)aLayerDef->mBlockerVector.size(); aBlockerIdx++)
+    {
+        PIBlocker* aBlocker = &aLayerDef->mBlockerVector[aBlockerIdx];
+        bool isActive = aBlocker->mActive.GetLastKeyframe(mFrameNum) > 0.99f;
+
+        if (mDebug || isActive)
+        {
+            SexyTransform2D aTransform;
+
+            float anAngle = aBlocker->mAngle.GetValueAt(mFrameNum, 0.0f);
+            if (anAngle != 0.0f)
+                aTransform.RotateDeg(anAngle);
+
+            DPoint aPos = aBlocker->mPos.GetValueAt(mFrameNum);
+            aTransform.Translate((float)aPos.mX, (float)aPos.mY);
+
+            DPoint aLayerPos = aLayerDef->mOffset.GetValueAt(mFrameNum);
+            aTransform.Translate((float)aLayerPos.mX, (float)aLayerPos.mY);
+
+            float aLayerAngle = aLayerDef->mAngle.GetValueAt(mFrameNum, 0.0f);
+            if (aLayerAngle != 0.0f)
+                aTransform.RotateDeg(aLayerAngle);
+
+            aTransform = mDrawTransform * aTransform;
+
+            DPoint aPoints[512];
+            int aNumPoints = min((int)aBlocker->mPoints.size(), 512);
+            for (int i = 0; i < aNumPoints; i++)
+                aPoints[i] = TransformFPoint(aTransform, aBlocker->mPoints[i].GetValueAt(mFrameNum));
+
+            DPoint aTris[256][3];
+            int aNumTris = 0;
+            DividePoly(aPoints, aNumPoints, aTris, 256, &aNumTris);
+
+            if (isActive)
+            {
+                for (int aTri = 0; aTri < aNumTris; aTri++)
+                {
+                    if (theLayer->mBkgImage != nullptr)
+                    {
+                        SexyVertex2D aVerts[3];
+                        for (int i = 0; i < 3; i++)
+                        {
+                            DPoint& aPt = aTris[aTri][i];
+                            aVerts[i] = SexyVertex2D((float)aPt.mX, (float)aPt.mY,
+                                (float)((aPt.mX + theLayer->mBkgImgDrawOfs.mX) / theLayer->mBkgImage->mWidth),
+                                (float)((aPt.mY + theLayer->mBkgImgDrawOfs.mY) / theLayer->mBkgImage->mHeight));
+                        }
+                        g->SetColor(Color::White);
+                        g->DrawTriangleTex(theLayer->mBkgImage, aVerts[0], aVerts[1], aVerts[2]);
+                    }
+                    else
+                    {
+                        Point aVerts[3];
+                        for (int i = 0; i < 3; i++)
+                            aVerts[i] = Point((int)aTris[aTri][i].mX, (int)aTris[aTri][i].mY);
+                        g->SetColor(mBkgColor);
+                        g->PolyFill(aVerts, 3, true);
+                    }
+                }
+            }
+
+            if (mDebug)
+            {
+                g->SetColor(isActive ? Color(0, 255, 255) : Color(0, 64, 64));
+                for (int i = 0; i < aNumPoints; i++)
+                {
+                    DPoint& a = aPoints[i];
+                    DPoint& b = aPoints[(i + 1) % aNumPoints];
+                    g->DrawLine((int)a.mX, (int)a.mY, (int)b.mX, (int)b.mY);
+                }
+            }
+        }
+    }
+
+    // Deflectors
+    for (int aDeflectorIdx = 0; aDeflectorIdx < (int)aLayerDef->mDeflectorVector.size(); aDeflectorIdx++)
+    {
+        PIDeflector* aDeflector = &aLayerDef->mDeflectorVector[aDeflectorIdx];
+        bool isActive = aDeflector->mActive.GetLastKeyframe(mFrameNum) > 0.99f;
+
+        if ((aDeflector->mVisible && isActive) || mDebug)
+        {
+            g->SetColor(isActive ? Color(255, 0, 0) : Color(64, 0, 0));
+
+            for (int i = 1; i < (int)aDeflector->mCurPoints.size(); i++)
+            {
+                DPoint aPrev = aDeflector->mCurPoints[i - 1];
+                DPoint aCur = aDeflector->mCurPoints[i];
+
+                if (aDeflector->mThickness <= 1.5f)
+                {
+                    g->DrawLine((int)aPrev.mX, (int)aPrev.mY, (int)aCur.mX, (int)aCur.mY);
+                }
+                else
+                {
+                    SexyVector2 aPerp = SexyVector2((float)(aCur.mX - aPrev.mX),
+                        (float)(aCur.mY - aPrev.mY)).Normalize().Perp();
+                    DPoint anOfs = TransformFPoint(mDrawTransform, DPoint(aPerp.x, aPerp.y));
+
+                    DPoint aQuad[4];
+                    aQuad[0] = aPrev + anOfs * aDeflector->mThickness;
+                    aQuad[1] = aCur + anOfs * aDeflector->mThickness;
+                    aQuad[2] = aCur - anOfs * aDeflector->mThickness;
+                    aQuad[3] = aPrev - anOfs * aDeflector->mThickness;
+
+                    for (int j = 0; j < 4; j++)
+                        g->DrawLine((int)aQuad[j].mX, (int)aQuad[j].mY,
+                            (int)aQuad[(j + 1) % 4].mX, (int)aQuad[(j + 1) % 4].mY);
+                }
+            }
+        }
+    }
+
+    // Forces
+    for (int aForceIdx = 0; aForceIdx < (int)aLayerDef->mForceVector.size(); aForceIdx++)
+    {
+        PIForce* aForce = &aLayerDef->mForceVector[aForceIdx];
+        bool isActive = aForce->mActive.GetLastKeyframe(mFrameNum) > 0.99f;
+
+        if ((aForce->mVisible && isActive) || mDebug)
+        {
+            g->SetColor(isActive ? Color(255, 0, 255) : Color(64, 0, 64));
+
+            for (int i = 0; i < 4; i++)
+                g->DrawLine((int)aForce->mCurPoints[i].mX, (int)aForce->mCurPoints[i].mY,
+                    (int)aForce->mCurPoints[(i + 1) % 4].mX, (int)aForce->mCurPoints[(i + 1) % 4].mY);
+
+            float anAngle = DegToRad(-aForce->mAngle.GetValueAt(mFrameNum, 0.0f));
+            anAngle += DegToRad(-aForce->mDirection.GetValueAt(mFrameNum, 0.0f));
+
+            Transform aTransform;
+            aTransform.RotateRad(-anAngle);
+
+            DPoint anArrow[3] =
+                { DPoint(5, 0), DPoint(-5, -10), DPoint(-5, 10) };
+
+            for (int i = 0; i < 3; i++)
+            {
+                DPoint aStart = TransformFPoint(aTransform.GetMatrix(), anArrow[i]) + aForce->mCurPoints[4];
+                DPoint anEnd = TransformFPoint(aTransform.GetMatrix(), anArrow[(i + 1) % 3]) + aForce->mCurPoints[4];
+                g->DrawLine((int)aStart.mX, (int)aStart.mY, (int)anEnd.mX, (int)anEnd.mY);
+            }
+        }
+    }
+
+    g->PopState();
+}
+
+static float WrapFloat(float theValue, int theRepeatCount)
+{
+    if (theRepeatCount == 1)
+        return theValue;
+    float aValue = theValue * theRepeatCount;
+    return aValue - (int)aValue;
+}
+
+void PIEffect::DrawParticleGroup(Graphics* g, PILayer* theLayer, PIEmitterInstance* theEmitterInstance,
+    PIParticleGroup* theParticleGroup, bool isDarkenPass)
+{
+    SexyAutoPerf anAutoPerf("PIEffect::DrawParticleGroup");
+
+    if (!theEmitterInstance->mWasActive)
+        return;
+
+    Color aLayerColor(
+        mColor.mRed * theLayer->mColor.mRed / 255,
+        mColor.mGreen * theLayer->mColor.mGreen / 255,
+        mColor.mBlue * theLayer->mColor.mBlue / 255,
+        mColor.mAlpha * theLayer->mColor.mAlpha / 255);
+    bool isTinted = aLayerColor != Color::White;
+
+    PIParticleInstance* aParticle = theParticleGroup->mHead;
+    while (aParticle != nullptr)
+    {
+        PIParticleDef* aParticleDef = aParticle->mParticleDef;
+        float aLifePct = aParticle->mLifePct;
+        PIParticleInstance* aNext = aParticle->mNext;
+
+        // The darken pass only draws intense particles that preserve their color
+        if ((!aParticleDef->mIntense || !aParticleDef->mPreserveColor) && isDarkenPass)
+        {
+            aParticle = aNext;
+            continue;
+        }
+
+        PIEmitter* anEmitter = aParticle->mEmitterSrc;
+        g->SetDrawMode((aParticleDef->mIntense && !isDarkenPass) ?
+            Graphics::DRAWMODE_ADDITIVE : Graphics::DRAWMODE_NORMAL);
+
+        PITexture* aTexture = mDef->mTextureVector[aParticleDef->mTextureIdx];
+
+        DDImage* anImage;
+        Rect aSrcRect;
+        if (!aTexture->mImageVector.empty())
+        {
+            anImage = aTexture->mImageVector[aParticle->mImgIdx];
+            aSrcRect = Rect(0, 0, anImage->mWidth, anImage->mHeight);
+        }
+        else
+        {
+            anImage = aTexture->mImageStrip;
+            aSrcRect = anImage->GetCelRect(aParticle->mImgIdx);
+        }
+
+        // Base color
+        ulong aColor;
+        if (aParticleDef->mRandomGradientColor)
+        {
+            if (aParticleDef->mUseKeyColorsOnly)
+            {
+                PIInterpolator* anInterp = &aParticleDef->mColor;
+                int aKeyIdx = (int)min(
+                    anInterp->mInterpolatorPointVector.size() * aParticle->mGradientRand,
+                    anInterp->mInterpolatorPointVector.size() - 1);
+                aColor = anInterp->GetKeyframeNum(aKeyIdx);
+            }
+            else
+            {
+                aColor = aParticleDef->mColor.GetValueAt(aParticle->mGradientRand);
+            }
+        }
+        else if (aParticleDef->mUseNextColorKey)
+        {
+            aColor = aParticleDef->mColor.GetKeyframeNum(
+                (aParticle->mNum / aParticleDef->mNumberOfEachColor)
+                % (int)aParticleDef->mColor.mInterpolatorPointVector.size());
+        }
+        else
+        {
+            aColor = aParticleDef->mColor.GetValueAt(
+                WrapFloat(aLifePct, aParticleDef->mRepeatColor + 1));
+        }
+
+        if (aParticleDef->mGetColorFromLayer)
+            aColor = (aColor & 0xFF000000) | (aParticle->mBkgColor & 0x00FFFFFF);
+        if (aParticleDef->mGetTransparencyFromLayer)
+            aColor = (aParticle->mBkgColor & 0xFF000000) | (aColor & 0x00FFFFFF);
+
+        // Tint
+        float aTintStrength =
+            theEmitterInstance->mEmitterInstanceDef->mValues[10].GetValueAt(mFrameNum, 0.0f)
+            * anEmitter->mValues[PIEmitter::VALUE_TINT_STRENGTH].GetValueAt(mFrameNum, 1.0f);
+        aColor = InterpColor(aColor, theEmitterInstance->mTintColor.ToInt(), aTintStrength);
+
+        // Alpha
+        uint aKeyAlpha = aParticleDef->mAlpha.GetValueAt(WrapFloat(aLifePct, aParticleDef->mRepeatAlpha + 1));
+
+        float aVisibility = theEmitterInstance->mEmitterInstanceDef->mValues[9].GetValueAt(mFrameNum, 0.0f);
+        aVisibility = aParticleDef->mValues[22].GetValueAt(mFrameNum, 0.0f) * aVisibility;
+        int anAlpha = (int)(anEmitter->mValues[PIEmitter::VALUE_VISIBILITY].GetValueAt(mFrameNum, 1.0f)
+            * aVisibility * aKeyAlpha);
+
+        if (isDarkenPass)
+            aColor &= 0xFF000000;
+
+        Color aDrawColor = Color::FromInt((aColor & 0x00FFFFFF) | (anAlpha << 24));
+
+        if (isTinted)
+        {
+            aDrawColor = Color(
+                aLayerColor.mRed * aDrawColor.mRed / 255,
+                aLayerColor.mGreen * aDrawColor.mGreen / 255,
+                aLayerColor.mBlue * aDrawColor.mBlue / 255,
+                aLayerColor.mAlpha * aDrawColor.mAlpha / 255);
+        }
+
+        if (aDrawColor.mAlpha != 0)
+        {
+            g->SetColor(aDrawColor);
+
+            Transform aTransform;
+            aTransform.SetMatrix(SexyTransform2D(mDrawTransform * aParticle->mTransform.GetMatrix()));
+            g->DrawImageTransform(anImage, aTransform, aSrcRect, 0.0f, 0.0f);
+
+            mLastDrawnPixelCount = (int)(anImage->mWidth * anImage->mHeight
+                * fabsf(aParticle->mTransformScaleFactor) + mLastDrawnPixelCount);
+            aParticle->mHasDrawn = true;
+        }
+
+        aParticle = aNext;
+    }
 }
 
 void* PIEffect::ReadBytes(void *theData, int theSize)
@@ -1154,8 +1731,8 @@ void PIEffect::ReadValue2D(PIValue2D* theValue2D)
     int aCount = ReadShort();
 
     std::vector<float> aTimes;
-    std::vector<TPoint<double> > aPoints;
-    std::vector<TPoint<double> > aControlPoints;
+    std::vector<DPoint > aPoints;
+    std::vector<DPoint > aControlPoints;
 
     bool aHasCurve = false;
 
@@ -1171,7 +1748,7 @@ void PIEffect::ReadValue2D(PIValue2D* theValue2D)
 
         double aX = ReadFloat();
         double aY = ReadFloat();
-        TPoint<double> aPoint(aX, aY);
+        DPoint aPoint(aX, aY);
         aPoints.push_back(aPoint);
 
         if (!mIsPPF || aHasCurve)
@@ -1180,11 +1757,11 @@ void PIEffect::ReadValue2D(PIValue2D* theValue2D)
             double anInY = ReadFloat();
 
             if (i > 0)
-                aControlPoints.push_back(TPoint<double>(anInX + aPoint.mX, anInY + aPoint.mY));
+                aControlPoints.push_back(DPoint(anInX + aPoint.mX, anInY + aPoint.mY));
 
             double anOutX = ReadFloat();
             double anOutY = ReadFloat();
-            aControlPoints.push_back(TPoint<double>(anOutX + aPoint.mX, anOutY + aPoint.mY));
+            aControlPoints.push_back(DPoint(anOutX + aPoint.mX, anOutY + aPoint.mY));
         }
 
         if (!mIsPPF)
@@ -1224,8 +1801,8 @@ void PIEffect::ReadValue(PIValue* theValue)
     SexyAutoPerf anAutoPerf("PIEffect::ReadValue");
 
     std::vector<float> aTimes;
-    std::vector<TPoint<double> > aPoints;
-    std::vector<TPoint<double> > aControlPoints;
+    std::vector<DPoint > aPoints;
+    std::vector<DPoint > aControlPoints;
 
     uchar aFlags = 0;
 
@@ -1278,7 +1855,7 @@ void PIEffect::ReadValue(PIValue* theValue)
             else
                 aValue = ReadFloat();
 
-            aPoints.push_back(TPoint<double>(aTime, aValue));
+            aPoints.push_back(DPoint(aTime, aValue));
 
             if (!mIsPPF || aHasCurve)
             {
@@ -1286,11 +1863,11 @@ void PIEffect::ReadValue(PIValue* theValue)
                 double anInY = ReadFloat();
 
                 if (i > 0)
-                    aControlPoints.push_back(TPoint<double>(anInX + aTime, anInY + aValue));
+                    aControlPoints.push_back(DPoint(anInX + aTime, anInY + aValue));
 
                 double anOutX = ReadFloat();
                 double anOutY = ReadFloat();
-                aControlPoints.push_back(TPoint<double>(anOutX + aTime, anOutY + aValue));
+                aControlPoints.push_back(DPoint(anOutX + aTime, anOutY + aValue));
             }
 
             if (!mIsPPF)

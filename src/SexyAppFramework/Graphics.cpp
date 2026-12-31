@@ -5,12 +5,14 @@
 #include "Font.h"
 #include "Image.h"
 #include "MemoryImage.h"
+#include "RenderDevice.h"
 #include "SexyAppBase.h"
 #include "SexyMatrix.h"
 
 using namespace Sexy;
 
 Image GraphicsState::mStaticImage;
+const Point* Graphics::mPFPoints;
 
 //////////////////////////////////////////////////////////////////////////
 
@@ -38,13 +40,13 @@ void GraphicsState::CopyStateFrom(const GraphicsState* theState)
 
 //////////////////////////////////////////////////////////////////////////
 
-Graphics::Graphics(const Graphics &theGraphics)
+Graphics::Graphics(const Graphics &theGraphics) : mRenderContext(0)
 {
     CopyStateFrom(&theGraphics);
     InitRenderInfo(&theGraphics);
 }
 
-Graphics::Graphics(Image *theDestImage)
+Graphics::Graphics(Image *theDestImage) : mRenderContext(0)
 {
     mTransX = 0;
     mTransY = 0;
@@ -96,25 +98,70 @@ void Graphics::PopState()
     mRenderDevice->PopState();
 }
 
+int Graphics::PFCompareInd(const void* u, const void* v)
+{
+	return mPFPoints[*((int*) u)].mY <= mPFPoints[*((int*) v)].mY ? -1 : 1;
+}
+
+int Graphics::PFCompareActive(const void* u, const void* v)
+{
+	return ((Edge*) u)->mX <= ((Edge*) v)->mX ? -1 : 1;
+}
+
+void Graphics::PFDelete(int i) // remove edge i from active list
+{
+	int j;
+
+	for (j=0; j<mPFNumActiveEdges && mPFActiveEdgeList[j].i!=i; j++);
+	if (j>=mPFNumActiveEdges) return;	/* edge not in active list; happens at aMinY*/
+
+	mPFNumActiveEdges--;
+	memcpy(&mPFActiveEdgeList[j], &mPFActiveEdgeList[j+1], (mPFNumActiveEdges-j)*sizeof mPFActiveEdgeList[0]);
+}
+
+void Graphics::PFInsert(int i, int y) // append edge i to end of active list
+{
+	int j;
+	double dx;
+	const Point *p, *q;
+
+	j = i<mPFNumVertices-1 ? i+1 : 0;
+	if (mPFPoints[i].mY < mPFPoints[j].mY)
+	{
+		p = &mPFPoints[i];
+		q = &mPFPoints[j];
+	}
+	else
+	{
+		p = &mPFPoints[j];
+		q = &mPFPoints[i];
+	}
+	/* initialize x position at intersection of edge with scanline y */
+	mPFActiveEdgeList[mPFNumActiveEdges].mDX = dx = (q->mX - p->mX)/(double) (q->mY - p->mY);
+	mPFActiveEdgeList[mPFNumActiveEdges].mX = dx*(y+0.5 - p->mY - mTransY) + p->mX + mTransX;
+	mPFActiveEdgeList[mPFNumActiveEdges].i = i;
+	mPFActiveEdgeList[mPFNumActiveEdges].b = p->mY - 1.0/dx * p->mX;
+	mPFNumActiveEdges++;
+}
+
 void Graphics::InitRenderInfo(const Graphics *theGraphics)
 {
     static NullRenderDevice nullRenderDevice;
 
-    mRenderContext = {}; // TODO: Not in original but can't seem to find where this is set to 0/null?
     mGraphics3D = nullptr;
     mIs3D = false;
 
     RenderDevice3D* renderDevice3D = gSexyAppBase->mDDInterface->mRenderDevice3D;
     if (renderDevice3D != nullptr)
     {
-        HRenderContext c;
+        HRenderContext c(0);
         if (theGraphics != nullptr)
         {
             c = renderDevice3D->CreateContext(mDestImage, theGraphics->mRenderContext);
         }
         else
         {
-            HRenderContext emptyContext{};
+            HRenderContext emptyContext(0);
             c = renderDevice3D->CreateContext(mDestImage, emptyContext);
         }
 
@@ -135,7 +182,7 @@ void Graphics::InitRenderInfo(const Graphics *theGraphics)
         else
             mRenderDevice = &nullRenderDevice;
 
-        HRenderContext emptyContext{};
+        HRenderContext emptyContext(0);
         mRenderContext = mRenderDevice->CreateContext(mDestImage, emptyContext);
 
         if (mGraphics3D != nullptr)
@@ -403,6 +450,190 @@ void Graphics::DrawString(const SexyString &theString, int theX, int theY)
     mFont->DrawString(this, theX, theY, theString, aColor, mClipRect);
 }
 
+bool Graphics::DrawLineClipHelper(double* theStartX, double* theStartY, double* theEndX, double* theEndY)
+{
+	double aStartX = *theStartX;
+	double aStartY = *theStartY;
+	double aEndX = *theEndX;
+	double aEndY = *theEndY;
+
+	// Clip X
+	if (aStartX > aEndX)
+	{
+		std::swap(aStartX,aEndX);
+		std::swap(aStartY,aEndY);
+	}
+
+	if (aStartX < mClipRect.mX)
+	{
+		if (aEndX < mClipRect.mX)
+			return false;
+
+		double aSlope = (aEndY - aStartY) / (aEndX - aStartX);
+		aStartY += (mClipRect.mX - aStartX ) * aSlope;
+		aStartX = mClipRect.mX;
+	}
+
+	if (aEndX >= mClipRect.mX + mClipRect.mWidth)
+	{
+		if (aStartX >= mClipRect.mX + mClipRect.mWidth)
+			return false;
+
+		double aSlope = (aEndY - aStartY) / (aEndX - aStartX);
+		aEndY += (mClipRect.mX + mClipRect.mWidth - 1 - aEndX) * aSlope;
+		aEndX = mClipRect.mX + mClipRect.mWidth - 1;
+	}
+
+	// Clip Y
+	if (aStartY > aEndY)
+	{
+		std::swap(aStartX,aEndX);
+		std::swap(aStartY,aEndY);
+	}
+
+
+	if (aStartY < mClipRect.mY)
+	{
+		if (aEndY < mClipRect.mY)
+			return false;
+
+		double aSlope = (aEndX - aStartX) / (aEndY - aStartY);
+		aStartX += (mClipRect.mY - aStartY ) * aSlope;
+
+		aStartY = mClipRect.mY;
+	}
+
+	if (aEndY >= mClipRect.mY + mClipRect.mHeight)
+	{
+		if (aStartY >= mClipRect.mY + mClipRect.mHeight)
+			return false;
+
+		double aSlope = (aEndX - aStartX) / (aEndY - aStartY);
+		aEndX += (mClipRect.mY + mClipRect.mHeight - 1 - aEndY) * aSlope;
+		aEndY = mClipRect.mY + mClipRect.mHeight - 1;
+	}
+
+	*theStartX = aStartX;
+	*theStartY = aStartY;
+	*theEndX = aEndX;
+	*theEndY = aEndY;
+
+	return true;
+}
+
+void Graphics::DrawLine(int theStartX, int theStartY, int theEndX, int theEndY)
+{
+	double aStartX = theStartX + mTransX;
+	double aStartY = theStartY + mTransY;
+	double aEndX = theEndX + mTransX;
+	double aEndY = theEndY + mTransY;
+
+	if (!DrawLineClipHelper(&aStartX, &aStartY, &aEndX, &aEndY))
+		return;
+
+	SetAsCurrentContext();
+	mRenderDevice->DrawLine(aStartX, aStartY, aEndX, aEndY, GetFinalColor(), mDrawMode, false);
+}
+
+void Graphics::PolyFill(const Point *theVertexList, int theNumVertices, bool convex)
+{
+	SetAsCurrentContext();
+
+	if (convex && mRenderDevice->CanFillPoly())
+	{
+		mRenderDevice->FillPoly(theVertexList, theNumVertices, &mClipRect, GetFinalColor(), mDrawMode, mTransX, mTransY);
+		return;
+	}
+
+	RenderDevice::Span aSpans[MAX_TEMP_SPANS];
+	int aSpanPos = 0;
+
+    int k, y0, y1, y, i, j, xl, xr;
+    int *ind;		/* list of vertex indices, sorted by mPFPoints[ind[j]].y */
+
+	int aMinX = mClipRect.mX;
+	int aMaxX = mClipRect.mX + mClipRect.mWidth - 1;
+	int aMinY = mClipRect.mY;
+	int aMaxY = mClipRect.mY + mClipRect.mHeight - 1;
+
+    mPFNumVertices = theNumVertices;
+    mPFPoints = theVertexList;
+
+	if (mPFNumVertices<=0) return;
+
+    ind = new int[mPFNumVertices];
+    mPFActiveEdgeList = new Edge[mPFNumVertices];
+
+    /* create y-sorted array of indices ind[k] into vertex list */
+    for (k=0; k<mPFNumVertices; k++)
+		ind[k] = k;
+    qsort(ind, mPFNumVertices, sizeof ind[0], PFCompareInd);	/* sort ind by mPFPoints[ind[k]].y */
+
+    mPFNumActiveEdges = 0;				/* start with empty active list */
+    k = 0;				/* ind[k] is next vertex to process */
+    y0 = (int) max(aMinY, ceil(mPFPoints[ind[0]].mY-0.5 + mTransY));		/* ymin of polygon */
+    y1 = (int) min(aMaxY, floor(mPFPoints[ind[mPFNumVertices-1]].mY-0.5 + mTransY));	/* ymax of polygon */
+
+    for (y=y0; y<=y1; y++)
+	{
+		// step through scanlines
+		// scanline y is at y+.5 in continuous coordinates
+
+		// check vertices between previous scanline and current one, if any
+		for (; (k < mPFNumVertices) && (mPFPoints[ind[k]].mY + mTransY <= y + 0.5); k++)
+		{
+			// to simplify, if mPFPoints.mY=y+.5, pretend it's above
+			// invariant: y-.5 < mPFPoints[i].mY <= y+.5
+			i = ind[k];
+			// insert or delete edges before and after vertex i (i-1 to i,
+			// and i to i+1) from active list if they cross scanline y
+
+			j = i>0 ? i-1 : mPFNumVertices-1;	// vertex previous to i
+			if (mPFPoints[j].mY + mTransY <= y-0.5)	// old edge, remove from active list
+				PFDelete(j);
+			else if (mPFPoints[j].mY + mTransY > y+0.5)	// new edge, add to active list
+				PFInsert(j, y);
+
+			j = i<mPFNumVertices-1 ? i+1 : 0;	// vertex next after i
+			if (mPFPoints[j].mY + mTransY <= y-0.5)	// old edge, remove from active list
+				PFDelete(i);
+			else if (mPFPoints[j].mY + mTransY > y+0.5)	// new edge, add to active list
+				PFInsert(i, y);
+		}
+
+		// sort active edge list by active[j].mX
+		qsort(mPFActiveEdgeList, mPFNumActiveEdges, sizeof mPFActiveEdgeList[0], PFCompareActive);
+
+		// draw horizontal segments for scanline y
+		for (j = 0; j < mPFNumActiveEdges; j += 2)
+		{	// draw horizontal segments
+			// span 'tween j & j+1 is inside, span tween j+1 & j+2 is outside
+			xl = (int) ceil(mPFActiveEdgeList[j].mX-0.5);		// left end of span
+			if (xl<aMinX)
+				xl = aMinX;
+			xr = (int) floor(mPFActiveEdgeList[j+1].mX-0.5);	// right end of span
+			if (xr>aMaxX)
+				xr = aMaxX;
+
+			if ((xl <= xr) && (aSpanPos < MAX_TEMP_SPANS))
+			{
+				RenderDevice::Span* aSpan = &aSpans[aSpanPos++];
+				aSpan->mY = y;
+				aSpan->mX = xl;
+				aSpan->mWidth = xr - xl + 1;
+			}
+
+			mPFActiveEdgeList[j].mX += mPFActiveEdgeList[j].mDX;	// increment edge coords
+			mPFActiveEdgeList[j+1].mX += mPFActiveEdgeList[j+1].mDX;
+		}
+	}
+
+	mRenderDevice->FillScanLines(aSpans, aSpanPos, GetFinalColor(), mDrawMode);
+
+	delete ind;
+	delete mPFActiveEdgeList;
+}
+
 void Graphics::DrawImage(Image *theImage, int theX, int theY)
 {
     if (mScaleX!=1 || mScaleY!=1)
@@ -646,6 +877,25 @@ void Graphics::DrawImageTransformF(Image *theImage, const Transform &theTransfor
 void Graphics::DrawImageTransformF(Image *theImage, const Transform &theTransform, const Rect &theSrcRect, float x, float y)
 {
     DrawImageTransformHelper(theImage, theTransform, theSrcRect, x, y, true);
+}
+
+void Graphics::DrawTriangleTex(Image *theTexture, const SexyVertex2D &v1, const SexyVertex2D &v2, const SexyVertex2D &v3)
+{
+	SexyVertex2D v[1][3] = {{v1,v2,v3}};
+	SetAsCurrentContext();
+	mRenderDevice->BltTriangles(theTexture, v, 1, GetImageColor(), mDrawMode, mTransX, mTransY, mLinearBlend, &mClipRect);
+}
+
+void Graphics::DrawTrianglesTex(Image *theTexture, const SexyVertex2D theVertices[][3], int theNumTriangles)
+{
+	SetAsCurrentContext();
+	mRenderDevice->BltTriangles(theTexture, theVertices, theNumTriangles, GetImageColor(), mDrawMode, mTransX, mTransY, mLinearBlend, &mClipRect);
+}
+
+void Graphics::DrawTrianglesTex(Image *theTexture, const SexyVertex2D theVertices[][3], int theNumTriangles, const Color &theColor, int theDrawMode, float theTransX, float theTransY, bool blend, const Rect *theClipRect)
+{
+	SetAsCurrentContext();
+	mRenderDevice->BltTriangles(theTexture, theVertices, theNumTriangles, theColor, theDrawMode, theTransX, theTransY, blend, theClipRect);
 }
 
 void Graphics::DrawImageCel(Image* theImageStrip, int theX, int theY, int theCel)
@@ -1135,11 +1385,10 @@ SexyVector3 Graphics3D::PerspectiveCamera::EyeToScreen(const SexyVector3& inEyeP
     return aResult;
 }
 
-Graphics3D::Graphics3D(Graphics *theGraphics, RenderDevice3D *theRenderDevice, const HRenderContext &theContext)
+Graphics3D::Graphics3D(Graphics *theGraphics, RenderDevice3D *theRenderDevice, const HRenderContext &theContext) : mRenderContext(theContext)
 {
     mGraphics = theGraphics;
     mRenderDevice = theRenderDevice;
-    mRenderContext = theContext;
 }
 
 

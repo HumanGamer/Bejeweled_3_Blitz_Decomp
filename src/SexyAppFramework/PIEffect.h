@@ -39,7 +39,8 @@ namespace Sexy
         std::vector<PIInterpolatorPoint> mInterpolatorPointVector;
 
     public:
-        // TODO: Implement
+        int GetValueAt(float theTime);
+        int GetKeyframeNum(int theIdx);
     };
 
     class PIValue
@@ -56,6 +57,9 @@ namespace Sexy
     public:
         float GetValueAt(float theTime, float theDefault);
         void QuantizeCurve();
+        float GetNextKeyframeTime(float theTime);
+        float GetLastKeyframe(float theTime);
+        float GetLastKeyframeTime(float theTime);
         // TODO: Implement
     };
 
@@ -73,6 +77,7 @@ namespace Sexy
         PIValue2D() { mLastTime = -1.0f; }
 
         DPoint GetValueAt(float theTime);
+        DPoint GetVelocityAt(float theTime);
         // TODO: Implement
     };
 
@@ -96,6 +101,15 @@ namespace Sexy
 
     struct PIEmitterInstanceDef
     {
+        enum
+        {
+            VALUE_ACTIVE = 0xD,
+            VALUE_ANGLE = 0xE,
+            VALUE_XRADIUS = 0xF,
+            VALUE_YRADIUS = 0x10,
+            VALUE_UNKNOWN4 = 0x12,
+        };
+
         std::string mName;
         int mFramesToPreload;
         int mEmitterDefIdx;
@@ -159,6 +173,53 @@ namespace Sexy
     class PIEmitter
     {
     public:
+        enum
+        {
+            VALUE_F_LIFE = 0x0,
+            VALUE_F_NUMBER = 0x1,
+            VALUE_F_VELOCITY = 0x2,
+            VALUE_F_WEIGHT = 0x3,
+            VALUE_F_SPIN = 0x4,
+            VALUE_F_MOTION_RAND = 0x5,
+            VALUE_F_BOUNCE = 0x6,
+            VALUE_F_ZOOM = 0x7,
+            VALUE_LIFE = 0x8,
+            VALUE_NUMBER = 0x9,
+            VALUE_SIZE_X = 0xA,
+            VALUE_SIZE_Y = 0xB,
+            VALUE_VELOCITY = 0xC,
+            VALUE_WEIGHT = 0xD,
+            VALUE_SPIN = 0xE,
+            VALUE_MOTION_RAND = 0xF,
+            VALUE_BOUNCE = 0x10,
+            VALUE_ZOOM = 0x11,
+            VALUE_VISIBILITY = 0x12,
+            VALUE_UNKNOWN3 = 0x13,
+            VALUE_TINT_STRENGTH = 0x14,
+            VALUE_EMISSION_ANGLE = 0x15,
+            VALUE_EMISSION_RANGE = 0x16,
+            VALUE_F_LIFE_VARIATION = 0x17,
+            VALUE_F_NUMBER_VARIATION = 0x18,
+            VALUE_F_SIZE_X_VARIATION = 0x19,
+            VALUE_F_SIZE_Y_VARIATION = 0x1A,
+            VALUE_F_VELOCITY_VARIATION = 0x1B,
+            VALUE_F_WEIGHT_VARIATION = 0x1C,
+            VALUE_F_SPIN_VARIATION = 0x1D,
+            VALUE_F_MOTION_RAND_VARIATION = 0x1E,
+            VALUE_F_BOUNCE_VARIATION = 0x1F,
+            VALUE_F_ZOOM_VARIATION = 0x20,
+            VALUE_F_NUMBER_OVER_LIFE = 0x21,
+            VALUE_F_SIZE_X_OVER_LIFE = 0x22,
+            VALUE_F_SIZE_Y_OVER_LIFE = 0x23,
+            VALUE_F_VELOCITY_OVER_LIFE = 0x24,
+            VALUE_F_WEIGHT_OVER_LIFE = 0x25,
+            VALUE_F_SPIN_OVER_LIFE = 0x26,
+            VALUE_F_MOTION_RAND_OVER_LIFE = 0x27,
+            VALUE_F_BOUNCE_OVER_LIFE = 0x28,
+            VALUE_F_ZOOM_OVER_LIFE = 0x29,
+            NUM_VALUES = 0x2A,
+        };
+
         std::string mName;
         PIValue mValues[42];
         std::vector<PIParticleDef> mParticleDefVector;
@@ -282,9 +343,13 @@ namespace Sexy
     class PIParticleDefInstance
     {
     public:
-        // TODO: Implement
+        float mNumberAcc;
+        float mCurNumberVariation;
+        int mParticlesEmitted;
+        int mTicks;
 
     public:
+        void Reset();
         // TODO: Implement
     };
 
@@ -460,12 +525,15 @@ namespace Sexy
 
         SharedImageRef GetImage(const std::string& theName, const std::string& theFilename);
 
-        std::string GetNotesParam(const std::string& theNote, const std::string& theParam);
+        std::string GetNotesParam(const std::string& theName, const std::string& theDefault);
 
         bool IsActive();
 
         void Update();
         void Draw(Graphics* g);
+
+        void DrawLayer(Graphics* g, PILayer* theLayer);
+        void DrawParticleGroup(Graphics* g, PILayer* theLayer, PIEmitterInstance* theEmitterInstance, PIParticleGroup* theParticleGroup, bool isDarkenPass);
 
         void* ReadBytes(void* theData, int theSize);
         uchar ReadByte()  { return *(uchar*)ReadBytes(&mBufTemp, 1); }

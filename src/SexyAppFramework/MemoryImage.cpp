@@ -550,10 +550,25 @@ void MemoryImage::CommitBits()
     //	mApp->CopyToClipboard("-MemoryImage::CommitBits");
 }
 
+RenderDevice3D *MemoryImage::Get3D()
+{
+    return nullptr;
+}
+
+bool MemoryImage::CanFillPoly()
+{
+    return false;
+}
+
 HRenderContext MemoryImage::CreateContext(Image *theImage, const HRenderContext &theContext) { return {1}; }
 
 void MemoryImage::DeleteContext(const HRenderContext &context) {}
 void MemoryImage::SetCurrentContext(const HRenderContext &context) {}
+
+HRenderContext MemoryImage::GetCurrentContext() const
+{
+    return HRenderContext(1);
+}
 
 void MemoryImage::PushState() {}
 void MemoryImage::PopState() {}
@@ -625,6 +640,92 @@ void MemoryImage::FillRect(const Rect& theRect, const Color& theColor, int theDr
     BitsChanged();
 }
 
+void MemoryImage::FillScanLinesWithCoverage(Span *theSpans, int theSpanCount, const Color &theColor, int theDrawMode, const BYTE *theCoverage, int theCoverX, int theCoverY, int theCoverWidth, int theCoverHeight)
+{
+    ulong* theBits = GetBits();
+    uint src = theColor.ToInt();
+
+    for (int i = 0; i < theSpanCount; ++i)
+    {
+        Span* aSpan = &theSpans[i];
+        int x = aSpan->mX - theCoverX;
+        int y = aSpan->mY - theCoverY;
+
+        ulong* aDestPixels = &theBits[aSpan->mY * mWidth + aSpan->mX];
+        const uchar* aCoverBits = &theCoverage[y * theCoverWidth + x];
+        for (int w = 0; w < aSpan->mWidth; ++w)
+        {
+            int cover = *aCoverBits++ + 1;
+            int a = (cover * theColor.mAlpha) >> 8;
+            uint dest = *aDestPixels;
+
+            if (a > 0)
+            {
+                int aDestAlpha = dest >> 24;
+                int aNewDestAlpha = aDestAlpha + ((255 - aDestAlpha) * a) / 255;
+
+                a = 255 * a / aNewDestAlpha;
+                int oma = 256 - a;
+                *(aDestPixels++) = (aNewDestAlpha << 24) |
+                    ((((dest & 0x0000FF) * oma + (src & 0x0000FF) * a) >> 8) & 0x0000FF) |
+                    ((((dest & 0x00FF00) * oma + (src & 0x00FF00) * a) >> 8) & 0x00FF00) |
+                    ((((dest & 0xFF0000) * oma + (src & 0xFF0000) * a) >> 8) & 0xFF0000);
+            }
+        }
+    }
+
+    BitsChanged();
+}
+
+void MemoryImage::FillPoly(const Point theVertices[], int theNumVertices, const Rect *theClipRect, const Color &theColor, int theDrawMode, int tx, int ty) {}
+
+void MemoryImage::DrawLine(double theStartX, double theStartY, double theEndX, double theEndY, const Color &theColor, int theDrawMode, bool theAntiAlias)
+{
+    if (theStartY == theEndY)
+    {
+        int aStartX = min(theStartX, theEndX);
+        int aEndX = max(theStartX, theEndX);
+
+        FillRect(Rect(aStartX, theStartY, aEndX - aStartX + 1, theEndY - theStartY + 1), theColor, theDrawMode);
+        return;
+    }
+    else if (theStartX == theEndX)
+    {
+        int aStartY = min(theStartY, theEndY);
+        int aEndY = max(theStartY, theEndY);
+
+        FillRect(Rect(theStartX, aStartY, theEndX - theStartX + 1, aEndY - aStartY + 1), theColor, theDrawMode);
+        return;
+    }
+
+    if (theAntiAlias)
+    {
+        switch (theDrawMode)
+        {
+            case Graphics::DRAWMODE_NORMAL:
+                NormalDrawLineAA(theStartX, theStartY, theEndX, theEndY, theColor);
+                break;
+            case Graphics::DRAWMODE_ADDITIVE:
+                AdditiveDrawLineAA(theStartX, theStartY, theEndX, theEndY, theColor);
+                break;
+        }
+    }
+    else
+    {
+        switch (theDrawMode)
+        {
+            case Graphics::DRAWMODE_NORMAL:
+                NormalDrawLine(theStartX, theStartY, theEndX, theEndY, theColor);
+                break;
+            case Graphics::DRAWMODE_ADDITIVE:
+                AdditiveDrawLine(theStartX, theStartY, theEndX, theEndY, theColor);
+                break;
+        }
+    }
+
+    BitsChanged();
+}
+
 void MemoryImage::Blt(Image *theImage, int theX, int theY, const Rect &theSrcRect, const Color &theColor, int theDrawMode)
 {
     theImage->mDrawn = true;
@@ -684,6 +785,22 @@ void MemoryImage::BltMatrix(Image *theImage, float x, float y, const SexyMatrix3
         aFormat = 0x888;
 
     BltMatrixHelper(theImage,x,y,theMatrix,theClipRect,theColor,theDrawMode,theSrcRect,aSurface,aPitch,aFormat,blend);
+    BitsChanged();
+}
+
+void MemoryImage::BltTriangles(Image *theTexture, const SexyVertex2D theVertices[][3], int theNumTriangles, const Color &theColor, int theDrawMode, float tx, float ty, bool blend, const Rect *theClipRect)
+{
+    theTexture->mDrawn = true;
+
+    ulong* aSurface = GetBits();
+
+    int aPitch = mWidth * 4;
+    int aFormat = 0x8888;
+    if (mForcedMode && !mHasAlpha && !mHasTrans)
+        aFormat = 0x888;
+
+    BltTrianglesTexHelper(theTexture, theVertices, theNumTriangles, *theClipRect, theColor, theDrawMode,
+        aSurface, aPitch, aFormat, tx, ty, blend);
     BitsChanged();
 }
 
@@ -773,6 +890,568 @@ void MemoryImage::AdditiveBlt(Image* theImage, int theX, int theY, const Rect& t
 
         BitsChanged();
     }
+}
+
+void MemoryImage::NormalDrawLineAA(double theStartX, double theStartY, double theEndX, double theEndY, const Color& theColor)
+{
+	ulong* aBits = GetBits();
+	uint color = theColor.ToInt();
+
+	int aX0 = (int)theStartX, aX1 = (int)theEndX;
+	int aY0 = (int)theStartY, aY1 = (int)theEndY;
+	int aXinc = 1;
+	if (aY0 > aY1)
+	{
+		int aTempX = aX0, aTempY = aY0;
+		aX0 = aX1; aY0 = aY1;
+		aX1 = aTempX; aY1 = aTempY;
+		double aTempXd = theStartX, aTempYd = theStartY;
+		theStartX = theEndX; theStartY = theEndY;
+		theEndX = aTempXd; theEndY = aTempYd;
+	}
+
+	int dx = aX1 - aX0;
+	int dy = aY1 - aY0;
+	double dxd = theEndX - theStartX;
+	double dyd = theEndY - theStartY;
+	if (dx < 0)
+	{
+		dx = -dx;
+		aXinc = -1;
+		dxd = -dxd;
+	}
+
+	if (theColor.mAlpha != 255)
+	{
+		#define PIXEL_TYPE				ulong
+		#define CALC_WEIGHT_A(w)		(((w) * (theColor.mAlpha+1)) >> 8)
+		#define BLEND_PIXEL(p) \
+			if (a != 0) \
+			{ \
+				int aDestAlpha = dest >> 24; \
+				int aNewDestAlpha = aDestAlpha + ((255 - aDestAlpha) * a) / 255; \
+				a = 255 * a / aNewDestAlpha; \
+				oma = 256 - a; \
+				*(p) = (aNewDestAlpha << 24) | \
+						((((color & 0xFF0000) * a + (dest & 0xFF0000) * oma) >> 8) & 0xFF0000) | \
+						((((color & 0x00FF00) * a + (dest & 0x00FF00) * oma) >> 8) & 0x00FF00) | \
+						((((color & 0x0000FF) * a + (dest & 0x0000FF) * oma) >> 8) & 0x0000FF); \
+			}
+		const int STRIDE = mWidth;
+
+		#include "GENERIC_DrawLineAA.inc"
+
+		#undef PIXEL_TYPE
+		#undef CALC_WEIGHT_A
+		#undef BLEND_PIXEL
+	}
+	else
+	{
+		#define PIXEL_TYPE				ulong
+		#define CALC_WEIGHT_A(w)		(w)
+		#define BLEND_PIXEL(p) \
+			if (a != 0) \
+			{ \
+				int aDestAlpha = dest >> 24; \
+				int aNewDestAlpha = aDestAlpha + ((255 - aDestAlpha) * a) / 255; \
+				a = 255 * a / aNewDestAlpha; \
+				oma = 256 - a; \
+				*(p) = (aNewDestAlpha << 24) | \
+						((((color & 0xFF0000) * a + (dest & 0xFF0000) * oma) >> 8) & 0xFF0000) | \
+						((((color & 0x00FF00) * a + (dest & 0x00FF00) * oma) >> 8) & 0x00FF00) | \
+						((((color & 0x0000FF) * a + (dest & 0x0000FF) * oma) >> 8) & 0x0000FF); \
+			}
+		const int STRIDE = mWidth;
+
+		#include "GENERIC_DrawLineAA.inc"
+
+		#undef PIXEL_TYPE
+		#undef CALC_WEIGHT_A
+		#undef BLEND_PIXEL
+	}
+
+
+	BitsChanged();
+}
+
+void MemoryImage::AdditiveDrawLineAA(double theStartX, double theStartY, double theEndX, double theEndY, const Color& theColor)
+{
+	// TODO: Missing in original binary
+}
+
+void MemoryImage::NormalDrawLine(double theStartX, double theStartY, double theEndX, double theEndY, const Color& theColor)
+{
+	double aMinX = min(theStartX, theEndX);
+	double aMinY = min(theStartY, theEndY);
+	double aMaxX = max(theStartX, theEndX);
+	double aMaxY = max(theStartY, theEndY);
+
+	uint aRMask = 0xFF0000;
+	uint aGMask = 0x00FF00;
+	uint aBMask = 0x0000FF;
+	uint aRRoundAdd = aRMask >> 1;
+	uint aGRoundAdd = aGMask >> 1;
+	uint aBRoundAdd = aBMask >> 1;
+
+	ulong *aSurface = GetBits();
+
+	if (true)//(mLockedSurfaceDesc.ddpfPixelFormat.dwRGBBitCount == 32)
+	{
+		if (theColor.mAlpha == 255)
+		{
+			uint aColor = 0xFF000000 |
+				((((theColor.mRed * aRMask) + aRRoundAdd) >> 8) & aRMask) |
+				((((theColor.mGreen * aGMask) + aGRoundAdd) >> 8) & aGMask) |
+				((((theColor.mBlue * aBMask) + aBRoundAdd) >> 8) & aBMask);
+
+			double dv = theEndY - theStartY;
+			double dh = theEndX - theStartX;
+			int minG, maxG, G, DeltaG1, DeltaG2;
+			double swap;
+			int inc = 1;
+			int aCurX;
+			int aCurY;
+			int aRowWidth = mWidth;
+			int aRowAdd = aRowWidth;;
+
+			if (fabs(dv) < fabs(dh))
+			{
+				// Mostly horizontal
+				if (dh < 0)
+				{
+					dh = -dh;
+					dv = -dv;
+					swap = theEndY;
+					theEndY = theStartY;
+					theStartY = swap;
+					swap = theEndX;
+					theEndX = theStartX;
+					theStartX = swap;
+				}
+				if (dv < 0)
+				{
+					dv = -dv;
+					inc = -1;
+					aRowAdd = -aRowAdd;
+				}
+
+				uint* aDestPixels = ((uint*) aSurface) + ((int) theStartY * aRowWidth) + (int) theStartX;
+				*aDestPixels = aColor;
+				aDestPixels++;
+
+				aCurY = theStartY;
+				aCurX = theStartX + 1;
+
+				G = 2 * dv - dh;
+				DeltaG1 = 2 * (dv - dh);
+				DeltaG2 = 2 * dv;
+
+				G += DeltaG2 * (theStartY - (int) theStartY);
+
+				while (aCurX <= theEndX)
+				{
+					if (G > 0)
+					{
+						G += DeltaG1;
+						aCurY += inc;
+						aDestPixels += aRowAdd;
+
+						if (aCurX<aMinX || aCurY<aMinY || aCurX>aMaxX || aCurY>aMaxY)
+							break;
+					}
+					else
+						G += DeltaG2;
+
+					*aDestPixels = aColor;
+
+					aCurX++;
+					aDestPixels++;
+				}
+			}
+			else
+			{
+				// Mostly vertical
+				if ( dv < 0 )
+				{
+					dh = -dh;
+					dv = -dv;
+					swap = theEndY;
+					theEndY = theStartY;
+					theStartY = swap;
+					swap = theEndX;
+					theEndX = theStartX;
+					theStartX = swap;
+				}
+
+				if (dh < 0)
+				{
+					dh = -dh;
+					inc = -1;
+				}
+
+				uint* aDestPixels = ((uint*) aSurface) + ((int) theStartY * aRowWidth) + (int) theStartX;
+				*aDestPixels = aColor;
+				aDestPixels += aRowAdd;
+
+				aCurX = theStartX;
+				aCurY = theStartY + 1;
+
+				G = 2 * dh - dv;
+				minG = maxG = G;
+				DeltaG1 = 2 * ( dh - dv );
+				DeltaG2 = 2 * dh;
+
+				G += DeltaG2 * (theStartX - (int) theStartX);
+
+				while (aCurY <= theEndY)
+				{
+					if ( G > 0 )
+					{
+						G += DeltaG1;
+						aCurX += inc;
+						aDestPixels += inc;
+
+						if (aCurX<aMinX || aCurY<aMinY || aCurX>aMaxX || aCurY>aMaxY)
+							break;
+					}
+					else
+						G += DeltaG2;
+
+					*aDestPixels = aColor;
+
+					aCurY++;
+					aDestPixels += aRowAdd;
+				}
+			}
+		}
+		else
+		{
+			uint src = 0xFF000000 |
+				((((((theColor.mRed * theColor.mAlpha + 0x80) >> 8) * aRMask) + aRRoundAdd) >> 8) & aRMask) |
+				((((((theColor.mGreen * theColor.mAlpha + 0x80) >> 8) * aGMask) + aGRoundAdd) >> 8) & aGMask) |
+				((((((theColor.mBlue * theColor.mAlpha + 0x80) >> 8) * aBMask) + aBRoundAdd) >> 8) & aBMask);
+			int oma = 256 - theColor.mAlpha;
+
+			double dv = theEndY - theStartY;
+			double dh = theEndX - theStartX;
+			int minG, maxG, G, DeltaG1, DeltaG2;
+			double swap;
+			int inc = 1;
+			int aCurX;
+			int aCurY;
+			int aRowWidth = mWidth;
+			int aRowAdd = aRowWidth;
+
+			if (fabs(dv) < fabs(dh))
+			{
+				// Mostly horizontal
+				if (dh < 0)
+				{
+					dh = -dh;
+					dv = -dv;
+					swap = theEndY;
+					theEndY = theStartY;
+					theStartY = swap;
+					swap = theEndX;
+					theEndX = theStartX;
+					theStartX = swap;
+				}
+				if (dv < 0)
+				{
+					dv = -dv;
+					inc = -1;
+					aRowAdd = -aRowAdd;
+				}
+
+				uint* aDestPixels = ((uint*) aSurface) + ((int) theStartY * aRowWidth) + (int) theStartX;
+				uint dest = *aDestPixels;
+				*(aDestPixels++) = src +
+					(((((dest & aRMask) * oma) + aRRoundAdd) >> 8) & aRMask) +
+					(((((dest & aGMask) * oma) + aGRoundAdd) >> 8) & aGMask) +
+					(((((dest & aBMask) * oma) + aBRoundAdd) >> 8) & aBMask);
+
+				aCurY = theStartY;
+				aCurX = theStartX + 1;
+
+				G = 2 * dv - dh;
+				DeltaG1 = 2 * (dv - dh);
+				DeltaG2 = 2 * dv;
+
+				G += DeltaG2 * (theStartX - (int) theStartX);
+
+				while (aCurX <= theEndX)
+				{
+					if (G > 0)
+					{
+						G += DeltaG1;
+						aCurY += inc;
+						aDestPixels += aRowAdd;
+
+						if (aCurX<aMinX || aCurY<aMinY || aCurX>aMaxX || aCurY>aMaxY)
+							break;
+					}
+					else
+						G += DeltaG2;
+
+					dest = *aDestPixels;
+					*(aDestPixels++) = src +
+						(((((dest & aRMask) * oma) + aRRoundAdd) >> 8) & aRMask) +
+						(((((dest & aGMask) * oma) + aGRoundAdd) >> 8) & aGMask) +
+						(((((dest & aBMask) * oma) + aBRoundAdd) >> 8) & aBMask);
+
+					aCurX++;
+				}
+			}
+			else
+			{
+				// Mostly vertical
+				if ( dv < 0 )
+				{
+					dh = -dh;
+					dv = -dv;
+					swap = theEndY;
+					theEndY = theStartY;
+					theStartY = swap;
+					swap = theEndX;
+					theEndX = theStartX;
+					theStartX = swap;
+				}
+
+				if (dh < 0)
+				{
+					dh = -dh;
+					inc = -1;
+				}
+
+				uint* aDestPixels = ((uint*) aSurface) + ((int) theStartY * aRowWidth) + (int) theStartX;
+				uint dest = *aDestPixels;
+				*aDestPixels = src +
+					(((((dest & aRMask) * oma) + aRRoundAdd) >> 8) & aRMask) +
+					(((((dest & aGMask) * oma) + aGRoundAdd) >> 8) & aGMask) +
+					(((((dest & aBMask) * oma) + aBRoundAdd) >> 8) & aBMask);
+				aDestPixels += aRowAdd;
+
+				aCurX = theStartX;
+				aCurY = theStartY + 1;
+
+				G = 2 * dh - dv;
+				minG = maxG = G;
+				DeltaG1 = 2 * ( dh - dv );
+				DeltaG2 = 2 * dh;
+
+				G += DeltaG2 * (theStartX - (int) theStartX);
+
+				while (aCurY <= theEndY)
+				{
+					if ( G > 0 )
+					{
+						G += DeltaG1;
+						aCurX += inc;
+						aDestPixels += inc;
+
+						if (aCurX<aMinX || aCurY<aMinY || aCurX>aMaxX || aCurY>aMaxY)
+							break;
+					}
+					else
+						G += DeltaG2;
+
+					dest = *aDestPixels;
+					*aDestPixels = src +
+						(((((dest & aRMask) * oma) + aRRoundAdd) >> 8) & aRMask) +
+						(((((dest & aGMask) * oma) + aGRoundAdd) >> 8) & aGMask) +
+						(((((dest & aBMask) * oma) + aBRoundAdd) >> 8) & aBMask);
+
+					aCurY++;
+					aDestPixels += aRowAdd;
+				}
+			}
+		}
+	}
+}
+
+void MemoryImage::AdditiveDrawLine(double theStartX, double theStartY, double theEndX, double theEndY, const Color& theColor)
+{
+	double aMinX = min(theStartX, theEndX);
+	double aMinY = min(theStartY, theEndY);
+	double aMaxX = max(theStartX, theEndX);
+	double aMaxY = max(theStartY, theEndY);
+
+	uint aRMask = 0xFF0000;
+	uint aGMask = 0x00FF00;
+	uint aBMask = 0x0000FF;
+	int aRedShift = 16;
+	int aGreenShift = 8;
+	int aBlueShift = 0;
+
+	uint aRRoundAdd = aRMask >> 1;
+	uint aGRoundAdd = aGMask >> 1;
+	uint aBRoundAdd = aBMask >> 1;
+
+	uchar* aMaxTable = mApp->mAdd8BitMaxTable;
+	ulong *aSurface = GetBits();
+
+	if (true)//(mLockedSurfaceDesc.ddpfPixelFormat.dwRGBBitCount == 32)
+	{
+		uint rc = ((theColor.mRed * theColor.mAlpha) / 255);
+		uint gc = ((theColor.mGreen * theColor.mAlpha) / 255);
+		uint bc = ((theColor.mBlue * theColor.mAlpha) / 255);
+
+		double dv = theEndY - theStartY;
+		double dh = theEndX - theStartX;
+		int minG, maxG, G, DeltaG1, DeltaG2;
+		double swap;
+		int inc = 1;
+		int aCurX;
+		int aCurY;
+		int aRowWidth = mWidth;
+		int aRowAdd = aRowWidth;
+
+		if (fabs(dv) < fabs(dh))
+		{
+			// Mostly horizontal
+			if (dh < 0)
+			{
+				dh = -dh;
+				dv = -dv;
+				swap = theEndY;
+				theEndY = theStartY;
+				theStartY = swap;
+				swap = theEndX;
+				theEndX = theStartX;
+				theStartX = swap;
+			}
+
+			if (dv < 0)
+			{
+				dv = -dv;
+				inc = -1;
+				aRowAdd = -aRowAdd;
+			}
+
+			uint* aDestPixels = ((uint*) aSurface) + ((int) theStartY * aRowWidth) + (int) theStartX;
+			uint dest = *aDestPixels;
+
+			int r = aMaxTable[((dest & aRMask) >> aRedShift) + rc];
+			int g = aMaxTable[((dest & aGMask) >> aGreenShift) + gc];
+			int b = aMaxTable[((dest & aBMask) >> aBlueShift) + bc];
+
+			*(aDestPixels++) =
+				0xFF000000 |
+				(r << aRedShift) |
+				(g << aGreenShift) |
+				(b << aBlueShift);
+
+			aCurY = theStartY;
+			aCurX = theStartX + 1;
+
+			G = 2 * dv - dh;
+			DeltaG1 = 2 * (dv - dh);
+			DeltaG2 = 2 * dv;
+
+			while (aCurX <= theEndX)
+			{
+				if (G > 0)
+				{
+					G += DeltaG1;
+					aCurY += inc;
+					aDestPixels += aRowAdd;
+
+					if (aCurX<aMinX || aCurY<aMinY || aCurX>aMaxX || aCurY>aMaxY)
+						break;
+				}
+				else
+					G += DeltaG2;
+
+				dest = *aDestPixels;
+
+				r = aMaxTable[((dest & aRMask) >> aRedShift) + rc];
+				g = aMaxTable[((dest & aGMask) >> aGreenShift) + gc];
+				b = aMaxTable[((dest & aBMask) >> aBlueShift) + bc];
+
+				*(aDestPixels++) =
+					0xFF000000 |
+					(r << aRedShift) |
+					(g << aGreenShift) |
+					(b << aBlueShift);
+
+				aCurX++;
+			}
+		}
+		else
+		{
+			// Mostly vertical
+			if ( dv < 0 )
+			{
+				dh = -dh;
+				dv = -dv;
+				swap = theEndY;
+				theEndY = theStartY;
+				theStartY = swap;
+				swap = theEndX;
+				theEndX = theStartX;
+				theStartX = swap;
+			}
+
+			if (dh < 0)
+			{
+				dh = -dh;
+				inc = -1;
+			}
+
+			uint* aDestPixels = ((uint*) aSurface) + ((int) theStartY * mWidth) + (int) theStartX;
+
+			uint dest = *aDestPixels;
+
+			int r = aMaxTable[((dest & aRMask) >> aRedShift) + rc];
+			int g = aMaxTable[((dest & aGMask) >> aGreenShift) + gc];
+			int b = aMaxTable[((dest & aBMask) >> aBlueShift) + bc];
+
+			*aDestPixels =
+				0xFF000000 |
+				(r << aRedShift) |
+				(g << aGreenShift) |
+				(b << aBlueShift);
+
+			aDestPixels += aRowAdd;
+
+			aCurX = theStartX;
+			aCurY = theStartY + 1;
+
+			G = 2 * dh - dv;
+			minG = maxG = G;
+			DeltaG1 = 2 * ( dh - dv );
+			DeltaG2 = 2 * dh;
+			while (aCurY <= theEndY)
+			{
+				if ( G > 0 )
+				{
+					G += DeltaG1;
+					aCurX += inc;
+					aDestPixels += inc;
+
+					if (aCurX<aMinX || aCurY<aMinY || aCurX>aMaxX || aCurY>aMaxY)
+						break;
+				}
+				else
+					G += DeltaG2;
+
+				dest = *aDestPixels;
+
+				r = aMaxTable[((dest & aRMask) >> aRedShift) + rc];
+				g = aMaxTable[((dest & aGMask) >> aGreenShift) + gc];
+				b = aMaxTable[((dest & aBMask) >> aBlueShift) + bc];
+
+				*aDestPixels =
+					0xFF000000 |
+					(r << aRedShift) |
+					(g << aGreenShift) |
+					(b << aBlueShift);
+
+				aCurY++;
+				aDestPixels += aRowAdd;
+			}
+		}
+	}
 }
 
 void MemoryImage::BltRotated(Image* theImage, float theX, float theY, const Rect &theSrcRect, const Rect& theClipRect, const Color& theColor, int theDrawMode, double theRot, float theRotCenterX, float theRotCenterY)
@@ -1064,6 +1743,31 @@ void MemoryImage::BltMatrixHelper(Image *theImage, float x, float y, const SexyM
     }
 
     SWHelper::SWDrawShape(aVerts, 4, anImage, theColor, theDrawMode, theClipRect, theSurface, theBytePitch, thePixelFormat, blend,false);
+}
+
+void MemoryImage::BltTrianglesTexHelper(Image *theTexture, const SexyVertex2D theVertices[][3], int theNumTriangles, const Rect &theClipRect, const Color &theColor, int theDrawMode, void *theSurface, int theBytePitch, int thePixelFormat, float tx, float ty, bool blend)
+{
+	MemoryImage *anImage = theTexture != nullptr ? theTexture->AsMemoryImage() : nullptr;
+
+	for (int i = 0; i < theNumTriangles; i++)
+	{
+		bool vertexColor = false;
+
+		SWHelper::XYZStruct aVerts[3];
+		for (int j = 0; j < 3; j++)
+		{
+			aVerts[j].mX = theVertices[i][j].x + tx;
+			aVerts[j].mY = theVertices[i][j].y + ty;
+			aVerts[j].mU = theVertices[i][j].u;
+			aVerts[j].mV = theVertices[i][j].v;
+			aVerts[j].mDiffuse = theVertices[i][j].color;
+
+			if (aVerts[j].mDiffuse != 0)
+				vertexColor = true;
+		}
+
+		SWHelper::SWDrawShape(aVerts, 3, anImage, theColor, theDrawMode, theClipRect, theSurface, theBytePitch, thePixelFormat, blend, vertexColor);
+	}
 }
 
 ulong *MemoryImage::GetBits()

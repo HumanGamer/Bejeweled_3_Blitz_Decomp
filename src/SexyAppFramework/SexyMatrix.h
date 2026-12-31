@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Common.h"
+#include "Point.h"
 #include "SexyVector.h"
 
 namespace Sexy
@@ -34,6 +35,9 @@ namespace Sexy
         SexyMatrix3 operator*(const SexyMatrix3 &theMat) const;
         const SexyMatrix3& operator*=(const SexyMatrix3 &theMat);
     };
+
+    extern float GetMatrixScale(const SexyMatrix3& theMatrix);
+    extern DPoint TransformFPoint(const SexyMatrix3& theMatrix, const DPoint& thePoint);
 
     ///////////////////////////////////////////////////////////////////////////////
     ///////////////////////////////////////////////////////////////////////////////
@@ -129,6 +133,7 @@ namespace Sexy
         void RotateDeg(float rot);
         void Scale(float sx, float sy);
 
+        void SetMatrix(const SexyTransform2D& theMatrix);
 	    const SexyTransform2D& GetMatrix() const;
     };
 }

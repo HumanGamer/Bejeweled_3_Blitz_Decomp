@@ -1,4 +1,6 @@
 #include "SexyMatrix.h"
+
+#include "Point.h"
 #include "SexyVector.h"
 
 using namespace Sexy;
@@ -55,6 +57,19 @@ SexyMatrix3 SexyMatrix3::operator*(const SexyMatrix3 &theMat) const
 const SexyMatrix3& SexyMatrix3::operator*=(const SexyMatrix3 &theMat)
 {
     return operator=(operator*(theMat));
+}
+
+float Sexy::GetMatrixScale(const SexyMatrix3& theMatrix)
+{
+    float aScaleX = sqrtf(theMatrix.m00 * theMatrix.m00 + theMatrix.m01 * theMatrix.m01);
+    float aScaleY = sqrtf(theMatrix.m10 * theMatrix.m10 + theMatrix.m11 * theMatrix.m11);
+    return aScaleX * aScaleY;
+}
+
+DPoint Sexy::TransformFPoint(const SexyMatrix3& theMatrix, const DPoint& thePoint)
+{
+    SexyVector2 aVector = theMatrix * SexyVector2((float)thePoint.mX, (float)thePoint.mY);
+    return DPoint(aVector.x, aVector.y);
 }
 
 SexyMatrix4::SexyMatrix4() {}
@@ -264,6 +279,13 @@ void Transform::Scale(float sx, float sy)
     }
     else
         mMatrix.Scale(sx,sy);
+}
+
+void Transform::SetMatrix(const SexyTransform2D& theMatrix)
+{
+    mMatrix = theMatrix;
+    mNeedCalcMatrix = false;
+    mComplex = true;
 }
 
 const SexyTransform2D &Transform::GetMatrix() const
