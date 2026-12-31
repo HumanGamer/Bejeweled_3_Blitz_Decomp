@@ -58,6 +58,13 @@ int PIInterpolator::GetKeyframeNum(int theIdx)
     return mInterpolatorPointVector[theIdx % mInterpolatorPointVector.size()].mValue;
 }
 
+PIValue::PIValue()
+{
+    mLastTime = -1.0f;
+    mLastCurveT = 0.0f;
+    mLastCurveTDelta = 0.01f;
+}
+
 float PIValue::GetValueAt(float theTime, float theDefault)
 {
     if (theTime == mLastTime)
@@ -224,6 +231,16 @@ void PIValue::QuantizeCurve()
         int aPointPos = (int)(((double)mValuePointVector[i].mTime - aFirstTime) / aSpan * 255.0 + 0.5);
         mQuantTable[aPointPos] = mValuePointVector[i].mValue;
     }
+}
+
+int PIValue::GetNextKeyframeIdx(float theTime)
+{
+    for (int i = 0; i < (int)mValuePointVector.size(); i++)
+    {
+        if (mValuePointVector[i].mTime >= theTime)
+            return i;
+    }
+    return -1;
 }
 
 float PIValue::GetNextKeyframeTime(float theTime)
@@ -1306,9 +1323,1669 @@ bool PIEffect::IsActive()
     return false;
 }
 
+// Segment theA->theB against segment theC->theD.
+static bool LineSegmentIntersects(const DPoint& theA, const DPoint& theB, const DPoint& theC, const DPoint& theD,
+    float* theT, DPoint* thePoint)
+{
+    double aDenom = (theB.mX - theA.mX) * (theD.mY - theC.mY) - (theB.mY - theA.mY) * (theD.mX - theC.mX);
+    if (aDenom == 0.0)
+        return false;
+
+    double aT = ((theD.mX - theC.mX) * (theA.mY - theC.mY) - (theD.mY - theC.mY) * (theA.mX - theC.mX)) / aDenom;
+    if (aT < 0.0 || aT > 1.0)
+        return false;
+
+    double aU = ((theB.mX - theA.mX) * (theA.mY - theC.mY) - (theB.mY - theA.mY) * (theA.mX - theC.mX)) / aDenom;
+    if (aU < 0.0 || aU > 1.0)
+        return false;
+
+    if (thePoint != nullptr)
+    {
+        double aY = theA.mY + (theB.mY - theA.mY) * aT;
+        thePoint->mX = theA.mX + (theB.mX - theA.mX) * aT;
+        thePoint->mY = aY;
+    }
+    return true;
+}
+
+float PIEffect::GetRandFloat()
+{
+    return (float)((mRand.Next() % 20000000) / 10000000.0 - 1.0);
+}
+
+float PIEffect::GetRandFloatU()
+{
+    return (float)((mRand.Next() % 10000000) / 10000000.0);
+}
+
+float PIEffect::GetRandSign()
+{
+    if ((mRand.Next() & 1) != 0)
+        return -1.0f;
+    return 1.0f;
+}
+
+float PIEffect::GetVariationScalar()
+{
+    return GetRandFloat() * GetRandFloat();
+}
+
+void PIEffect::LoadParticleDefInstance(const Buffer& theBuffer, PIParticleDefInstance* theParticleDefInstance)
+{
+    theBuffer.ReadBytes((uchar*)&theParticleDefInstance->mNumberAcc, 4);
+    theBuffer.ReadBytes((uchar*)&theParticleDefInstance->mCurNumberVariation, 4);
+    theParticleDefInstance->mParticlesEmitted = theBuffer.ReadLong();
+    theParticleDefInstance->mTicks = theBuffer.ReadLong();
+}
+
+void PIEffect::LoadParticle(const Buffer& theBuffer, PILayer* theLayer, PIParticleInstance* theParticleInstance)
+{
+    PIParticleInstance* p = theParticleInstance;
+
+    theBuffer.ReadBytes((uchar*)&p->mTicks, 4);
+    theBuffer.ReadBytes((uchar*)&p->mLife, 4);
+    theBuffer.ReadBytes((uchar*)&p->mLifePct, 4);
+    theBuffer.ReadBytes((uchar*)&p->mZoom, 4);
+    theBuffer.ReadBytes((uchar*)&p->mPos, sizeof(DPoint));
+    theBuffer.ReadBytes((uchar*)&p->mVel, sizeof(DPoint));
+    theBuffer.ReadBytes((uchar*)&p->mEmittedPos, sizeof(DPoint));
+
+    if (p->mParticleDef != nullptr && p->mParticleDef->mAttachToEmitter)
+    {
+        theBuffer.ReadBytes((uchar*)&p->mOrigPos, sizeof(DPoint));
+        theBuffer.ReadBytes((uchar*)&p->mOrigEmitterAng, 4);
+    }
+
+    theBuffer.ReadBytes((uchar*)&p->mImgAngle, 4);
+
+    int aMask = theBuffer.ReadShort();
+    for (int i = 0; i < 9; i++)
+    {
+        if ((aMask & (1 << i)) != 0)
+            theBuffer.ReadBytes((uchar*)&p->mVariationValues[i], 4);
+        else
+            p->mVariationValues[i] = 0.0f;
+    }
+
+    theBuffer.ReadBytes((uchar*)&p->mSrcSizeXMult, 4);
+    theBuffer.ReadBytes((uchar*)&p->mSrcSizeYMult, 4);
+
+    if (p->mParticleDef != nullptr && p->mParticleDef->mRandomGradientColor)
+        theBuffer.ReadBytes((uchar*)&p->mGradientRand, 4);
+
+    if (p->mParticleDef != nullptr && p->mParticleDef->mAnimStartOnRandomFrame)
+        p->mAnimFrameRand = theBuffer.ReadShort();
+
+    if (theLayer->mLayerDef->mDeflectorVector.size() != 0)
+        theBuffer.ReadBytes((uchar*)&p->mThicknessHitVariation, 4);
+
+    // The exe overwrites the value it has just loaded
+    if (p->mParticleDef != nullptr && p->mParticleDef->mAnimStartOnRandomFrame)
+        p->mAnimFrameRand = mRand.Next() & 0x7FFF;
+    else
+        p->mAnimFrameRand = 0;
+}
+
+bool PIEffect::LoadState(const Buffer& theBuffer, bool shortened)
+{
+    if (!mError.empty())
+        return false;
+
+    ResetAnim();
+
+    theBuffer.mReadBitPos = (theBuffer.mReadBitPos + 7) & ~7;
+    int aSize = theBuffer.ReadLong();
+    int anEndPos = theBuffer.mReadBitPos / 8 + aSize;
+    int aVersion = theBuffer.ReadShort();
+
+    if (!shortened)
+    {
+        std::string aSrcFileName = theBuffer.ReadString();
+        if (!mLoaded)
+            LoadEffect(aSrcFileName);
+
+        if (theBuffer.ReadLong() != mFileChecksum)
+        {
+            theBuffer.mReadBitPos = anEndPos * 8;
+            return false;
+        }
+    }
+
+    theBuffer.ReadBytes((uchar*)&mFrameNum, 4);
+
+    if (!shortened)
+    {
+        mRand.SRand(theBuffer.ReadString());
+        mWantsSRand = false;
+        mEmitAfterTimeline = theBuffer.ReadBoolean();
+        theBuffer.ReadBytes((uchar*)&mEmitterTransform, 36);
+        theBuffer.ReadBytes((uchar*)&mDrawTransform, 36);
+    }
+    else if (aVersion == 0)
+    {
+        theBuffer.ReadBoolean();
+        uchar aDiscard[36];
+        theBuffer.ReadBytes(aDiscard, 36);
+        theBuffer.ReadBytes(aDiscard, 36);
+    }
+
+    if (mFrameNum <= 0.0f)
+    {
+        theBuffer.mReadBitPos = anEndPos * 8;
+        return true;
+    }
+
+    for (int aLayerIdx = 0; aLayerIdx < (int)mDef->mLayerDefVector.size(); aLayerIdx++)
+    {
+        PILayer* aLayer = &mLayerVector[aLayerIdx];
+        PILayerDef* aLayerDef = &mDef->mLayerDefVector[aLayerIdx];
+
+        for (int i = 0; i < (int)aLayerDef->mEmitterInstanceDefVector.size(); i++)
+        {
+            PIEmitterInstance* anInstance = &aLayer->mEmitterInstanceVector[i];
+            PIEmitterInstanceDef* anInstanceDef = &aLayerDef->mEmitterInstanceDefVector[i];
+
+            if (theBuffer.ReadBoolean())
+                theBuffer.ReadBytes((uchar*)&anInstance->mTransform, 36);
+
+            anInstance->mWasActive = theBuffer.ReadBoolean();
+            anInstance->mWithinLifeFrame = theBuffer.ReadBoolean();
+
+            PIEmitter* anEmitter = mDef->mEmitterVector[anInstanceDef->mEmitterDefIdx];
+
+            for (int j = 0; j < (int)anEmitter->mParticleDefVector.size(); j++)
+                LoadParticleDefInstance(theBuffer, &anInstance->mParticleDefInstanceVector[j]);
+
+            for (int j = 0; j < (int)anInstanceDef->mFreeEmitterIndices.size(); j++)
+                LoadParticleDefInstance(theBuffer, &anInstance->mSuperEmitterParticleDefInstanceVector[j]);
+
+            int aNumFreeEmitters = theBuffer.ReadLong();
+            for (int n = 0; n < aNumFreeEmitters; n++)
+            {
+                PIFreeEmitterInstance* aFreeEmitter = mFreeEmitterPool.Alloc();
+                int anIdx = theBuffer.ReadShort();
+                PIEmitter* aSrc = mDef->mEmitterVector[anInstanceDef->mFreeEmitterIndices[anIdx]];
+                aFreeEmitter->mEmitterSrc = aSrc;
+                aFreeEmitter->mParentFreeEmitter = nullptr;
+                aFreeEmitter->mParticleDef = nullptr;
+                aFreeEmitter->mNum = n;
+                LoadParticle(theBuffer, aLayer, aFreeEmitter);
+
+                aFreeEmitter->mEmitter.mParticleDefInstanceVector.resize(aSrc->mParticleDefVector.size());
+                for (int j = 0; j < (int)aSrc->mParticleDefVector.size(); j++)
+                    LoadParticleDefInstance(theBuffer, &aFreeEmitter->mEmitter.mParticleDefInstanceVector[j]);
+
+                PIParticleGroup* aGroup = &anInstance->mSuperEmitterGroup;
+                if (n > 0)
+                {
+                    aGroup->mTail->mNext = aFreeEmitter;
+                    aFreeEmitter->mPrev = aGroup->mTail;
+                }
+                else
+                    aGroup->mHead = aFreeEmitter;
+                aGroup->mCount++;
+                aGroup->mTail = aFreeEmitter;
+
+                int aNumParticles = theBuffer.ReadLong();
+                for (int k = 0; k < aNumParticles; k++)
+                {
+                    PIParticleInstance* aParticle = mParticlePool.Alloc();
+                    aParticle->mParentFreeEmitter = aFreeEmitter;
+                    aParticle->mEmitterSrc = aFreeEmitter->mEmitterSrc;
+                    int aDefIdx = theBuffer.ReadShort();
+                    aParticle->mParticleDef = &aParticle->mEmitterSrc->mParticleDefVector[aDefIdx];
+                    aParticle->mNum = k;
+                    LoadParticle(theBuffer, aLayer, aParticle);
+
+                    PIParticleGroup* aSubGroup = &aFreeEmitter->mEmitter.mParticleGroup;
+                    CalcParticleTransform(aLayer, anInstance, aParticle->mEmitterSrc, aParticle->mParticleDef,
+                        aSubGroup, aParticle);
+
+                    if (k > 0)
+                    {
+                        aSubGroup->mTail->mNext = aParticle;
+                        aParticle->mPrev = aSubGroup->mTail;
+                    }
+                    else
+                        aSubGroup->mHead = aParticle;
+                    aSubGroup->mCount++;
+                    aSubGroup->mTail = aParticle;
+                }
+            }
+
+            int aNumParticles = theBuffer.ReadLong();
+            for (int k = 0; k < aNumParticles; k++)
+            {
+                PIParticleInstance* aParticle = mParticlePool.Alloc();
+                aParticle->mEmitterSrc = anEmitter;
+                aParticle->mParentFreeEmitter = nullptr;
+                int aDefIdx = theBuffer.ReadShort();
+                aParticle->mParticleDef = &aParticle->mEmitterSrc->mParticleDefVector[aDefIdx];
+                aParticle->mNum = k;
+                LoadParticle(theBuffer, aLayer, aParticle);
+
+                PIParticleGroup* aGroup = &anInstance->mParticleGroup;
+                CalcParticleTransform(aLayer, anInstance, aParticle->mEmitterSrc, aParticle->mParticleDef,
+                    aGroup, aParticle);
+
+                if (k > 0)
+                {
+                    aGroup->mTail->mNext = aParticle;
+                    aParticle->mPrev = aGroup->mTail;
+                }
+                else
+                    aGroup->mHead = aParticle;
+                aGroup->mCount++;
+                aGroup->mTail = aParticle;
+            }
+        }
+    }
+
+    return true;
+}
+
+DPoint PIEffect::GetEmitterPos(PIEmitterInstance* theEmitterInstance, bool doTransform)
+{
+    DPoint aPos = theEmitterInstance->mEmitterInstanceDef->mPosition.GetValueAt(mFrameNum);
+    if (doTransform)
+    {
+        aPos = TransformFPoint(theEmitterInstance->mTransform, aPos);
+        aPos = TransformFPoint(mEmitterTransform, aPos);
+        aPos.mX += theEmitterInstance->mOffset.mX;
+        aPos.mY += theEmitterInstance->mOffset.mY;
+    }
+    return aPos;
+}
+
+DPoint PIEffect::GetGeomPos(PIEmitterInstance* theEmitterInstance, PIParticleInstance* theParticleInstance,
+    float* theTravelAngle, bool* isMaskedOut)
+{
+    DPoint aPos(0.0, 0.0);
+    PIEmitterInstanceDef* aDef = theEmitterInstance->mEmitterInstanceDef;
+
+    switch (aDef->mEmitterGeom)
+    {
+    case 1: // line
+        {
+            if (aDef->mPoints.size() < 2)
+                break;
+
+            // Note: these are squared lengths, there is no sqrt in the exe
+            int aTotal = 0;
+            for (int i = 0; i < (int)aDef->mPoints.size() - 1; i++)
+            {
+                DPoint aStart = aDef->mPoints[i].GetValueAt(mFrameNum);
+                DPoint anEnd = aDef->mPoints[i + 1].GetValueAt(mFrameNum);
+                double aDX = anEnd.mX - aStart.mX;
+                double aDY = anEnd.mY - aStart.mY;
+                float aLen = (float)(aDX * aDX + aDY * aDY);
+                aTotal = (int)(aLen + aTotal);
+            }
+
+            float aWant;
+            if (aDef->mEmitAtPointsNum != 0)
+                aWant = (float)((theParticleInstance->mNum % aDef->mEmitAtPointsNum) * aTotal)
+                    / (aDef->mEmitAtPointsNum - 1);
+            else
+                aWant = GetRandFloatU() * aTotal;
+
+            // The exe does not initialise these; a match is always found
+            int aSegment = 0;
+            float aPct = 0.0f;
+            int aCur = 0;
+            for (int i = 0; i < (int)aDef->mPoints.size() - 1; i++)
+            {
+                DPoint aStart = aDef->mPoints[i].GetValueAt(mFrameNum);
+                DPoint anEnd = aDef->mPoints[i + 1].GetValueAt(mFrameNum);
+                double aDX = anEnd.mX - aStart.mX;
+                double aDY = anEnd.mY - aStart.mY;
+                float aLen = (float)(aDX * aDX + aDY * aDY);
+                if (aWant >= aCur && aWant <= (double)aCur + aLen)
+                {
+                    aPct = (float)((aWant - (double)aCur) / aLen);
+                    aSegment = i;
+                    break;
+                }
+                aCur = (int)((double)aCur + aLen);
+            }
+
+            DPoint aStart = aDef->mPoints[aSegment].GetValueAt(mFrameNum);
+            DPoint anEnd = aDef->mPoints[aSegment + 1].GetValueAt(mFrameNum);
+            DPoint aDir(anEnd.mX - aStart.mX, anEnd.mY - aStart.mY);
+            aPos.mX = anEnd.mX * aPct + aStart.mX * (1.0 - aPct);
+            aPos.mY = anEnd.mY * aPct + aStart.mY * (1.0 - aPct);
+
+            float aSign = aDef->mEmitIn ? (aDef->mEmitOut ? GetRandSign() : -1.0f) : 1.0f;
+            if (theTravelAngle != nullptr)
+            {
+                float anAngle = (float)(atan2(aDir.mY, aDir.mX) + 1.570795f + aSign * 3.14159f * 0.5);
+                *theTravelAngle += anAngle;
+            }
+        }
+        break;
+
+    case 2: // ellipse
+        {
+            float aXRadius = aDef->mValues[PIEmitterInstanceDef::VALUE_XRADIUS].GetValueAt(mFrameNum, 0.0f);
+            float aYRadius = aDef->mValues[PIEmitterInstanceDef::VALUE_YRADIUS].GetValueAt(mFrameNum, 0.0f);
+
+            float anAngle;
+            if (aDef->mEmitAtPointsNum != 0)
+            {
+                anAngle = (theParticleInstance->mNum % aDef->mEmitAtPointsNum) * 3.14159f * 2 / aDef->mEmitAtPointsNum;
+                if (anAngle > 3.14159f)
+                    anAngle -= 6.28318f;
+            }
+            else
+                anAngle = GetRandFloat() * 3.14159f;
+
+            // Spread the angles more evenly along the longer axis
+            if (aYRadius < aXRadius)
+            {
+                float aPow = (float)(1.0 + (aXRadius / aYRadius - 1.0) * 0.3f);
+                if (anAngle < -1.570795f)
+                {
+                    float aVal = (float)pow((double)((anAngle + 3.14159f) / 1.570795f), (double)aPow);
+                    anAngle = (float)(3.14159f + aVal * 3.14159f * 0.5);
+                }
+                else if (anAngle < 0.0f)
+                {
+                    float aVal = (float)pow((double)(-anAngle / 1.570795f), (double)aPow);
+                    anAngle = (float)(-aVal * 3.14159f * 0.5);
+                }
+                else if (anAngle < 1.570795f)
+                {
+                    float aVal = (float)pow((double)(anAngle / 1.570795f), (double)aPow);
+                    anAngle = (float)(aVal * 3.14159f * 0.5);
+                }
+                else
+                {
+                    float aVal = (float)pow((double)((3.14159f - anAngle) / 1.570795f), (double)aPow);
+                    anAngle = (float)(3.14159f - aVal * 3.14159f * 0.5);
+                }
+            }
+            else if (aXRadius < aYRadius)
+            {
+                float aPow = (float)(1.0 + (aYRadius / aXRadius - 1.0) * 0.3f);
+                if (anAngle < -1.570795f)
+                {
+                    float aVal = (float)pow((double)((-1.570795f - anAngle) / 1.570795f), (double)aPow);
+                    anAngle = (float)(-1.570795f - aVal * 3.14159f * 0.5);
+                }
+                else if (anAngle < 0.0f)
+                {
+                    float aVal = (float)pow((double)((anAngle + 1.570795f) / 1.570795f), (double)aPow);
+                    anAngle = (float)(aVal * 3.14159f * 0.5 - 1.570795f);
+                }
+                else if (anAngle < 1.570795f)
+                {
+                    float aVal = (float)pow((double)((1.570795f - anAngle) / 1.570795f), (double)aPow);
+                    anAngle = (float)(1.570795f - aVal * 3.14159f * 0.5);
+                }
+                else
+                {
+                    float aVal = (float)pow((double)((anAngle - 1.570795f) / 1.570795f), (double)aPow);
+                    anAngle = (float)(aVal * 3.14159f * 0.5 + 1.570795f);
+                }
+            }
+
+            float aCos = (float)cos((double)anAngle);
+            float aSin = (float)sin((double)anAngle);
+            aPos.mX = aCos * aXRadius;
+            aPos.mY = aSin * aYRadius;
+
+            if (theTravelAngle != nullptr)
+            {
+                float aSign = aDef->mEmitIn ? (aDef->mEmitOut ? GetRandSign() : -1.0f) : 1.0f;
+                *theTravelAngle += (float)(aSign * 3.14159f * 0.5 + anAngle);
+            }
+        }
+        break;
+
+    case 4: // circle
+        {
+            float aRadius = aDef->mValues[PIEmitterInstanceDef::VALUE_XRADIUS].GetValueAt(mFrameNum, 0.0f);
+
+            float anAngle;
+            if (aDef->mEmitAtPointsNum != 0)
+                anAngle = (theParticleInstance->mNum % aDef->mEmitAtPointsNum) * 3.14159f * 2 / aDef->mEmitAtPointsNum;
+            else
+                anAngle = GetRandFloat() * 3.14159f;
+
+            float aCos = (float)cos((double)anAngle);
+            float aSin = (float)sin((double)anAngle);
+            aPos.mX = aCos * aRadius;
+            aPos.mY = aSin * aRadius;
+
+            if (theTravelAngle != nullptr)
+            {
+                float aSign = aDef->mEmitIn ? (aDef->mEmitOut ? GetRandSign() : -1.0f) : 1.0f;
+                *theTravelAngle += (float)(aSign * 3.14159f * 0.5 + anAngle);
+            }
+        }
+        break;
+
+    case 3: // area
+        {
+            float aXRadius = aDef->mValues[PIEmitterInstanceDef::VALUE_XRADIUS].GetValueAt(mFrameNum, 0.0f);
+            float aYRadius = aDef->mValues[PIEmitterInstanceDef::VALUE_YRADIUS].GetValueAt(mFrameNum, 0.0f);
+
+            if (aDef->mEmitAtPointsNum != 0)
+            {
+                int anX = theParticleInstance->mNum % aDef->mEmitAtPointsNum;
+                int aY = (theParticleInstance->mNum / aDef->mEmitAtPointsNum) % aDef->mEmitAtPointsNum2;
+                if (aDef->mEmitAtPointsNum > 1)
+                    aPos.mX = ((double)anX / (aDef->mEmitAtPointsNum - 1) - 0.5) * aXRadius;
+                if (aDef->mEmitAtPointsNum2 > 1)
+                    aPos.mY = ((double)aY / (aDef->mEmitAtPointsNum2 - 1) - 0.5) * aYRadius;
+            }
+            else
+            {
+                float anX = (float)(GetRandFloat() * aXRadius * 0.5);
+                double aY = GetRandFloat() * aYRadius * 0.5;
+                aPos.mX = anX;
+                aPos.mY = aY;
+            }
+
+            if ((DDImage*)theEmitterInstance->mMaskImage != nullptr && isMaskedOut != nullptr)
+            {
+                float aPctX = (float)(aPos.mX / aXRadius + 0.5);
+                float aPctY = (float)(aPos.mY / aYRadius + 0.5);
+                MemoryImage* anImage = theEmitterInstance->mMaskImage.operator->();
+                int aWidth = anImage->mWidth;
+                int aHeight = anImage->mHeight;
+                int aPixelX = (int)min(aPctX * aWidth, (float)(aWidth - 1));
+                int aPixelY = (int)min(aPctY * aHeight, (float)(aHeight - 1));
+                ulong* aBits = anImage->GetBits();
+                if (((aBits[aPixelY * aWidth + aPixelX] & 0x80000000) == 0) != aDef->mInvertMask)
+                    *isMaskedOut = true;
+            }
+        }
+        break;
+    }
+
+    DPoint anEmitterPos = GetEmitterPos(theEmitterInstance, false);
+    aPos.mX = anEmitterPos.mX + aPos.mX + theEmitterInstance->mOffset.mX;
+    aPos.mY = anEmitterPos.mY + aPos.mY + theEmitterInstance->mOffset.mY;
+    aPos = TransformFPoint(theEmitterInstance->mTransform, aPos);
+    aPos = TransformFPoint(mEmitterTransform, aPos);
+    return aPos;
+}
+
+void PIEffect::CalcParticleTransform(PILayer* theLayer, PIEmitterInstance* theEmitterInstance, PIEmitter* theEmitter,
+    PIParticleDef* theParticleDef, PIParticleGroup* theParticleGroup, PIParticleInstance* theParticleInstance)
+{
+    PIParticleInstance* p = theParticleInstance;
+    PIEmitterInstanceDef* anInstanceDef = theEmitterInstance->mEmitterInstanceDef;
+    bool wasEmitted = theParticleGroup->mWasEmitted;
+
+    float aLifePct = p->mLifePct;
+    float aFixX = 1.0f;
+    float aFixY = 1.0f;
+    float aScaleX = 1.0f;
+    float aScaleY = 1.0f;
+    int aWidth = 0;
+    int aHeight = 0;
+
+    if (theParticleDef != nullptr)
+    {
+        PITexture* aTexture = mDef->mTextureVector[theParticleDef->mTextureIdx];
+        if (!aTexture->mImageVector.empty())
+        {
+            DDImage* anImage = (DDImage*)aTexture->mImageVector[p->mImgIdx];
+            aWidth = anImage->mWidth;
+            aHeight = anImage->mHeight;
+        }
+        else
+        {
+            Rect aRect = ((DDImage*)aTexture->mImageStrip)->GetCelRect(p->mImgIdx);
+            aWidth = aRect.mWidth;
+            aHeight = aRect.mHeight;
+            if (aTexture->mPadded)
+            {
+                aWidth -= 2;
+                aHeight -= 2;
+            }
+        }
+
+        if (theParticleDef->mSingleParticle)
+        {
+            float aBaseX = wasEmitted
+                ? theEmitter->mValues[PIEmitter::VALUE_SIZE_X].GetValueAt(mFrameNum, 0.0f)
+                : anInstanceDef->mValues[PIEmitterInstanceDef::VALUE_SIZE_X].GetValueAt(mFrameNum, 0.0f);
+            p->mSrcSizeXMult = (theParticleDef->mValues[PIParticleDef::PVALUE_SIZE_X].GetValueAt(mFrameNum, 0.0f)
+                + p->mVariationValues[PIParticleInstance::VARIATION_SIZE_X]) * aBaseX;
+
+            float aBaseY = wasEmitted
+                ? theEmitter->mValues[PIEmitter::VALUE_SIZE_Y].GetValueAt(mFrameNum, 0.0f)
+                : anInstanceDef->mValues[PIEmitterInstanceDef::VALUE_SIZE_Y].GetValueAt(mFrameNum, 0.0f);
+            p->mSrcSizeYMult = (theParticleDef->mValues[PIParticleDef::PVALUE_SIZE_Y].GetValueAt(mFrameNum, 0.0f)
+                + p->mVariationValues[PIParticleInstance::VARIATION_SIZE_Y]) * aBaseY;
+        }
+
+        float aSizeX = max(theParticleDef->mValues[PIParticleDef::PVALUE_SIZE_X_OVER_LIFE].GetValueAt(aLifePct, 0.0f)
+            * p->mSrcSizeXMult, 0.1f);
+        float aSizeY = max(theParticleDef->mValues[PIParticleDef::PVALUE_SIZE_Y_OVER_LIFE].GetValueAt(aLifePct, 0.0f)
+            * p->mSrcSizeYMult, 0.1f);
+
+        float aMaxDim = (float)max(aWidth, aHeight);
+        aFixX = aMaxDim / aWidth;
+        aFixY = aMaxDim / aHeight;
+        aScaleX = (float)(aSizeX / aMaxDim * 2.0);
+        aScaleY = (float)(aSizeY / aMaxDim * 2.0);
+    }
+
+    SexyTransform2D anEmitterRot;
+    float anEmitterAng = anInstanceDef->mValues[PIEmitterInstanceDef::VALUE_ANGLE].GetValueAt(mFrameNum, 0.0f);
+    if (anEmitterAng != 0.0f)
+        anEmitterRot.RotateDeg(anEmitterAng);
+
+    PIFreeEmitterInstance* aFreeEmitter = p->mParentFreeEmitter;
+    if (aFreeEmitter != nullptr && aFreeEmitter->mImgAngle != 0.0f)
+        anEmitterRot.RotateRad(-aFreeEmitter->mImgAngle);
+
+    Transform aTransform;
+    if (theParticleDef != nullptr)
+    {
+        aTransform.Translate((float)-(aFixX * theParticleDef->mRefPointOfs.mX * aWidth),
+            (float)-(aFixY * theParticleDef->mRefPointOfs.mY * aHeight));
+        if (theParticleDef->mFlipHorz)
+            aTransform.Scale(-1.0f, 1.0f);
+        if (theParticleDef->mFlipVert)
+            aTransform.Scale(1.0f, -1.0f);
+    }
+
+    float anArea = aScaleX * aScaleY;
+    if (aScaleX != 1.0f || aScaleY != 1.0f)
+        aTransform.Scale(aScaleX, aScaleY);
+
+    if (p->mImgAngle != 0.0f)
+        aTransform.RotateRad(p->mImgAngle);
+
+    if (theParticleDef != nullptr)
+    {
+        if (theParticleDef->mAttachToEmitter)
+        {
+            float anAng;
+            if (aFreeEmitter != nullptr)
+                anAng = aFreeEmitter->mImgAngle - p->mOrigEmitterAng;
+            else
+                anAng = DegToRad(anInstanceDef->mValues[PIEmitterInstanceDef::VALUE_ANGLE].GetValueAt(mFrameNum, 0.0f));
+
+            anAng *= theParticleDef->mAttachVal;
+            if (anAng != 0.0f)
+                aTransform.RotateRad(anAng);
+        }
+
+        if (theParticleDef->mSingleParticle
+            && (!theParticleDef->mAngleKeepAlignedToMotion || theParticleDef->mAttachToEmitter))
+        {
+            aTransform.RotateDeg(anInstanceDef->mValues[PIEmitterInstanceDef::VALUE_ANGLE].GetValueAt(mFrameNum, 0.0f));
+        }
+    }
+
+    DPoint aPos = p->mPos;
+    if (theParticleDef != nullptr && theParticleDef->mAttachToEmitter)
+    {
+        SexyTransform2D aRot;
+        aRot.RotateRad(p->mOrigEmitterAng);
+        DPoint aRotated = TransformFPoint(aRot, aPos);
+        aRotated = TransformFPoint(anEmitterRot, aRotated);
+        aPos.mX = aRotated.mX * theParticleDef->mAttachVal + aPos.mX * (1.0 - theParticleDef->mAttachVal);
+        aPos.mY = aRotated.mY * theParticleDef->mAttachVal + aPos.mY * (1.0 - theParticleDef->mAttachVal);
+    }
+    aTransform.Translate((float)aPos.mX, (float)aPos.mY);
+
+    if (theParticleDef != nullptr && theParticleDef->mSingleParticle)
+    {
+        float aBase = wasEmitted
+            ? theEmitter->mValues[PIEmitter::VALUE_ZOOM].GetValueAt(mFrameNum, 0.0f)
+            : anInstanceDef->mValues[PIEmitterInstanceDef::VALUE_ZOOM].GetValueAt(mFrameNum, 0.0f);
+        p->mZoom = theEmitter->mValues[PIEmitter::VALUE_ZOOM].GetValueAt(mFrameNum, 1.0f) * aBase;
+    }
+
+    anArea = p->mZoom * p->mZoom * anArea;
+    if (p->mZoom != 1.0f)
+        aTransform.Scale(p->mZoom, p->mZoom);
+
+    DPoint anEmitPos = p->mEmittedPos;
+    if (theParticleDef != nullptr)
+    {
+        if (theParticleDef->mSingleParticle)
+        {
+            DPoint anOfs = TransformFPoint(anEmitterRot, p->mOrigPos);
+            DPoint anEmitterPos = GetEmitterPos(theEmitterInstance, !wasEmitted);
+            anEmitPos.mX = anEmitterPos.mX + anOfs.mX;
+            anEmitPos.mY = anEmitterPos.mY + anOfs.mY;
+        }
+        else if (theParticleDef->mAttachToEmitter && !theParticleGroup->mIsSuperEmitter)
+        {
+            double aNewX;
+            double aNewY;
+            if (aFreeEmitter != nullptr)
+            {
+                aNewX = aFreeEmitter->mLastEmitterPos.mX + aFreeEmitter->mOrigPos.mX + aFreeEmitter->mPos.mX;
+                aNewY = aFreeEmitter->mOrigPos.mY + aFreeEmitter->mLastEmitterPos.mY + aFreeEmitter->mPos.mY;
+            }
+            else
+            {
+                DPoint anOfs = TransformFPoint(anEmitterRot, p->mOrigPos);
+                DPoint anEmitterPos = GetEmitterPos(theEmitterInstance, !wasEmitted);
+                aNewX = anEmitterPos.mX + anOfs.mX;
+                aNewY = anEmitterPos.mY + anOfs.mY;
+            }
+            anEmitPos.mX = aNewX * theParticleDef->mAttachVal + anEmitPos.mX * (1.0 - theParticleDef->mAttachVal);
+            anEmitPos.mY = aNewY * theParticleDef->mAttachVal + anEmitPos.mY * (1.0 - theParticleDef->mAttachVal);
+        }
+    }
+
+    p->mLastEmitterPos = anEmitPos;
+    aTransform.Translate((float)anEmitPos.mX, (float)anEmitPos.mY);
+
+    PILayerDef* aLayerDef = theLayer->mLayerDef;
+    DPoint aLayerPos = aLayerDef->mOffset.GetValueAt(mFrameNum);
+    aTransform.Translate((float)(aLayerPos.mX - aLayerDef->mOrigOffset.mX),
+        (float)(aLayerPos.mY - aLayerDef->mOrigOffset.mY));
+
+    float aLayerAng = aLayerDef->mAngle.GetValueAt(mFrameNum, 0.0f);
+    if (aLayerAng != 0.0f)
+        aTransform.RotateDeg(aLayerAng);
+
+    p->mTransformScaleFactor = anArea;
+    p->mTransform = aTransform;
+}
+
+void PIEffect::UpdateParticleDef(PILayer* theLayer, PIEmitter* theEmitter, PIEmitterInstance* theEmitterInstance,
+    PIParticleDef* theParticleDef, PIParticleDefInstance* theParticleDefInstance,
+    PIParticleGroup* theParticleGroup, PIFreeEmitterInstance* theFreeEmitter)
+{
+    SexyAutoPerf anAutoPerf("PIEffect::UpdateParticleDef");
+
+    float aFrameTime = 100.0f / mAnimSpeed;
+    PIEmitterInstanceDef* anInstanceDef = theEmitterInstance->mEmitterInstanceDef;
+
+    float aParentLifePct = 0.0f;
+    if (theFreeEmitter != nullptr)
+        aParentLifePct = theFreeEmitter->mLifePct;
+
+    // theParticleDef is null for a super emitter group; it is only used when the group is not one
+    if (theParticleDefInstance->mTicks % 25 == 0 && !theParticleGroup->mIsSuperEmitter)
+    {
+        if (theParticleDefInstance->mTicks == 0)
+        {
+            double aVariation = theParticleDef->mValues[PIParticleDef::PVALUE_NUMBER_VARIATION].GetValueAt(mFrameNum, 0.0f);
+            theParticleDefInstance->mCurNumberVariation = (float)(GetRandFloat() * 0.5 * aVariation * 0.5);
+        }
+        else
+        {
+            double aVariation = theParticleDef->mValues[PIParticleDef::PVALUE_NUMBER_VARIATION].GetValueAt(mFrameNum, 0.0f);
+            theParticleDefInstance->mCurNumberVariation = (float)(GetRandFloat() * 0.75 * aVariation * 0.5);
+        }
+    }
+    theParticleDefInstance->mTicks++;
+
+    float aNumber;
+    if (theParticleGroup->mIsSuperEmitter)
+    {
+        float aBase = theParticleGroup->mWasEmitted
+            ? theEmitter->mValues[PIEmitter::VALUE_NUMBER].GetValueAt(mFrameNum, 0.0f)
+            : anInstanceDef->mValues[PIEmitterInstanceDef::VALUE_NUMBER].GetValueAt(mFrameNum, 0.0f);
+        aNumber = theEmitter->mValues[PIEmitter::VALUE_F_NUMBER].GetValueAt(mFrameNum, 0.0f) * aBase;
+    }
+    else
+    {
+        float aBase = theParticleGroup->mWasEmitted
+            ? theEmitter->mValues[PIEmitter::VALUE_NUMBER].GetValueAt(mFrameNum, 0.0f)
+            : anInstanceDef->mValues[PIEmitterInstanceDef::VALUE_NUMBER].GetValueAt(mFrameNum, 0.0f);
+        double aCount = ((double)theParticleDef->mValues[PIParticleDef::PVALUE_NUMBER].GetValueAt(mFrameNum, 0.0f)
+            + theParticleDefInstance->mCurNumberVariation) * aBase;
+        aNumber = (float)(theEmitter->mValues[PIEmitter::VALUE_F_NUMBER_OVER_LIFE].GetValueAt(aParentLifePct, 1.0f) * aCount);
+        if (aNumber < 0.0f)
+            aNumber = 0.0f;
+        if (theParticleGroup->mWasEmitted && aParentLifePct >= 1.0f)
+            aNumber = 0.0f;
+    }
+
+    aNumber = theEmitterInstance->mNumberScale * aNumber;
+
+    if (theParticleGroup->mIsSuperEmitter)
+    {
+        aNumber = aNumber * 30.0f;
+    }
+    else if (!theParticleGroup->mWasEmitted)
+    {
+        switch (anInstanceDef->mEmitterGeom)
+        {
+        case 1: // line
+            if (anInstanceDef->mEmitAtPointsNum != 0)
+                aNumber = anInstanceDef->mEmitAtPointsNum * aNumber;
+            else
+            {
+                int aLength = 0;
+                for (int i = 0; i < (int)anInstanceDef->mPoints.size() - 1; i++)
+                {
+                    DPoint aStart = anInstanceDef->mPoints[i].GetValueAt(mFrameNum);
+                    DPoint anEnd = anInstanceDef->mPoints[i + 1].GetValueAt(mFrameNum);
+                    double aDX = anEnd.mX - aStart.mX;
+                    double aDY = anEnd.mY - aStart.mY;
+                    float aLen = (float)sqrt(aDX * aDX + aDY * aDY);
+                    aLength = (int)(aLength + aLen);
+                }
+                aNumber = (float)(aLength / 35.0) * aNumber;
+            }
+            break;
+
+        case 2: // ellipse
+            {
+                float aXRadius = anInstanceDef->mValues[PIEmitterInstanceDef::VALUE_XRADIUS].GetValueAt(mFrameNum, 0.0f);
+                float aYRadius = anInstanceDef->mValues[PIEmitterInstanceDef::VALUE_YRADIUS].GetValueAt(mFrameNum, 0.0f);
+                if (anInstanceDef->mEmitAtPointsNum != 0)
+                    aNumber = anInstanceDef->mEmitAtPointsNum * aNumber;
+                else
+                {
+                    float anAvg = (float)((aXRadius * aXRadius + aYRadius * aYRadius) * 0.5);
+                    float aCircumference = sqrtf(anAvg) * 6.28318f;
+                    aNumber = (float)(aCircumference / 35.0) * aNumber;
+                }
+            }
+            break;
+
+        case 4: // circle
+            {
+                float aRadius = anInstanceDef->mValues[PIEmitterInstanceDef::VALUE_XRADIUS].GetValueAt(mFrameNum, 0.0f);
+                if (anInstanceDef->mEmitAtPointsNum != 0)
+                    aNumber = anInstanceDef->mEmitAtPointsNum * aNumber;
+                else
+                {
+                    float aCircumference = sqrtf(aRadius * aRadius) * 6.28318f;
+                    aNumber = (float)(aCircumference / 35.0) * aNumber;
+                }
+            }
+            break;
+
+        case 3: // area
+            if (anInstanceDef->mEmitAtPointsNum != 0)
+                aNumber = (anInstanceDef->mEmitAtPointsNum2 * anInstanceDef->mEmitAtPointsNum) * aNumber;
+            else
+            {
+                float aXRadius = anInstanceDef->mValues[PIEmitterInstanceDef::VALUE_XRADIUS].GetValueAt(mFrameNum, 0.0f);
+                float aYRadius = anInstanceDef->mValues[PIEmitterInstanceDef::VALUE_YRADIUS].GetValueAt(mFrameNum, 0.0f);
+                aNumber = (float)((aYRadius * aXRadius / 900.0 * 0.25 + 1.0) * aNumber);
+            }
+            break;
+        }
+    }
+
+    theParticleDefInstance->mNumberAcc += aNumber / aFrameTime;
+
+    if (!((anInstanceDef->mIsSuperEmitter || theEmitterInstance->mWasActive) && theEmitterInstance->mWithinLifeFrame))
+        theParticleDefInstance->mNumberAcc = 0.0f;
+
+    bool hasPoints = true;
+    if (!theParticleGroup->mIsSuperEmitter && theParticleDef->mSingleParticle)
+    {
+        int aWanted = 1;
+        int aGeom = anInstanceDef->mEmitterGeom;
+        if (aGeom == 1 || aGeom == 4 || aGeom == 3)
+        {
+            aWanted = anInstanceDef->mEmitAtPointsNum;
+            if (aGeom == 3)
+                aWanted = anInstanceDef->mEmitAtPointsNum2 * anInstanceDef->mEmitAtPointsNum;
+            if (aWanted == 0)
+            {
+                hasPoints = false;
+                aWanted = 1;
+            }
+        }
+
+        int aCount = 0;
+        for (PIParticleInstance* p = theParticleGroup->mHead; p != nullptr; p = p->mNext)
+        {
+            if (p->mParticleDef == theParticleDef)
+                aCount++;
+        }
+        theParticleDefInstance->mNumberAcc = (float)(aWanted - aCount);
+    }
+
+    while (theParticleDefInstance->mNumberAcc >= 1.0f)
+    {
+        theParticleDefInstance->mNumberAcc -= 1.0f;
+
+        PIParticleInstance* aParticle;
+        if (theParticleGroup->mIsSuperEmitter)
+        {
+            PIFreeEmitterInstance* aNewEmitter = mFreeEmitterPool.Alloc();
+            aNewEmitter->mEmitter.mParticleDefInstanceVector.resize(theEmitter->mParticleDefVector.size());
+            aParticle = aNewEmitter;
+        }
+        else
+            aParticle = mParticlePool.Alloc();
+
+        aParticle->mParentFreeEmitter = theFreeEmitter;
+        aParticle->mParticleDef = theParticleDef;
+        aParticle->mEmitterSrc = theEmitter;
+        aParticle->mNum = theParticleDefInstance->mParticlesEmitted++;
+
+        // Launch angle, in degrees
+        float aLaunchDeg;
+        if (!theParticleGroup->mIsSuperEmitter)
+        {
+            if (theParticleDef->mUseEmitterAngleAndRange)
+            {
+                if (theParticleGroup->mWasEmitted)
+                {
+                    float aRange = theEmitter->mValues[PIEmitter::VALUE_EMISSION_RANGE].GetValueAt(mFrameNum, 0.0f);
+                    float aRand = (float)(GetRandFloat() * aRange * 0.5);
+                    aLaunchDeg = theEmitter->mValues[PIEmitter::VALUE_EMISSION_ANGLE].GetValueAt(mFrameNum, 0.0f) + aRand;
+                }
+                else
+                {
+                    float aBase = anInstanceDef->mValues[PIEmitterInstanceDef::VALUE_EMISSION_ANGLE].GetValueAt(mFrameNum, 0.0f);
+                    float aRange = theParticleGroup->mWasEmitted
+                        ? theEmitter->mValues[PIEmitter::VALUE_EMISSION_RANGE].GetValueAt(mFrameNum, 0.0f)
+                        : anInstanceDef->mValues[PIEmitterInstanceDef::VALUE_EMISSION_RANGE].GetValueAt(mFrameNum, 0.0f);
+                    aLaunchDeg = (float)(GetRandFloat() * aRange * 0.5 + aBase);
+                }
+            }
+            else
+            {
+                float aRange = theParticleDef->mValues[PIParticleDef::PVALUE_EMISSION_RANGE].GetValueAt(mFrameNum, 0.0f);
+                float aRand = (float)(GetRandFloat() * aRange * 0.5);
+                aLaunchDeg = theParticleDef->mValues[PIParticleDef::PVALUE_EMISSION_ANGLE].GetValueAt(mFrameNum, 0.0f) + aRand;
+            }
+        }
+        else
+        {
+            float aBase = theParticleGroup->mWasEmitted
+                ? theEmitter->mValues[PIEmitter::VALUE_EMISSION_ANGLE].GetValueAt(mFrameNum, 0.0f)
+                : anInstanceDef->mValues[PIEmitterInstanceDef::VALUE_EMISSION_ANGLE].GetValueAt(mFrameNum, 0.0f);
+            float aRange = theParticleGroup->mWasEmitted
+                ? theEmitter->mValues[PIEmitter::VALUE_EMISSION_RANGE].GetValueAt(mFrameNum, 0.0f)
+                : anInstanceDef->mValues[PIEmitterInstanceDef::VALUE_EMISSION_RANGE].GetValueAt(mFrameNum, 0.0f);
+            aLaunchDeg = (float)(GetRandFloat() * aRange * 0.5 + aBase);
+        }
+
+        float aLaunchAng = DegToRad(-aLaunchDeg);
+        float anEmitterAng;
+        if (theFreeEmitter != nullptr)
+            anEmitterAng = theFreeEmitter->mImgAngle;
+        else
+            anEmitterAng = DegToRad(-anInstanceDef->mValues[PIEmitterInstanceDef::VALUE_ANGLE].GetValueAt(mFrameNum, 0.0f));
+        aLaunchAng = anEmitterAng + aLaunchAng;
+        aParticle->mOrigEmitterAng = anEmitterAng;
+
+        if (theParticleDef != nullptr && theParticleDef->mAnimStartOnRandomFrame)
+            aParticle->mAnimFrameRand = mRand.Next() & 0x7FFF;
+        else
+            aParticle->mAnimFrameRand = 0;
+
+        float aZoomBase = theParticleGroup->mWasEmitted
+            ? theEmitter->mValues[PIEmitter::VALUE_ZOOM].GetValueAt(mFrameNum, 0.0f)
+            : anInstanceDef->mValues[PIEmitterInstanceDef::VALUE_ZOOM].GetValueAt(mFrameNum, 0.0f);
+        aParticle->mZoom = theEmitter->mValues[PIEmitter::VALUE_ZOOM].GetValueAt(mFrameNum, 1.0f) * aZoomBase;
+
+        float* aVar = aParticle->mVariationValues;
+        if (!theParticleGroup->mIsSuperEmitter)
+        {
+            PIValue* v = theParticleDef->mValues;
+            aVar[0] = v[PIParticleDef::PVALUE_LIFE_VARIATION].GetValueAt(mFrameNum, 0.0f) * GetVariationScalar();
+            aVar[1] = v[PIParticleDef::PVALUE_SIZE_X_VARIATION].GetValueAt(mFrameNum, 0.0f) * GetVariationScalar();
+            aVar[2] = aVar[1];
+            if (theParticleDef != nullptr && !theParticleDef->mLockAspect)
+                aVar[2] = v[PIParticleDef::PVALUE_SIZE_Y_VARIATION].GetValueAt(mFrameNum, 0.0f) * GetVariationScalar();
+            aVar[3] = v[PIParticleDef::PVALUE_VELOCITY_VARIATION].GetValueAt(mFrameNum, 0.0f) * GetVariationScalar();
+            aVar[4] = v[PIParticleDef::PVALUE_WEIGHT_VARIATION].GetValueAt(mFrameNum, 0.0f) * GetVariationScalar();
+            aVar[5] = v[PIParticleDef::PVALUE_SPIN_VARIATION].GetValueAt(mFrameNum, 0.0f) * GetVariationScalar();
+            aVar[6] = v[PIParticleDef::PVALUE_MOTION_RAND_VARIATION].GetValueAt(mFrameNum, 0.0f) * GetVariationScalar();
+            aVar[7] = v[PIParticleDef::PVALUE_BOUNCE_VARIATION].GetValueAt(mFrameNum, 0.0f) * GetVariationScalar();
+
+            float aBaseX = theParticleGroup->mWasEmitted
+                ? theEmitter->mValues[PIEmitter::VALUE_SIZE_X].GetValueAt(mFrameNum, 0.0f)
+                : anInstanceDef->mValues[PIEmitterInstanceDef::VALUE_SIZE_X].GetValueAt(mFrameNum, 0.0f);
+            aParticle->mSrcSizeXMult = (v[PIParticleDef::PVALUE_SIZE_X].GetValueAt(mFrameNum, 0.0f) + aVar[1]) * aBaseX;
+
+            float aBaseY = theParticleGroup->mWasEmitted
+                ? theEmitter->mValues[PIEmitter::VALUE_SIZE_Y].GetValueAt(mFrameNum, 0.0f)
+                : anInstanceDef->mValues[PIEmitterInstanceDef::VALUE_SIZE_Y].GetValueAt(mFrameNum, 0.0f);
+            aParticle->mSrcSizeYMult = (v[PIParticleDef::PVALUE_SIZE_Y].GetValueAt(mFrameNum, 0.0f) + aVar[2]) * aBaseY;
+
+            if (theParticleGroup->mWasEmitted)
+            {
+                aParticle->mSrcSizeXMult = (float)((theFreeEmitter->mVariationValues[1] + 1.0)
+                    * theEmitter->mValues[PIEmitter::VALUE_F_SIZE_X_OVER_LIFE].GetValueAt(aParentLifePct, 1.0f)
+                    * aParticle->mSrcSizeXMult);
+                // The exe uses the X curve for Y as well
+                aParticle->mSrcSizeYMult = (float)((theFreeEmitter->mVariationValues[2] + 1.0)
+                    * theEmitter->mValues[PIEmitter::VALUE_F_SIZE_X_OVER_LIFE].GetValueAt(aParentLifePct, 1.0f)
+                    * aParticle->mSrcSizeYMult);
+                aParticle->mZoom = (float)((theFreeEmitter->mVariationValues[8] + 1.0)
+                    * theEmitter->mValues[PIEmitter::VALUE_F_ZOOM_OVER_LIFE].GetValueAt(aParentLifePct, 1.0f)
+                    * aParticle->mZoom);
+            }
+        }
+        else
+        {
+            PIValue* v = theEmitter->mValues;
+            aVar[0] = v[PIEmitter::VALUE_F_LIFE_VARIATION].GetValueAt(mFrameNum, 0.0f) * GetVariationScalar();
+            aVar[1] = v[PIEmitter::VALUE_F_SIZE_X_VARIATION].GetValueAt(mFrameNum, 0.0f) * GetRandFloat();
+            aVar[2] = aVar[1];
+            if (theParticleDef != nullptr && !theParticleDef->mLockAspect)
+                aVar[2] = v[PIEmitter::VALUE_F_SIZE_Y_VARIATION].GetValueAt(mFrameNum, 0.0f) * GetRandFloat();
+            aVar[3] = v[PIEmitter::VALUE_F_VELOCITY_VARIATION].GetValueAt(mFrameNum, 0.0f) * GetVariationScalar();
+            aVar[4] = v[PIEmitter::VALUE_F_WEIGHT_VARIATION].GetValueAt(mFrameNum, 0.0f) * GetVariationScalar();
+            aVar[5] = v[PIEmitter::VALUE_F_SPIN_VARIATION].GetValueAt(mFrameNum, 0.0f) * GetVariationScalar();
+            aVar[6] = v[PIEmitter::VALUE_F_MOTION_RAND_VARIATION].GetValueAt(mFrameNum, 0.0f) * GetVariationScalar();
+            aVar[7] = v[PIEmitter::VALUE_F_BOUNCE_VARIATION].GetValueAt(mFrameNum, 0.0f) * GetVariationScalar();
+            aVar[8] = v[PIEmitter::VALUE_F_ZOOM_VARIATION].GetValueAt(mFrameNum, 0.0f) * GetVariationScalar();
+        }
+
+        aParticle->mGradientRand = GetRandFloatU();
+        aParticle->mTicks = 0.0f;
+        aParticle->mThicknessHitVariation = GetRandFloat();
+        aParticle->mImgAngle = 0.0f;
+
+        float aLifeBase = theParticleGroup->mWasEmitted
+            ? theEmitter->mValues[PIEmitter::VALUE_LIFE].GetValueAt(mFrameNum, 0.0f)
+            : anInstanceDef->mValues[PIEmitterInstanceDef::VALUE_LIFE].GetValueAt(mFrameNum, 0.0f);
+        if (theParticleGroup->mIsSuperEmitter)
+            aParticle->mLife = (theEmitter->mValues[PIEmitter::VALUE_F_LIFE].GetValueAt(mFrameNum, 0.0f) + aVar[0])
+                * 5.0f * aLifeBase;
+        else
+            aParticle->mLife = (theParticleDef->mValues[PIParticleDef::PVALUE_LIFE].GetValueAt(mFrameNum, 0.0f) + aVar[0])
+                * aLifeBase;
+
+        DPoint aGeomOfs(0.0, 0.0);
+        if (theParticleGroup->mWasEmitted)
+        {
+            double aX = theFreeEmitter->mPos.mX + theFreeEmitter->mLastEmitterPos.mX;
+            double aY = theFreeEmitter->mPos.mY + theFreeEmitter->mLastEmitterPos.mY;
+            aParticle->mEmittedPos.mX = aX;
+            aParticle->mLastEmitterPos.mX = aX;
+            aParticle->mEmittedPos.mY = aY;
+            aParticle->mLastEmitterPos.mY = aY;
+        }
+        else
+        {
+            DPoint aPos = GetEmitterPos(theEmitterInstance, true);
+            aParticle->mEmittedPos = aPos;
+            aParticle->mLastEmitterPos = aPos;
+
+            bool isMaskedOut = false;
+            if (hasPoints)
+            {
+                DPoint aGeomPos = GetGeomPos(theEmitterInstance, aParticle, &aLaunchAng, &isMaskedOut);
+                aGeomOfs.mX = aGeomPos.mX - aParticle->mEmittedPos.mX;
+                aGeomOfs.mY = aGeomPos.mY - aParticle->mEmittedPos.mY;
+                // The exe neither links nor frees the particle here
+                if (isMaskedOut)
+                    continue;
+            }
+        }
+
+        float aSin = (float)sin((double)aLaunchAng);
+        float aCos = (float)cos((double)aLaunchAng);
+        aParticle->mVel.mX = aCos;
+        aParticle->mVel.mY = aSin;
+
+        float aVelBase = theParticleGroup->mWasEmitted
+            ? theEmitter->mValues[PIEmitter::VALUE_VELOCITY].GetValueAt(mFrameNum, 0.0f)
+            : anInstanceDef->mValues[PIEmitterInstanceDef::VALUE_VELOCITY].GetValueAt(mFrameNum, 0.0f);
+        if (theParticleGroup->mIsSuperEmitter)
+        {
+            float aSpeed = (theEmitter->mValues[PIEmitter::VALUE_F_VELOCITY].GetValueAt(mFrameNum, 0.0f) + aVar[3])
+                * aVelBase;
+            aParticle->mVel.mX = aSpeed * aParticle->mVel.mX * 160.0;
+            aParticle->mVel.mY = aSpeed * aParticle->mVel.mY * 160.0;
+        }
+        else
+        {
+            float aSpeed = (theParticleDef->mValues[PIParticleDef::PVALUE_VELOCITY].GetValueAt(mFrameNum, 0.0f) + aVar[3])
+                * aVelBase;
+            aParticle->mVel.mX = aSpeed * aParticle->mVel.mX;
+            aParticle->mVel.mY = aSpeed * aParticle->mVel.mY;
+        }
+
+        if (!theParticleGroup->mIsSuperEmitter)
+        {
+            if (theParticleDef->mAngleAlignToMotion)
+            {
+                double aSpeed = sqrt(aParticle->mVel.mX * aParticle->mVel.mX + aParticle->mVel.mY * aParticle->mVel.mY);
+                if (aSpeed != 0.0)
+                {
+                    aParticle->mImgAngle = -aLaunchAng;
+                }
+                else
+                {
+                    float aVal = (float)cos(aSpeed);
+                    aParticle->mImgAngle = (aVal > 0.0f) ? 0.0f : 3.14159f;
+
+                    if (theParticleDef->mSingleParticle && theParticleDef->mAngleKeepAlignedToMotion
+                        && !theParticleDef->mAttachToEmitter)
+                    {
+                        aParticle->mImgAngle += DegToRad(
+                            anInstanceDef->mValues[PIEmitterInstanceDef::VALUE_ANGLE].GetValueAt(mFrameNum, 0.0f));
+                    }
+                }
+                aParticle->mImgAngle += DegToRad((float)-theParticleDef->mAngleAlignOffset);
+            }
+            else if (theParticleDef->mAngleRandomAlign)
+            {
+                float aDeg = (float)-(GetRandFloat() * theParticleDef->mAngleRange * 0.5 + theParticleDef->mAngleOffset);
+                aParticle->mImgAngle = DegToRad(aDeg);
+            }
+            else
+            {
+                aParticle->mImgAngle = DegToRad((float)-theParticleDef->mAngleValue);
+            }
+        }
+
+        aParticle->mOrigPos = aGeomOfs;
+
+        SexyTransform2D anEmitterRot;
+        anEmitterRot.RotateDeg(anInstanceDef->mValues[PIEmitterInstanceDef::VALUE_ANGLE].GetValueAt(mFrameNum, 0.0f));
+        DPoint anOfs = TransformFPoint(anEmitterRot, aGeomOfs);
+        aParticle->mEmittedPos.mX += anOfs.mX;
+        aParticle->mEmittedPos.mY += anOfs.mY;
+
+        if (theEmitter->mOldestInFront)
+        {
+            if (theParticleGroup->mHead != nullptr)
+                theParticleGroup->mHead->mPrev = aParticle;
+            aParticle->mNext = theParticleGroup->mHead;
+            if (theParticleGroup->mTail == nullptr)
+                theParticleGroup->mTail = aParticle;
+            theParticleGroup->mCount++;
+            theParticleGroup->mHead = aParticle;
+        }
+        else
+        {
+            if (theParticleGroup->mTail != nullptr)
+                theParticleGroup->mTail->mNext = aParticle;
+            aParticle->mPrev = theParticleGroup->mTail;
+            if (theParticleGroup->mHead == nullptr)
+                theParticleGroup->mHead = aParticle;
+            theParticleGroup->mCount++;
+            theParticleGroup->mTail = aParticle;
+        }
+    }
+}
+
+void PIEffect::UpdateParticleGroup(PILayer* theLayer, PIEmitterInstance* theEmitterInstance,
+    PIParticleGroup* theParticleGroup)
+{
+    SexyAutoPerf anAutoPerf("PIEffect::UpdateParticleGroup");
+
+    float aFrameTime = 100.0f / mAnimSpeed;
+    PIParticleInstance* aParticle = theParticleGroup->mHead;
+    PILayerDef* aLayerDef = theLayer->mLayerDef;
+    PIEmitterInstanceDef* anInstanceDef = theEmitterInstance->mEmitterInstanceDef;
+    double aTickStep = 1.0 / aFrameTime;
+
+    while (aParticle != nullptr)
+    {
+        PIEmitter* anEmitter = aParticle->mEmitterSrc;
+        PIParticleInstance* aNext = aParticle->mNext;
+        PIParticleDef* aDef = aParticle->mParticleDef;
+        bool isFirstTick = aParticle->mTicks == 0.0f;
+
+        float aNewTicks = (float)(aParticle->mTicks + aTickStep);
+        aParticle->mTicks = aNewTicks;
+
+        float aLifePct;
+        if (aDef != nullptr && aDef->mSingleParticle)
+        {
+            PIValue* anActive = &anInstanceDef->mValues[PIEmitterInstanceDef::VALUE_ACTIVE];
+            float aKeyTime = anActive->GetNextKeyframeTime(mFrameNum);
+            int aKeyIdx = anActive->GetNextKeyframeIdx(mFrameNum);
+            if (mFrameNum <= aKeyTime && aKeyIdx == 1)
+            {
+                float aSpan = max(aKeyTime, 1.0f);
+                double aPct = (anInstanceDef->mFramesToPreload + mFrameNum) / aSpan;
+                aLifePct = (float)((aPct > 1.0) ? 1.0 : aPct);
+            }
+            else
+                aLifePct = 0.02f;
+        }
+        else
+            aLifePct = aNewTicks / aParticle->mLife;
+        aParticle->mLifePct = aLifePct;
+
+        bool isDead = aLifePct >= 1.0f || aParticle->mLife <= 1e-08f;
+        if (isDead || (!theEmitterInstance->mWasActive && !anInstanceDef->mIsSuperEmitter))
+        {
+            bool doRemove;
+            if (theParticleGroup->mIsSuperEmitter)
+            {
+                PIFreeEmitterInstance* aFree = (PIFreeEmitterInstance*)aParticle;
+                doRemove = aFree->mEmitter.mParticleGroup.mHead == nullptr;
+                if (!doRemove)
+                {
+                    aParticle = aNext;
+                    continue;
+                }
+            }
+            else
+            {
+                // A single particle survives while its emitter is active
+                doRemove = !(aDef->mSingleParticle && theEmitterInstance->mWasActive);
+            }
+
+            if (doRemove)
+            {
+                if (theParticleGroup->mIsSuperEmitter)
+                    mFreeEmitterPool.Free((PIFreeEmitterInstance*)aParticle);
+                else
+                    mParticlePool.Free(aParticle);
+
+                // The exe unlinks after freeing
+                if (aParticle->mPrev != nullptr)
+                    aParticle->mPrev->mNext = aParticle->mNext;
+                if (aParticle->mNext != nullptr)
+                    aParticle->mNext->mPrev = aParticle->mPrev;
+                if (theParticleGroup->mHead == aParticle)
+                    theParticleGroup->mHead = aParticle->mNext;
+                if (theParticleGroup->mTail == aParticle)
+                    theParticleGroup->mTail = aParticle->mPrev;
+                theParticleGroup->mCount--;
+
+                aParticle = aNext;
+                continue;
+            }
+        }
+
+        // Animation frame
+        if (aDef != nullptr)
+        {
+            PITexture* aTexture = mDef->mTextureVector[aDef->mTextureIdx];
+            int aFrame;
+            if (aDef->mAnimSpeed == -1)
+                aFrame = aParticle->mAnimFrameRand;
+            else
+                aFrame = (int)(mFramerate * aParticle->mTicks / (aDef->mAnimSpeed + 1)) + aParticle->mAnimFrameRand;
+            aParticle->mImgIdx = aFrame % aTexture->mNumCels;
+        }
+
+        if (!theParticleGroup->mIsSuperEmitter && aDef->mSingleParticle)
+        {
+            int aGeom = anInstanceDef->mEmitterGeom;
+            bool hasPoints = false;
+            if (aGeom == 1 || aGeom == 4)
+                hasPoints = anInstanceDef->mEmitAtPointsNum != 0;
+            else if (aGeom == 3)
+                hasPoints = anInstanceDef->mEmitAtPointsNum2 * anInstanceDef->mEmitAtPointsNum != 0;
+
+            if (hasPoints)
+            {
+                DPoint aGeomPos = GetGeomPos(theEmitterInstance, aParticle, nullptr, nullptr);
+                DPoint anEmitterPos = GetEmitterPos(theEmitterInstance, true);
+                aParticle->mEmittedPos = anEmitterPos;
+                aParticle->mLastEmitterPos = aParticle->mEmittedPos;
+                aParticle->mOrigPos.mX = aGeomPos.mX - aParticle->mEmittedPos.mX;
+                aParticle->mOrigPos.mY = aGeomPos.mY - aParticle->mEmittedPos.mY;
+
+                SexyTransform2D anEmitterRot;
+                anEmitterRot.RotateDeg(anInstanceDef->mValues[PIEmitterInstanceDef::VALUE_ANGLE].GetValueAt(mFrameNum, 0.0f));
+                // The exe rotates aGeomPos here, not mOrigPos
+                DPoint anOfs = TransformFPoint(anEmitterRot, aGeomPos);
+                aParticle->mEmittedPos.mX += anOfs.mX;
+                aParticle->mEmittedPos.mY += anOfs.mY;
+            }
+
+            if (aDef->mAngleKeepAlignedToMotion && !aDef->mAttachToEmitter)
+            {
+                DPoint aVelocity = anInstanceDef->mPosition.GetVelocityAt(mFrameNum);
+                if (sqrt(aVelocity.mX * aVelocity.mX + aVelocity.mY * aVelocity.mY) != 0.0)
+                    aParticle->mImgAngle = (float)-atan2(aVelocity.mY, aVelocity.mX);
+                else
+                    aParticle->mImgAngle = 0.0f;
+                aParticle->mImgAngle += DegToRad((float)-aDef->mAngleAlignOffset);
+            }
+
+            CalcParticleTransform(theLayer, theEmitterInstance, anEmitter, aDef, theParticleGroup, aParticle);
+        }
+        else
+        {
+            bool isSuper = theParticleGroup->mIsSuperEmitter;
+            bool wasEmitted = theParticleGroup->mWasEmitted;
+            float* aVar = aParticle->mVariationValues;
+
+            if (mIsNewFrame)
+            {
+                float aRandA = GetRandFloat();
+                float aRandX = GetRandFloat() * aRandA;
+                float aRandB = GetRandFloat();
+                float aRandY = GetRandFloat() * aRandB;
+
+                float aMotionRand;
+                if (isSuper)
+                {
+#define MOTION_RAND_EXPR \
+    ((wasEmitted ? anEmitter->mValues[PIEmitter::VALUE_MOTION_RAND].GetValueAt(mFrameNum, 0.0f) \
+                 : anInstanceDef->mValues[PIEmitterInstanceDef::VALUE_MOTION_RAND].GetValueAt(mFrameNum, 0.0f)) \
+     * (anEmitter->mValues[PIEmitter::VALUE_F_MOTION_RAND].GetValueAt(mFrameNum, 0.0f) + aVar[6]) \
+     * anEmitter->mValues[PIEmitter::VALUE_F_MOTION_RAND_OVER_LIFE].GetValueAt(aLifePct, 1.0f))
+                    aMotionRand = max(0.0f, MOTION_RAND_EXPR) * 30.0f;
+#undef MOTION_RAND_EXPR
+                }
+                else
+                {
+#define MOTION_RAND_EXPR \
+    ((wasEmitted ? anEmitter->mValues[PIEmitter::VALUE_MOTION_RAND].GetValueAt(mFrameNum, 0.0f) \
+                 : anInstanceDef->mValues[PIEmitterInstanceDef::VALUE_MOTION_RAND].GetValueAt(mFrameNum, 0.0f)) \
+     * (aDef->mValues[PIParticleDef::PVALUE_MOTION_RAND].GetValueAt(mFrameNum, 0.0f) + aVar[6]) \
+     * aDef->mValues[PIParticleDef::PVALUE_MOTION_RAND_OVER_LIFE].GetValueAt(aLifePct, 0.0f))
+                    aMotionRand = max(0.0f, MOTION_RAND_EXPR);
+#undef MOTION_RAND_EXPR
+                }
+
+                aParticle->mVel.mX += aMotionRand * aRandX;
+                aParticle->mVel.mY += aMotionRand * aRandY;
+            }
+
+            // Gravity
+            float aWeight;
+            if (isSuper)
+            {
+                float aBase = wasEmitted
+                    ? anEmitter->mValues[PIEmitter::VALUE_WEIGHT].GetValueAt(mFrameNum, 0.0f)
+                    : anInstanceDef->mValues[PIEmitterInstanceDef::VALUE_WEIGHT].GetValueAt(mFrameNum, 0.0f);
+                float aMult = anEmitter->mValues[PIEmitter::VALUE_F_WEIGHT].GetValueAt(mFrameNum, 0.0f) + aVar[4];
+                float anOverLife = anEmitter->mValues[PIEmitter::VALUE_F_WEIGHT_OVER_LIFE].GetValueAt(aLifePct, 1.0f);
+                aWeight = (float)((anOverLife - 1.0) * aBase * aMult * 0.5);
+            }
+            else
+            {
+                float aBase = wasEmitted
+                    ? anEmitter->mValues[PIEmitter::VALUE_WEIGHT].GetValueAt(mFrameNum, 0.0f)
+                    : anInstanceDef->mValues[PIEmitterInstanceDef::VALUE_WEIGHT].GetValueAt(mFrameNum, 0.0f);
+                float aMult = aDef->mValues[PIParticleDef::PVALUE_WEIGHT].GetValueAt(mFrameNum, 0.0f) + aVar[4];
+                float anOverLife = aDef->mValues[PIParticleDef::PVALUE_WEIGHT_OVER_LIFE].GetValueAt(aLifePct, 0.0f);
+                aWeight = (float)((anOverLife - 1.0) * aBase * aMult);
+            }
+            aWeight = (float)(aWeight * 100.0 * ((mFramerate - 100.0) * 0.0005f + 1.0));
+            aParticle->mVel.mY += aWeight / aFrameTime;
+
+            float aStepX = (float)(aParticle->mVel.mX / aFrameTime);
+            float aStepY = (float)(aParticle->mVel.mY / aFrameTime);
+            float aVelOverLife = isSuper
+                ? anEmitter->mValues[PIEmitter::VALUE_F_VELOCITY_OVER_LIFE].GetValueAt(aLifePct, 1.0f)
+                : aDef->mValues[PIParticleDef::PVALUE_VELOCITY_OVER_LIFE].GetValueAt(aLifePct, 0.0f);
+            DPoint aMove(aStepX * aVelOverLife, aStepY * aVelOverLife);
+            DPoint aCurPos(0.0, 0.0);
+
+            // Deflectors
+            if (!isFirstTick && aLayerDef->mDeflectorVector.size() != 0)
+            {
+                DPoint anOrigin = TransformFPoint(aParticle->mTransform.GetMatrix(), DPoint(0.0, 0.0));
+                DPoint aPrevPos = aParticle->mPos;
+                aParticle->mPos.mX += aMove.mX;
+                aParticle->mPos.mY += aMove.mY;
+                CalcParticleTransform(theLayer, theEmitterInstance, anEmitter, aDef, theParticleGroup, aParticle);
+                aCurPos = TransformFPoint(aParticle->mTransform.GetMatrix(), DPoint(0.0, 0.0));
+
+                for (int i = 0; i < (int)aLayerDef->mDeflectorVector.size(); i++)
+                {
+                    PIDeflector* aDeflector = &aLayerDef->mDeflectorVector[i];
+                    if (aDeflector->mActive.GetLastKeyframe(mFrameNum) < 0.99f)
+                        continue;
+
+                    for (int j = 1; j < (int)aDeflector->mCurPoints.size(); j++)
+                    {
+                        DPoint aP1(aDeflector->mCurPoints[j - 1].mX - mDrawTransform.m02,
+                            aDeflector->mCurPoints[j - 1].mY - mDrawTransform.m12);
+                        DPoint aP2(aDeflector->mCurPoints[j].mX - mDrawTransform.m02,
+                            aDeflector->mCurPoints[j].mY - mDrawTransform.m12);
+                        SexyVector2 aNormal = SexyVector2((float)(aP2.mX - aP1.mX), (float)(aP2.mY - aP1.mY)).Normalize();
+                        float aPerpX = -aNormal.y;
+                        float aPerpY = aNormal.x;
+
+                        float aThickness = aDeflector->mThickness;
+                        float aHitVar = aParticle->mThicknessHitVariation;
+                        DPoint aThick(aPerpX * aThickness * aHitVar, aPerpY * aThickness * aHitVar);
+                        DPoint aLineStart(aP1.mX + aThick.mX, aP1.mY + aThick.mY);
+                        DPoint aLineEnd(aP2.mX + aThick.mX, aP2.mY + aThick.mY);
+
+                        DPoint aHitPos;
+                        if (!LineSegmentIntersects(anOrigin, aCurPos, aLineStart, aLineEnd, nullptr, &aHitPos))
+                            continue;
+
+                        float aRand = GetRandFloatU();
+                        if (!(aDeflector->mHits >= aRand))
+                            continue;
+
+                        float aBounce = aDeflector->mBounce;
+                        float aBounceBase = wasEmitted
+                            ? anEmitter->mValues[PIEmitter::VALUE_BOUNCE].GetValueAt(mFrameNum, 0.0f)
+                            : anInstanceDef->mValues[PIEmitterInstanceDef::VALUE_BOUNCE].GetValueAt(mFrameNum, 0.0f);
+                        if (isSuper)
+                        {
+                            float aMult = anEmitter->mValues[PIEmitter::VALUE_F_BOUNCE].GetValueAt(mFrameNum, 0.0f) + aVar[7];
+                            aBounce = anEmitter->mValues[PIEmitter::VALUE_F_BOUNCE_OVER_LIFE].GetValueAt(aLifePct, 1.0f)
+                                * aBounceBase * aMult * aBounce;
+                        }
+                        else
+                        {
+                            float aMult = aDef->mValues[PIParticleDef::PVALUE_BOUNCE].GetValueAt(mFrameNum, 0.0f) + aVar[7];
+                            aBounce = aDef->mValues[PIParticleDef::PVALUE_BOUNCE_OVER_LIFE].GetValueAt(aLifePct, 0.0f)
+                                * aBounceBase * aMult * aBounce;
+                        }
+
+                        float aMoveX = (float)aMove.mX;
+                        float aMoveY = (float)aMove.mY;
+                        float aDot = aMoveX * aPerpX + aMoveY * aPerpY;
+                        float aReflectX = aMoveX - aDot * (2.0f * aPerpX);
+                        float aReflectY = aMoveY - aDot * (2.0f * aPerpY);
+
+                        float aRatio = fabsf(aReflectY / aReflectX);
+                        if (aRatio > 1.0f)
+                            aRatio = 1.0f;
+                        float aRoot = (float)pow((double)aBounce, 0.5);
+                        aReflectY = ((1.0f - aRatio) + aRoot * aRatio) * aReflectY;
+
+                        aParticle->mVel.mX = aReflectX * 100.0;
+                        aParticle->mVel.mY = aReflectY * 100.0;
+                        if (aBounce > 0.001f)
+                            aParticle->mPos = aPrevPos;
+
+                        CalcParticleTransform(theLayer, theEmitterInstance, anEmitter, aDef, theParticleGroup, aParticle);
+                        aCurPos = TransformFPoint(aParticle->mTransform.GetMatrix(), DPoint(0.0, 0.0));
+                    }
+                }
+            }
+            else
+            {
+                aParticle->mPos.mX += aMove.mX;
+                aParticle->mPos.mY += aMove.mY;
+                CalcParticleTransform(theLayer, theEmitterInstance, anEmitter, aDef, theParticleGroup, aParticle);
+                if (aLayerDef->mForceVector.size() != 0)
+                    aCurPos = TransformFPoint(aParticle->mTransform.GetMatrix(), DPoint(0.0, 0.0));
+            }
+
+            // Forces
+            for (int i = 0; i < (int)aLayerDef->mForceVector.size(); i++)
+            {
+                PIForce* aForce = &aLayerDef->mForceVector[i];
+                if (aForce->mActive.GetLastKeyframe(mFrameNum) < 0.99f)
+                    continue;
+
+                // Point-in-quad test (unrolled in the exe)
+                bool isInside = false;
+                const DPoint* aPts = aForce->mCurPoints;
+                for (int a = 0, b = 3; a < 4; b = a++)
+                {
+                    if (((aCurPos.mY >= aPts[a].mY && aCurPos.mY < aPts[b].mY)
+                        || (aCurPos.mY >= aPts[b].mY && aCurPos.mY < aPts[a].mY))
+                        && aCurPos.mX < (aPts[b].mX - aPts[a].mX) * (aCurPos.mY - aPts[a].mY)
+                            / (aPts[b].mY - aPts[a].mY) + aPts[a].mX)
+                    {
+                        isInside = !isInside;
+                    }
+                }
+                if (!isInside)
+                    continue;
+
+                float anAngleRad = DegToRad(-aForce->mAngle.GetValueAt(mFrameNum, 0.0f));
+                float aDirRad = DegToRad(-aForce->mDirection.GetValueAt(mFrameNum, 0.0f)) + anAngleRad;
+
+                float aFramerate = (float)mFramerate;
+                float aBaseScale = (float)(aFramerate * 0.085f / 100.0);
+                float aScale = (float)(aBaseScale * ((aFramerate - 100.0) * 0.004f + 1.0));
+                float aStrength = aForce->mStrength.GetValueAt(mFrameNum, 0.0f) * aScale;
+
+                float aCos = (float)cos((double)aDirRad);
+                aParticle->mVel.mX += aCos * aStrength * 100.0;
+                float aSin = (float)sin((double)aDirRad);
+                aParticle->mVel.mY += aSin * aStrength * 100.0;
+            }
+
+            if (!isSuper && aDef->mAngleAlignToMotion && aDef->mAngleKeepAlignedToMotion)
+            {
+                float anOfs = DegToRad((float)-aDef->mAngleAlignOffset);
+                aParticle->mImgAngle = (float)(anOfs - atan2(aMove.mY, aMove.mX));
+            }
+        }
+
+        // Colour picked up from the layer's background image
+        if (aDef != nullptr)
+        {
+            bool updateColor = (!aParticle->mHasDrawn && aDef->mGetColorFromLayer) || aDef->mUpdateColorFromLayer;
+            bool updateAlpha = (!aParticle->mHasDrawn && aDef->mGetTransparencyFromLayer)
+                || aDef->mUpdateTransparencyFromLayer;
+            if (updateColor || updateAlpha)
+            {
+                DPoint aPos = TransformFPoint(aParticle->mTransform.GetMatrix(), DPoint(0.0, 0.0));
+                int anX = (int)aPos.mX + theLayer->mBkgImgDrawOfs.mX;
+                int aY = (int)aPos.mY + theLayer->mBkgImgDrawOfs.mY;
+
+                uint aColor = 0;
+                DDImage* anImage = theLayer->mBkgImage;
+                if (anImage != nullptr && anX >= 0 && aY >= 0 && anX < anImage->mWidth && aY < anImage->mHeight)
+                    aColor = anImage->GetBits()[aY * anImage->mWidth + anX];
+
+                if (updateColor)
+                    aParticle->mBkgColor = (aParticle->mBkgColor & 0xFF000000) | (aColor & 0x00FFFFFF);
+                if (updateAlpha)
+                    aParticle->mBkgColor = (aParticle->mBkgColor & 0x00FFFFFF) | (aColor & 0xFF000000);
+            }
+        }
+
+        // Spin
+        float aSpinLifePct = aLifePct;
+        float* aVar = aParticle->mVariationValues;
+        bool wasEmitted = theParticleGroup->mWasEmitted;
+        if (theParticleGroup->mIsSuperEmitter)
+        {
+            float aBase = wasEmitted
+                ? anEmitter->mValues[PIEmitter::VALUE_SPIN].GetValueAt(mFrameNum, 0.0f)
+                : anInstanceDef->mValues[PIEmitterInstanceDef::VALUE_SPIN].GetValueAt(mFrameNum, 0.0f);
+            float aMult = anEmitter->mValues[PIEmitter::VALUE_F_SPIN].GetValueAt(mFrameNum, 0.0f) + aVar[5];
+            float anOverLife = anEmitter->mValues[PIEmitter::VALUE_F_SPIN_OVER_LIFE].GetValueAt(aSpinLifePct, 1.0f);
+            float aDeg = (float)-((anOverLife - 1.0) * aBase * aMult);
+            aParticle->mImgAngle += (float)(DegToRad(aDeg) / aFrameTime * 160.0);
+        }
+        else if (!aDef->mAngleKeepAlignedToMotion)
+        {
+            // The exe evaluates this once and throws the result away
+            aDef->mValues[PIParticleDef::PVALUE_SPIN_OVER_LIFE].GetValueAt(aSpinLifePct, 0.0f);
+            float aBase = wasEmitted
+                ? anEmitter->mValues[PIEmitter::VALUE_SPIN].GetValueAt(mFrameNum, 0.0f)
+                : anInstanceDef->mValues[PIEmitterInstanceDef::VALUE_SPIN].GetValueAt(mFrameNum, 0.0f);
+            float aMult = aDef->mValues[PIParticleDef::PVALUE_SPIN].GetValueAt(mFrameNum, 0.0f) + aVar[5];
+            float anOverLife = aDef->mValues[PIParticleDef::PVALUE_SPIN_OVER_LIFE].GetValueAt(aSpinLifePct, 0.0f);
+            float aDeg = (float)-((anOverLife - 1.0) * aBase * aMult);
+            aParticle->mImgAngle += DegToRad(aDeg) / aFrameTime;
+        }
+
+        aParticle = aNext;
+    }
+}
+
 void PIEffect::Update()
 {
-    // TODO: Implement
+    SexyAutoPerf anAutoPerf("PIEffect::Update");
+
+    if (!mError.empty())
+        return;
+
+    mUpdateCnt++;
+    bool isFirstUpdate = mFrameNum == 0.0f;
+
+    if (mWantsSRand)
+    {
+        if (!mRandSeeds.empty())
+            mRand.SRand(mRandSeeds[Rand() % mRandSeeds.size()]);
+        else
+            mRand.SRand(Rand());
+        mWantsSRand = false;
+    }
+
+    if (isFirstUpdate && mStartupState.GetDataLen() != 0)
+    {
+        mStartupState.SeekFront();
+        LoadState(mStartupState, true);
+        mWantsSRand = false;
+        return;
+    }
+
+    bool isFirstPass = true;
+    while (isFirstPass || mFrameNum < mFirstFrameNum)
+    {
+        isFirstPass = false;
+        mCurNumEmitters = 0;
+        mCurNumParticles = 0;
+
+        float aFrameTime = 100.0f / mAnimSpeed;
+        int anOldFrame = (int)mFrameNum;
+        if (isFirstUpdate)
+            mFrameNum += 0.0001f;
+        else
+            mFrameNum += mFramerate / aFrameTime;
+        mIsNewFrame = anOldFrame != (int)mFrameNum;
+
+        for (int aLayerIdx = 0; aLayerIdx < (int)mDef->mLayerDefVector.size(); aLayerIdx++)
+        {
+            PILayerDef* aLayerDef = &mDef->mLayerDefVector[aLayerIdx];
+            PILayer* aLayer = &mLayerVector[aLayerIdx];
+            if (!aLayer->mVisible)
+                continue;
+
+            for (int i = 0; i < (int)aLayerDef->mDeflectorVector.size(); i++)
+            {
+                PIDeflector* aDeflector = &aLayerDef->mDeflectorVector[i];
+
+                SexyTransform2D aTransform;
+                float anAngle = aDeflector->mAngle.GetValueAt(mFrameNum, 0.0f);
+                if (anAngle != 0.0f)
+                    aTransform.RotateDeg(anAngle);
+                DPoint aPos = aDeflector->mPos.GetValueAt(mFrameNum);
+                aTransform.Translate((float)aPos.mX, (float)aPos.mY);
+                DPoint aLayerPos = aLayerDef->mOffset.GetValueAt(mFrameNum);
+                aTransform.Translate((float)aLayerPos.mX, (float)aLayerPos.mY);
+                float aLayerAng = aLayerDef->mAngle.GetValueAt(mFrameNum, 0.0f);
+                if (aLayerAng != 0.0f)
+                    aTransform.RotateDeg(aLayerAng);
+                aTransform = mDrawTransform * aTransform;
+
+                for (int j = 0; j < (int)aDeflector->mPoints.size(); j++)
+                    aDeflector->mCurPoints[j] = TransformFPoint(aTransform, aDeflector->mPoints[j].GetValueAt(mFrameNum));
+            }
+
+            for (int i = 0; i < (int)aLayerDef->mForceVector.size(); i++)
+            {
+                PIForce* aForce = &aLayerDef->mForceVector[i];
+
+                SexyTransform2D aTransform;
+                float aHalfHeight = (float)(aForce->mHeight.GetValueAt(mFrameNum, 0.0f) * 0.5);
+                float aHalfWidth = (float)(aForce->mWidth.GetValueAt(mFrameNum, 0.0f) * 0.5);
+                aTransform.Scale(aHalfWidth, aHalfHeight);
+                float anAngle = aForce->mAngle.GetValueAt(mFrameNum, 0.0f);
+                if (anAngle != 0.0f)
+                    aTransform.RotateDeg(anAngle);
+                DPoint aPos = aForce->mPos.GetValueAt(mFrameNum);
+                aTransform.Translate((float)aPos.mX, (float)aPos.mY);
+                DPoint aLayerPos = aLayerDef->mOffset.GetValueAt(mFrameNum);
+                aTransform.Translate((float)aLayerPos.mX, (float)aLayerPos.mY);
+                float aLayerAng = aLayerDef->mAngle.GetValueAt(mFrameNum, 0.0f);
+                if (aLayerAng != 0.0f)
+                    aTransform.RotateDeg(aLayerAng);
+                aTransform = mDrawTransform * aTransform;
+
+                DPoint aCorners[5] = { DPoint(-1, -1), DPoint(1, -1), DPoint(1, 1), DPoint(-1, 1), DPoint(0, 0) };
+                for (int j = 0; j < 5; j++)
+                    aForce->mCurPoints[j] = TransformFPoint(aTransform, aCorners[j]);
+            }
+
+            for (int i = 0; i < (int)aLayer->mEmitterInstanceVector.size(); i++)
+            {
+                PIEmitterInstanceDef* anInstanceDef = &aLayerDef->mEmitterInstanceDefVector[i];
+                PIEmitterInstance* anInstance = &aLayer->mEmitterInstanceVector[i];
+
+                int aNumEmitters = 0;
+                int aNumParticles = 0;
+                int aCount = 1;
+
+                while (anInstance->mVisible && aCount > 0)
+                {
+                    aCount--;
+                    aNumEmitters = 0;
+                    aNumParticles = 0;
+
+                    PIValue* anActive = &anInstanceDef->mValues[PIEmitterInstanceDef::VALUE_ACTIVE];
+                    bool isActive;
+                    if (anActive->GetLastKeyframe(mFrameNum) > 0.99f)
+                    {
+                        isActive = true;
+                        if (!anInstance->mWasActive)
+                            aCount = (int)(anInstanceDef->mFramesToPreload * aFrameTime / mFramerate + aCount);
+                    }
+                    else
+                    {
+                        isActive = false;
+                        aCount = 0;
+                    }
+                    anInstance->mWasActive = isActive;
+
+                    float aStartTime = anActive->GetNextKeyframeTime(0.0f);
+                    float anEndTime = anActive->GetLastKeyframeTime((float)(mLastFrameNum + 1.0));
+                    float anEndValue = anActive->GetLastKeyframe((float)(mLastFrameNum + 1.0));
+                    anInstance->mWithinLifeFrame = mFrameNum >= aStartTime
+                        && (mFrameNum < anEndTime || anEndValue > 0.99f)
+                        && (mEmitAfterTimeline || mFrameNum < mLastFrameNum);
+
+                    if (isActive || (anInstanceDef->mIsSuperEmitter && anInstance->mWithinLifeFrame))
+                        aNumEmitters = 1;
+
+                    if (anInstanceDef->mIsSuperEmitter)
+                    {
+                        for (int j = 0; j < (int)anInstanceDef->mFreeEmitterIndices.size(); j++)
+                        {
+                            PIEmitter* anEmitter = mDef->mEmitterVector[anInstanceDef->mFreeEmitterIndices[j]];
+                            UpdateParticleDef(aLayer, anEmitter, anInstance, nullptr,
+                                &anInstance->mSuperEmitterParticleDefInstanceVector[j],
+                                &anInstance->mSuperEmitterGroup, nullptr);
+                        }
+                        UpdateParticleGroup(aLayer, anInstance, &anInstance->mSuperEmitterGroup);
+
+                        PIParticleInstance* aParticle = anInstance->mSuperEmitterGroup.mHead;
+                        while (aParticle != nullptr)
+                        {
+                            PIFreeEmitterInstance* aFreeEmitter = (PIFreeEmitterInstance*)aParticle;
+                            PIParticleInstance* aNext = aParticle->mNext;
+                            PIEmitter* anEmitter = aFreeEmitter->mEmitterSrc;
+
+                            for (int j = 0; j < (int)anEmitter->mParticleDefVector.size(); j++)
+                            {
+                                UpdateParticleDef(aLayer, anEmitter, anInstance, &anEmitter->mParticleDefVector[j],
+                                    &aFreeEmitter->mEmitter.mParticleDefInstanceVector[j],
+                                    &aFreeEmitter->mEmitter.mParticleGroup, aFreeEmitter);
+                            }
+                            UpdateParticleGroup(aLayer, anInstance, &aFreeEmitter->mEmitter.mParticleGroup);
+
+                            aNumParticles += aFreeEmitter->mEmitter.mParticleGroup.mCount;
+                            aNumEmitters++;
+                            aParticle = aNext;
+                        }
+                    }
+                    else
+                    {
+                        PIEmitter* anEmitter = mDef->mEmitterVector[anInstanceDef->mEmitterDefIdx];
+                        for (int j = 0; j < (int)anEmitter->mParticleDefVector.size(); j++)
+                        {
+                            UpdateParticleDef(aLayer, anEmitter, anInstance, &anEmitter->mParticleDefVector[j],
+                                &anInstance->mParticleDefInstanceVector[j], &anInstance->mParticleGroup, nullptr);
+                        }
+                        UpdateParticleGroup(aLayer, anInstance, &anInstance->mParticleGroup);
+                        aNumParticles = anInstance->mParticleGroup.mCount;
+                    }
+                }
+
+                mCurNumEmitters += aNumEmitters;
+                mCurNumParticles += aNumParticles;
+            }
+        }
+
+        isFirstUpdate = false;
+    }
 }
 
 void PIEffect::Draw(Graphics *g)

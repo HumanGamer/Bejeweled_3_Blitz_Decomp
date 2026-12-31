@@ -55,8 +55,10 @@ namespace Sexy
         float mLastCurveTDelta;
 
     public:
+        PIValue();
         float GetValueAt(float theTime, float theDefault);
         void QuantizeCurve();
+        int GetNextKeyframeIdx(float theTime);
         float GetNextKeyframeTime(float theTime);
         float GetLastKeyframe(float theTime);
         float GetLastKeyframeTime(float theTime);
@@ -108,6 +110,20 @@ namespace Sexy
             VALUE_XRADIUS = 0xF,
             VALUE_YRADIUS = 0x10,
             VALUE_UNKNOWN4 = 0x12,
+
+            // TODO: Get correct names from PDB
+            VALUE_LIFE = 0x0,
+            VALUE_NUMBER = 0x1,
+            VALUE_SIZE_X = 0x2,
+            VALUE_VELOCITY = 0x3,
+            VALUE_WEIGHT = 0x4,
+            VALUE_SPIN = 0x5,
+            VALUE_MOTION_RAND = 0x6,
+            VALUE_BOUNCE = 0x7,
+            VALUE_ZOOM = 0x8,
+            VALUE_EMISSION_ANGLE = 0xB,
+            VALUE_EMISSION_RANGE = 0xC,
+            VALUE_SIZE_Y = 0x11,
         };
 
         std::string mName;
@@ -129,6 +145,38 @@ namespace Sexy
     class PIParticleDef
     {
     public:
+        enum
+        {
+            // TODO: Get correct names from PDB
+            PVALUE_LIFE = 0x0,
+            PVALUE_NUMBER = 0x1,
+            PVALUE_SIZE_X = 0x2,
+            PVALUE_VELOCITY = 0x3,
+            PVALUE_WEIGHT = 0x4,
+            PVALUE_SPIN = 0x5,
+            PVALUE_MOTION_RAND = 0x6,
+            PVALUE_BOUNCE = 0x7,
+            PVALUE_LIFE_VARIATION = 0x8,
+            PVALUE_NUMBER_VARIATION = 0x9,
+            PVALUE_SIZE_X_VARIATION = 0xA,
+            PVALUE_VELOCITY_VARIATION = 0xB,
+            PVALUE_WEIGHT_VARIATION = 0xC,
+            PVALUE_SPIN_VARIATION = 0xD,
+            PVALUE_MOTION_RAND_VARIATION = 0xE,
+            PVALUE_BOUNCE_VARIATION = 0xF,
+            PVALUE_SIZE_X_OVER_LIFE = 0x10,
+            PVALUE_VELOCITY_OVER_LIFE = 0x11,
+            PVALUE_WEIGHT_OVER_LIFE = 0x12,
+            PVALUE_SPIN_OVER_LIFE = 0x13,
+            PVALUE_MOTION_RAND_OVER_LIFE = 0x14,
+            PVALUE_BOUNCE_OVER_LIFE = 0x15,
+            PVALUE_EMISSION_ANGLE = 0x17,
+            PVALUE_EMISSION_RANGE = 0x18,
+            PVALUE_SIZE_Y = 0x19,
+            PVALUE_SIZE_Y_VARIATION = 0x1A,
+            PVALUE_SIZE_Y_OVER_LIFE = 0x1B,
+        };
+
         PIEmitter *mParent;
         std::string mName;
         int mTextureIdx;
@@ -530,6 +578,19 @@ namespace Sexy
         std::string GetNotesParam(const std::string& theName, const std::string& theDefault);
 
         bool IsActive();
+
+        float GetRandFloat();
+        float GetRandFloatU();
+        float GetRandSign();
+        float GetVariationScalar();
+        void LoadParticleDefInstance(const Buffer& theBuffer, PIParticleDefInstance* theParticleDefInstance);
+        void LoadParticle(const Buffer& theBuffer, PILayer* theLayer, PIParticleInstance* theParticleInstance);
+        bool LoadState(const Buffer& theBuffer, bool shortened);
+        DPoint GetGeomPos(PIEmitterInstance* theEmitterInstance, PIParticleInstance* theParticleInstance, float* theTravelAngle, bool* isMaskedOut);
+        DPoint GetEmitterPos(PIEmitterInstance* theEmitterInstance, bool doTransform);
+        void CalcParticleTransform(PILayer* theLayer, PIEmitterInstance* theEmitterInstance, PIEmitter* theEmitter, PIParticleDef* theParticleDef, PIParticleGroup* theParticleGroup, PIParticleInstance* theParticleInstance);
+        void UpdateParticleDef(PILayer* theLayer, PIEmitter* theEmitter, PIEmitterInstance* theEmitterInstance, PIParticleDef* theParticleDef, PIParticleDefInstance* theParticleDefInstance, PIParticleGroup* theParticleGroup, PIFreeEmitterInstance* theFreeEmitter);
+        void UpdateParticleGroup(PILayer* theLayer, PIEmitterInstance* theEmitterInstance, PIParticleGroup* theParticleGroup);
 
         void Update();
         void Draw(Graphics* g);

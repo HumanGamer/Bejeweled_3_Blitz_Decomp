@@ -56,7 +56,13 @@
 	#define NAME5 BLEND0
 #endif
 
-#define funcname2(t0,t1,t2,t3,t4,t5) DrawTriangle_##t0##_##t1##_##t2##_##t3##_##t4##_##t5
+#ifdef ADDITIVE_BLEND
+	#undef PIXEL_INCLUDE
+	#define PIXEL_INCLUDE "SWTri_Pixel888_Additive.inc"
+	#define funcname2(t0,t1,t2,t3,t4,t5) DrawTriangle_##t0##_##t1##_##t2##_##t3##_##t4##_##t5##_ADDITIVE
+#else
+	#define funcname2(t0,t1,t2,t3,t4,t5) DrawTriangle_##t0##_##t1##_##t2##_##t3##_##t4##_##t5
+#endif
 #define funcname1(t0,t1,t2,t3,t4,t5) funcname2(t0,t1,t2,t3,t4,t5)
 #define funcname funcname1(NAME0,NAME1,NAME2,NAME3,NAME4,NAME5)
 void	Sexy::funcname(SWHelper::SWVertex * pVerts, void * pFrameBuffer, const unsigned int bytepitch, const SWHelper::SWTextureInfo * textureInfo, SWHelper::SWDiffuse & globalDiffuse)

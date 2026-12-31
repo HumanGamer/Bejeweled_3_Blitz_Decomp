@@ -2,6 +2,8 @@
 
 #include "SWTri.h"
 #include "Debug.h"
+#include "Graphics.h"
+#include "SexyAppBase.h"
 
 using namespace Sexy;
 
@@ -468,7 +470,7 @@ void SWHelper::SWDrawShape(XYZStruct *theVerts, int theNumVerts, MemoryImage *th
 				}
 			}
 
-			SWDrawTriangle(textured, talpha, vertexColor, globalargb, pVerts, pFrameBuffer, thePitch, &textureInfo, globalDiffuse, thePixelFormat, blend);
+			SWDrawTriangle(textured, talpha, vertexColor, globalargb, pVerts, pFrameBuffer, thePitch, &textureInfo, globalDiffuse, thePixelFormat, blend, theDrawMode == Graphics::DRAWMODE_ADDITIVE);
 
 			if (vCount > 3)
 			{
@@ -476,7 +478,7 @@ void SWHelper::SWDrawShape(XYZStruct *theVerts, int theNumVerts, MemoryImage *th
 				{
 					pVerts[1] = pVerts[extraVert];
 					pVerts[2] = pVerts[extraVert+1];
-					SWDrawTriangle(textured, talpha, vertexColor, globalargb, pVerts, pFrameBuffer, thePitch, &textureInfo, globalDiffuse, thePixelFormat, blend);
+					SWDrawTriangle(textured, talpha, vertexColor, globalargb, pVerts, pFrameBuffer, thePitch, &textureInfo, globalDiffuse, thePixelFormat, blend, theDrawMode == Graphics::DRAWMODE_ADDITIVE);
 				}
 			}
 		}
@@ -487,8 +489,9 @@ void SWHelper::SWDrawShape(XYZStruct *theVerts, int theNumVerts, MemoryImage *th
 	}
 }
 
+#include "SWTri_AdditiveDecls.inc"
 
-static DrawTriFunc gDrawTriFunc[128] = {0};
+static DrawTriFunc gDrawTriFunc[256] = {0};
 void Sexy::SWTri_AddDrawTriFunc(bool textured, bool talpha, bool mod_argb, bool global_argb, int thePixelFormat, bool blend, DrawTriFunc theFunc)
 {
 	int aType = (blend?1:0) | (global_argb?2:0) | (mod_argb?4:0) | (talpha?8:0) | (textured?16:0);
@@ -632,13 +635,16 @@ void Sexy::SWTri_AddAllDrawTriFuncs()
 	gDrawTriFunc[125] = DrawTriangle_0555_TEX1_TALPHA1_MOD1_GLOB0_BLEND1;
 	gDrawTriFunc[126] = DrawTriangle_0555_TEX1_TALPHA1_MOD1_GLOB1_BLEND0;
 	gDrawTriFunc[127] = DrawTriangle_0555_TEX1_TALPHA1_MOD1_GLOB1_BLEND1;
+
+#include "SWTri_AdditiveRegister.inc"
 }
 
 #include "SWTri_DrawTriangleInc1.cpp"
+#include "SWTri_AdditiveFuncs.inc"
 
-void	SWHelper::SWDrawTriangle(bool textured, bool talpha, bool mod_argb, bool global_argb, SWVertex * pVerts, unsigned int * pFrameBuffer, const unsigned int bytepitch, const SWTextureInfo * textureInfo, SWDiffuse & globalDiffuse, int thePixelFormat, bool blend)
+void SWHelper::SWDrawTriangle(bool textured, bool talpha, bool mod_argb, bool global_argb, SWVertex * pVerts, unsigned int * pFrameBuffer, const unsigned int bytepitch, const SWTextureInfo * textureInfo, SWDiffuse & globalDiffuse, int thePixelFormat, bool blend, bool additive)
 {
-	int aType = (blend?1:0) | (global_argb?2:0) | (mod_argb?4:0) | (talpha?8:0) | (textured?16:0);
+	int aType = (blend?1:0) | (global_argb?2:0) | (mod_argb?4:0) | (talpha?8:0) | (textured?16:0) | (additive?0x80:0);
 	switch (thePixelFormat)
 	{
 		case 0x8888: aType |= 0<<5; break;

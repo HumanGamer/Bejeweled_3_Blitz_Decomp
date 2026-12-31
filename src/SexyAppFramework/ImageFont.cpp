@@ -1960,80 +1960,47 @@ int ImageFont::CharWidthKern(SexyChar theChar, SexyChar thePrevChar)
 	while (anItr != mActiveLayerList.end())
 	{
 		ActiveFontLayer* anActiveFontLayer = &*anItr;
-
-		int aLayerXPos = 0;
-
 		int aCharWidth;
 		int aSpacing = 0;
-
 		int aLayerPointSize = anActiveFontLayer->mBaseFontLayer->mPointSize;
 
 		if (aLayerPointSize == 0)
 		{
-			CharData* data = anActiveFontLayer->mBaseFontLayer->GetCharData(theChar);
-
-			double charWidth;
-			if (data->mWidth * mScale < 0.0)
-				charWidth = data->mWidth * mScale - 0.5;
-			else
-				charWidth = data->mWidth * mScale + 0.5;
-
-			aCharWidth = (int)charWidth;
+			double aWidth = anActiveFontLayer->mBaseFontLayer->GetCharData(theChar)->mWidth * mScale;
+			aCharWidth = (int)(aWidth < 0.0 ? aWidth - 0.501 : aWidth + 0.501);
 
 			if (thePrevChar != 0)
 			{
-				CharData* prev = anActiveFontLayer->mBaseFontLayer->GetCharData((uchar) thePrevChar);
-				if (prev->mKerningCount != 0)
+				aSpacing = anActiveFontLayer->mBaseFontLayer->mSpacing;
+				CharData* aPrev = anActiveFontLayer->mBaseFontLayer->GetCharData(thePrevChar);
+				for (int i = 0; i < aPrev->mKerningCount; i++)
 				{
-					for (int i = 0; i < prev->mKerningCount; i++)
-					{
-						int aKernData = anActiveFontLayer->mBaseFontLayer->mKerningData[i];
-						if ((ushort)aKernData == theChar)
-						{
-							short spc = (short)(aKernData >> 16);
-							aSpacing += (int)((double)spc * mScale);
-						}
-					}
+					int aKernData = anActiveFontLayer->mBaseFontLayer->mKerningData[aPrev->mKerningFirst + i];
+					if ((ushort)aKernData == theChar)
+						aSpacing = (int)((short)(aKernData >> 16) * mScale + aSpacing);
 				}
 			}
-			else
-				aSpacing = 0;
 		}
 		else
 		{
-			CharData* data = anActiveFontLayer->mBaseFontLayer->GetCharData((uchar) theChar);
-
-			double charWidth;
-			if (data->mWidth * aPointSize / anActiveFontLayer->mBaseFontLayer->mPointSize < 0.0)
-				charWidth = data->mWidth * aPointSize / mPointSize - 0.5f;
-			else
-				charWidth = data->mWidth * aPointSize / mPointSize + 0.5f;
-			aCharWidth = (int)charWidth;
+			double aWidth = anActiveFontLayer->mBaseFontLayer->GetCharData(theChar)->mWidth * aPointSize / (float)aLayerPointSize;
+			aCharWidth = (int)(aWidth < 0.0 ? aWidth - 0.501 : aWidth + 0.501);
 
 			if (thePrevChar != 0)
 			{
-				CharData* prev = anActiveFontLayer->mBaseFontLayer->GetCharData((uchar) thePrevChar);
-				if (prev->mKerningCount != 0)
+				aSpacing = anActiveFontLayer->mBaseFontLayer->mSpacing;
+				CharData* aPrev = anActiveFontLayer->mBaseFontLayer->GetCharData(thePrevChar);
+				for (int i = 0; i < aPrev->mKerningCount; i++)
 				{
-					for (int i = 0; i < prev->mKerningCount; i++)
-					{
-						int aKernData = anActiveFontLayer->mBaseFontLayer->mKerningData[i];
-						if ((ushort)aKernData == theChar)
-						{
-							short spc = (short)(aKernData >> 16);
-							aSpacing += (int)((double)spc * aPointSize / mPointSize);
-						}
-					}
+					int aKernData = anActiveFontLayer->mBaseFontLayer->mKerningData[aPrev->mKerningFirst + i];
+					if ((ushort)aKernData == theChar)
+						aSpacing = (int)((short)(aKernData >> 16) * aPointSize / (double)aLayerPointSize + aSpacing);
 				}
 			}
-			else
-				aSpacing = 0;
 		}
 
-		aLayerXPos += aCharWidth + aSpacing;
-
-		if (aLayerXPos > aMaxXPos)
-			aMaxXPos = aLayerXPos;
+		if (aCharWidth + aSpacing > aMaxXPos)
+			aMaxXPos = aCharWidth + aSpacing;
 
 		++anItr;
 	}
