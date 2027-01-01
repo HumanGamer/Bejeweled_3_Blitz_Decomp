@@ -21,6 +21,9 @@ namespace Sexy
 
     public:
         Hyperspace(Board* theBoard);
-        // TODO: Implement
+        ~Hyperspace() override;
+
+        void Update() override;
+        void Draw(Graphics *g) override;
     };
 }
