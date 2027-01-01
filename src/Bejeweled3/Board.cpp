@@ -4796,7 +4796,7 @@ void Board::UpdateGame()
             {
                 if ((aPiece->IsFlagSet(Piece::PIECEFLAG_HYPERCUBE) || aPiece->IsFlagSet(Piece::PIECEFLAG_LASER)
                      || aPiece->IsFlagSet(Piece::PIECEFLAG_COIN) || aPiece->IsFlagSet(Piece::PIECEFLAG_POINT_MULTIPLIER))
-                    && TriggerSpecial(aPiece, nullptr))
+                    && TriggerSpecial(nullptr, aPiece))
                 {
                     continue;
                 }
