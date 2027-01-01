@@ -17,6 +17,9 @@ namespace Sexy
 
     public:
         HintDialog(SexyString theHeader, SexyString theText);
-        // TODO: Implement
+        ~HintDialog() override;
+
+        void Draw(Graphics *g) override;
+        int GetPreferredHeight(int theWidth) override;
     };
 }

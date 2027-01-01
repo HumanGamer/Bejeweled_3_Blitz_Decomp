@@ -73,7 +73,7 @@ void LightningZap::Update()
         mPoints[1].clear();
         mFrame = Rand() % anImage->GetCelCount();
 
-        float aWidth = (float)(gApp->mArtRes * mLength / 1200.0);
+        float aWidth = S(mLength);
         int aNumPoints = (int)(max(1.0, aWidth * 0.5 / anImage->GetCelHeight()) + 1.0);
 
         for (int i = 0; i < aNumPoints; i++)
@@ -145,20 +145,20 @@ void LightningZap::Draw(Graphics *g)
             float anOfsX = aDY * 0.0f / aMag;
             float anOfsY = aDX * 0.0f / aMag;
 
-            aVert[0].x = (float)((mPoints[0][i].mX - anOfsX) * gApp->mArtRes / 1200.0) + g->mTransX;
-            aVert[0].y = (float)((mPoints[0][i].mY - anOfsY) * gApp->mArtRes / 1200.0) + g->mTransY;
+            aVert[0].x = S(mPoints[0][i].mX - anOfsX) + g->mTransX;
+            aVert[0].y = S(mPoints[0][i].mY - anOfsY) + g->mTransY;
             aVert[0].u = 0.0f;
             aVert[0].v = 0.0f;
-            aVert[1].x = (float)((mPoints[1][i].mX + anOfsX) * gApp->mArtRes / 1200.0) + g->mTransX;
-            aVert[1].y = (float)((mPoints[1][i].mY + anOfsY) * gApp->mArtRes / 1200.0) + g->mTransY;
+            aVert[1].x = S(mPoints[1][i].mX + anOfsX) + g->mTransX;
+            aVert[1].y = S(mPoints[1][i].mY + anOfsY) + g->mTransY;
             aVert[1].u = 1.0f;
             aVert[1].v = 0.0f;
-            aVert[2].x = (float)((mPoints[1][i + 1].mX + anOfsX) * gApp->mArtRes / 1200.0) + g->mTransX;
-            aVert[2].y = (float)((mPoints[1][i + 1].mY + anOfsY) * gApp->mArtRes / 1200.0) + g->mTransY;
+            aVert[2].x = S(mPoints[1][i + 1].mX + anOfsX) + g->mTransX;
+            aVert[2].y = S(mPoints[1][i + 1].mY + anOfsY) + g->mTransY;
             aVert[2].u = 1.0f;
             aVert[2].v = 1.0f;
-            aVert[3].x = (float)((mPoints[0][i + 1].mX - anOfsX) * gApp->mArtRes / 1200.0) + g->mTransX;
-            aVert[3].y = (float)((mPoints[0][i + 1].mY - anOfsY) * gApp->mArtRes / 1200.0) + g->mTransY;
+            aVert[3].x = S(mPoints[0][i + 1].mX - anOfsX) + g->mTransX;
+            aVert[3].y = S(mPoints[0][i + 1].mY - anOfsY) + g->mTransY;
             aVert[3].u = 0.0f;
             aVert[3].v = 1.0f;
 
@@ -173,20 +173,20 @@ void LightningZap::Draw(Graphics *g)
             g->DrawTrianglesTex(IMAGE_GRITTYBLURRY, aTri, 2, aColor, Graphics::DRAWMODE_ADDITIVE, 0.0f, 0.0f, true, nullptr);
             g->DrawTrianglesTex(IMAGE_GRITTYBLURRY, aTri, 2, aColor, Graphics::DRAWMODE_ADDITIVE, 0.0f, 0.0f, true, nullptr);
 
-            aVert[0].x = (float)((mPoints[0][i].mX - anOfsX) * gApp->mArtRes / 1200.0) + g->mTransX;
-            aVert[0].y = (float)((mPoints[0][i].mY - anOfsY) * gApp->mArtRes / 1200.0) + g->mTransY;
+            aVert[0].x = S(mPoints[0][i].mX - anOfsX) + g->mTransX;
+            aVert[0].y = S(mPoints[0][i].mY - anOfsY) + g->mTransY;
             aVert[0].u = aU0;
             aVert[0].v = 0.0f;
-            aVert[1].x = (float)((mPoints[1][i].mX + anOfsX) * gApp->mArtRes / 1200.0) + g->mTransX;
-            aVert[1].y = (float)((mPoints[1][i].mY + anOfsY) * gApp->mArtRes / 1200.0) + g->mTransY;
+            aVert[1].x = S(mPoints[1][i].mX + anOfsX) + g->mTransX;
+            aVert[1].y = S(mPoints[1][i].mY + anOfsY) + g->mTransY;
             aVert[1].u = aU1;
             aVert[1].v = 0.0f;
-            aVert[2].x = (float)((mPoints[1][i + 1].mX + anOfsX) * gApp->mArtRes / 1200.0) + g->mTransX;
-            aVert[2].y = (float)((mPoints[1][i + 1].mY + anOfsY) * gApp->mArtRes / 1200.0) + g->mTransY;
+            aVert[2].x = S(mPoints[1][i + 1].mX + anOfsX) + g->mTransX;
+            aVert[2].y = S(mPoints[1][i + 1].mY + anOfsY) + g->mTransY;
             aVert[2].u = aU1;
             aVert[2].v = 1.0f;
-            aVert[3].x = (float)((mPoints[0][i + 1].mX - anOfsX) * gApp->mArtRes / 1200.0) + g->mTransX;
-            aVert[3].y = (float)((mPoints[0][i + 1].mY - anOfsY) * gApp->mArtRes / 1200.0) + g->mTransY;
+            aVert[3].x = S(mPoints[0][i + 1].mX - anOfsX) + g->mTransX;
+            aVert[3].y = S(mPoints[0][i + 1].mY - anOfsY) + g->mTransY;
             aVert[3].u = aU0;
             aVert[3].v = 1.0f;
 
@@ -216,20 +216,20 @@ void LightningZap::Draw(Graphics *g)
             float anOfsX = aDY * 0.0f / aMag;
             float anOfsY = aDX * 0.0f / aMag;
 
-            aVert[0].x = (float)((mPoints[0][i].mX - anOfsX) * gApp->mArtRes / 1200.0);
-            aVert[0].y = (float)((mPoints[0][i].mY - anOfsY) * gApp->mArtRes / 1200.0);
+            aVert[0].x = S(mPoints[0][i].mX - anOfsX);
+            aVert[0].y = S(mPoints[0][i].mY - anOfsY);
             aVert[0].u = 0.0f;
             aVert[0].v = 0.0f;
-            aVert[1].x = (float)((mPoints[1][i].mX + anOfsX) * gApp->mArtRes / 1200.0);
-            aVert[1].y = (float)((mPoints[1][i].mY + anOfsY) * gApp->mArtRes / 1200.0);
+            aVert[1].x = S(mPoints[1][i].mX + anOfsX);
+            aVert[1].y = S(mPoints[1][i].mY + anOfsY);
             aVert[1].u = 1.0f;
             aVert[1].v = 0.0f;
-            aVert[2].x = (float)((mPoints[1][i + 1].mX + anOfsX) * gApp->mArtRes / 1200.0);
-            aVert[2].y = (float)((mPoints[1][i + 1].mY + anOfsY) * gApp->mArtRes / 1200.0);
+            aVert[2].x = S(mPoints[1][i + 1].mX + anOfsX);
+            aVert[2].y = S(mPoints[1][i + 1].mY + anOfsY);
             aVert[2].u = 1.0f;
             aVert[2].v = 1.0f;
-            aVert[3].x = (float)((mPoints[0][i + 1].mX - anOfsX) * gApp->mArtRes / 1200.0);
-            aVert[3].y = (float)((mPoints[0][i + 1].mY - anOfsY) * gApp->mArtRes / 1200.0);
+            aVert[3].x = S(mPoints[0][i + 1].mX - anOfsX);
+            aVert[3].y = S(mPoints[0][i + 1].mY - anOfsY);
             aVert[3].u = 0.0f;
             aVert[3].v = 1.0f;
 
@@ -246,20 +246,20 @@ void LightningZap::Draw(Graphics *g)
             g->DrawTrianglesTex(IMAGE_GRITTYBLURRY, aTri, 2);
             g->DrawTrianglesTex(IMAGE_GRITTYBLURRY, aTri, 2);
 
-            aVert[0].x = (float)((mPoints[0][i].mX - anOfsX) * gApp->mArtRes / 1200.0);
-            aVert[0].y = (float)((mPoints[0][i].mY - anOfsY) * gApp->mArtRes / 1200.0);
+            aVert[0].x = S(mPoints[0][i].mX - anOfsX);
+            aVert[0].y = S(mPoints[0][i].mY - anOfsY);
             aVert[0].u = aU0;
             aVert[0].v = 0.0f;
-            aVert[1].x = (float)((mPoints[1][i].mX + anOfsX) * gApp->mArtRes / 1200.0);
-            aVert[1].y = (float)((mPoints[1][i].mY + anOfsY) * gApp->mArtRes / 1200.0);
+            aVert[1].x = S(mPoints[1][i].mX + anOfsX);
+            aVert[1].y = S(mPoints[1][i].mY + anOfsY);
             aVert[1].u = aU1;
             aVert[1].v = 0.0f;
-            aVert[2].x = (float)((mPoints[1][i + 1].mX + anOfsX) * gApp->mArtRes / 1200.0);
-            aVert[2].y = (float)((mPoints[1][i + 1].mY + anOfsY) * gApp->mArtRes / 1200.0);
+            aVert[2].x = S(mPoints[1][i + 1].mX + anOfsX);
+            aVert[2].y = S(mPoints[1][i + 1].mY + anOfsY);
             aVert[2].u = aU1;
             aVert[2].v = 1.0f;
-            aVert[3].x = (float)((mPoints[0][i + 1].mX - anOfsX) * gApp->mArtRes / 1200.0);
-            aVert[3].y = (float)((mPoints[0][i + 1].mY - anOfsY) * gApp->mArtRes / 1200.0);
+            aVert[3].x = S(mPoints[0][i + 1].mX - anOfsX);
+            aVert[3].y = S(mPoints[0][i + 1].mY - anOfsY);
             aVert[3].u = aU0;
             aVert[3].v = 1.0f;
 
@@ -435,7 +435,7 @@ void LightningStorm::UpdateLightning()
                 }
             }
             else if ((aPiece->mColor == mColor || mColor == -1) && aPiece->mY > -128.0f
-                && !aPiece->IsFlagSet(Piece::PIECEFLAG_DETONATOR) && !aPiece->IsFlagSet(Piece::PIECEFLAG_SCRAMBLE))
+                && !aPiece->IsButton())
             {
                 aMatchingPieces[aNumMatchingPieces++] = aPiece;
             }
@@ -592,62 +592,62 @@ void LightningStorm::DrawLightning(Graphics *g)
                 if (j == 0)
                 {
                     SexyVertex2D *aVert = aTri[aNumTris++];
-                    aVert[0].x = (float)(gApp->mArtRes * aPoints[0].mX / 1200.0);
-                    aVert[0].y = (float)(gApp->mArtRes * aPoints[0].mY / 1200.0);
+                    aVert[0].x = S(aPoints[0].mX);
+                    aVert[0].y = S(aPoints[0].mY);
                     aVert[0].u = 0.5f;
                     aVert[0].v = aV0;
-                    aVert[1].x = (float)(gApp->mArtRes * aPoints[3].mX / 1200.0);
-                    aVert[1].y = (float)(gApp->mArtRes * aPoints[3].mY / 1200.0);
+                    aVert[1].x = S(aPoints[3].mX);
+                    aVert[1].y = S(aPoints[3].mY);
                     aVert[1].u = 1.0f;
                     aVert[1].v = aV1;
-                    aVert[2].x = (float)(gApp->mArtRes * aPoints[2].mX / 1200.0);
-                    aVert[2].y = (float)(gApp->mArtRes * aPoints[2].mY / 1200.0);
+                    aVert[2].x = S(aPoints[2].mX);
+                    aVert[2].y = S(aPoints[2].mY);
                     aVert[2].u = 0.0f;
                     aVert[2].v = aV1;
                 }
                 else if (j == 6)
                 {
                     SexyVertex2D *aVert = aTri[aNumTris++];
-                    aVert[0].x = (float)(gApp->mArtRes * aPoints[0].mX / 1200.0);
-                    aVert[0].y = (float)(gApp->mArtRes * aPoints[0].mY / 1200.0);
+                    aVert[0].x = S(aPoints[0].mX);
+                    aVert[0].y = S(aPoints[0].mY);
                     aVert[0].u = 0.0f;
                     aVert[0].v = aV0;
-                    aVert[1].x = (float)(gApp->mArtRes * aPoints[1].mX / 1200.0);
-                    aVert[1].y = (float)(gApp->mArtRes * aPoints[1].mY / 1200.0);
+                    aVert[1].x = S(aPoints[1].mX);
+                    aVert[1].y = S(aPoints[1].mY);
                     aVert[1].u = 1.0f;
                     aVert[1].v = aV0;
-                    aVert[2].x = (float)(gApp->mArtRes * aPoints[2].mX / 1200.0);
-                    aVert[2].y = (float)(gApp->mArtRes * aPoints[2].mY / 1200.0);
+                    aVert[2].x = S(aPoints[2].mX);
+                    aVert[2].y = S(aPoints[2].mY);
                     aVert[2].u = 0.5f;
                     aVert[2].v = aV1;
                 }
                 else
                 {
                     SexyVertex2D *aVert = aTri[aNumTris++];
-                    aVert[0].x = (float)(gApp->mArtRes * aPoints[0].mX / 1200.0);
-                    aVert[0].y = (float)(gApp->mArtRes * aPoints[0].mY / 1200.0);
+                    aVert[0].x = S(aPoints[0].mX);
+                    aVert[0].y = S(aPoints[0].mY);
                     aVert[0].u = 0.0f;
                     aVert[0].v = aV0;
-                    aVert[1].x = (float)(gApp->mArtRes * aPoints[3].mX / 1200.0);
-                    aVert[1].y = (float)(gApp->mArtRes * aPoints[3].mY / 1200.0);
+                    aVert[1].x = S(aPoints[3].mX);
+                    aVert[1].y = S(aPoints[3].mY);
                     aVert[1].u = 1.0f;
                     aVert[1].v = aV1;
-                    aVert[2].x = (float)(gApp->mArtRes * aPoints[2].mX / 1200.0);
-                    aVert[2].y = (float)(gApp->mArtRes * aPoints[2].mY / 1200.0);
+                    aVert[2].x = S(aPoints[2].mX);
+                    aVert[2].y = S(aPoints[2].mY);
                     aVert[2].u = 0.0f;
                     aVert[2].v = aV1;
 
                     aVert = aTri[aNumTris++];
-                    aVert[0].x = (float)(gApp->mArtRes * aPoints[0].mX / 1200.0);
-                    aVert[0].y = (float)(gApp->mArtRes * aPoints[0].mY / 1200.0);
+                    aVert[0].x = S(aPoints[0].mX);
+                    aVert[0].y = S(aPoints[0].mY);
                     aVert[0].u = 0.0f;
                     aVert[0].v = aV0;
-                    aVert[1].x = (float)(gApp->mArtRes * aPoints[1].mX / 1200.0);
-                    aVert[1].y = (float)(gApp->mArtRes * aPoints[1].mY / 1200.0);
+                    aVert[1].x = S(aPoints[1].mX);
+                    aVert[1].y = S(aPoints[1].mY);
                     aVert[1].u = 1.0f;
                     aVert[1].v = aV0;
-                    aVert[2].x = (float)(gApp->mArtRes * aPoints[3].mX / 1200.0);
-                    aVert[2].y = (float)(gApp->mArtRes * aPoints[3].mY / 1200.0);
+                    aVert[2].x = S(aPoints[3].mX);
+                    aVert[2].y = S(aPoints[3].mY);
                     aVert[2].u = 1.0f;
                     aVert[2].v = aV1;
                 }
@@ -687,26 +687,26 @@ void LightningStorm::DrawLightning(Graphics *g)
                 Point aPt[3];
                 g->SetColor(aColor);
 
-                aPt[0] = Point((int)(gApp->mArtRes * aPoints[0].mX / 1200.0), (int)(gApp->mArtRes * aPoints[0].mY / 1200.0));
-                aPt[1] = Point((int)(gApp->mArtRes * aPoints[3].mX / 1200.0), (int)(gApp->mArtRes * aPoints[3].mY / 1200.0));
-                aPt[2] = Point((int)(gApp->mArtRes * aPoints[2].mX / 1200.0), (int)(gApp->mArtRes * aPoints[2].mY / 1200.0));
+                aPt[0] = Point((int)S(aPoints[0].mX), (int)S(aPoints[0].mY));
+                aPt[1] = Point((int)S(aPoints[3].mX), (int)S(aPoints[3].mY));
+                aPt[2] = Point((int)S(aPoints[2].mX), (int)S(aPoints[2].mY));
                 g->PolyFill(aPt, 3);
 
-                aPt[0] = Point((int)(gApp->mArtRes * aPoints[0].mX / 1200.0), (int)(gApp->mArtRes * aPoints[0].mY / 1200.0));
-                aPt[1] = Point((int)(gApp->mArtRes * aPoints[1].mX / 1200.0), (int)(gApp->mArtRes * aPoints[1].mY / 1200.0));
-                aPt[2] = Point((int)(gApp->mArtRes * aPoints[3].mX / 1200.0), (int)(gApp->mArtRes * aPoints[3].mY / 1200.0));
+                aPt[0] = Point((int)S(aPoints[0].mX), (int)S(aPoints[0].mY));
+                aPt[1] = Point((int)S(aPoints[1].mX), (int)S(aPoints[1].mY));
+                aPt[2] = Point((int)S(aPoints[3].mX), (int)S(aPoints[3].mY));
                 g->PolyFill(aPt, 3);
 
                 g->SetColor(Color(aCoreColorVal, aCoreColorVal, aCoreColorVal));
 
-                aPt[0] = Point((int)(gApp->mArtRes * aNearBX / 1200.0), (int)(gApp->mArtRes * aNearBY / 1200.0));
-                aPt[1] = Point((int)(gApp->mArtRes * aFarAX / 1200.0), (int)(gApp->mArtRes * aFarAY / 1200.0));
-                aPt[2] = Point((int)(gApp->mArtRes * aFarBX / 1200.0), (int)(gApp->mArtRes * aFarBY / 1200.0));
+                aPt[0] = Point((int)S(aNearBX), (int)S(aNearBY));
+                aPt[1] = Point((int)S(aFarAX), (int)S(aFarAY));
+                aPt[2] = Point((int)S(aFarBX), (int)S(aFarBY));
                 g->PolyFill(aPt, 3);
 
-                aPt[0] = Point((int)(gApp->mArtRes * aNearBX / 1200.0), (int)(gApp->mArtRes * aNearBY / 1200.0));
-                aPt[1] = Point((int)(gApp->mArtRes * aNearAX / 1200.0), (int)(gApp->mArtRes * aNearAY / 1200.0));
-                aPt[2] = Point((int)(gApp->mArtRes * aFarAX / 1200.0), (int)(gApp->mArtRes * aFarAY / 1200.0));
+                aPt[0] = Point((int)S(aNearBX), (int)S(aNearBY));
+                aPt[1] = Point((int)S(aNearAX), (int)S(aNearAY));
+                aPt[2] = Point((int)S(aFarAX), (int)S(aFarAY));
                 g->PolyFill(aPt, 3);
             }
 
