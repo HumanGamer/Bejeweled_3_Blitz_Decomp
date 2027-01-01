@@ -630,9 +630,8 @@ void Board::DrawDoomGem(Graphics *g, Piece *thePiece)
 
 void Board::DrawGemEffectsLighting(Graphics *g, Piece *thePiece)
 {
-    // TODO: Implement
     // Light this gem with every light effect that reaches it, except its own
-    /*std::pair<EffectsManager::EffectMap::iterator, EffectsManager::EffectMap::iterator> aRange =
+    std::pair<EffectsManager::EffectMap::iterator, EffectsManager::EffectMap::iterator> aRange =
         mPostFXManager->mEffectMap.equal_range(Effect::TYPE_LIGHT);
 
     for (EffectsManager::EffectMap::iterator anItr = aRange.first; anItr != aRange.second; ++anItr)
@@ -647,13 +646,12 @@ void Board::DrawGemEffectsLighting(Graphics *g, Piece *thePiece)
             DrawGemLighting(g, thePiece, anEffect->mX, anEffect->mY, anEffect->mZ, anEffect->mAlpha,
                             anEffect->mValue[0], anEffect->mValue[1]);
         }
-    }*/
+    }
 }
 
 void Board::DrawGemLightningLighting(Graphics *g, Piece *thePiece)
 {
-    // TODO: Implement
-    /*Graphics3D* g3D = g->Get3D();
+    Graphics3D* g3D = g->Get3D();
     if (g3D == nullptr || !g3D->SupportsPixelShaders() || GetPieceAlpha() < 1.0f)
         return;
 
@@ -714,7 +712,7 @@ void Board::DrawGemLightningLighting(Graphics *g, Piece *thePiece)
 
             g->SetDrawMode(0);
         }
-    }*/
+    }
 }
 
 void Board::DrawGemSun(Graphics *g, Piece *thePiece)

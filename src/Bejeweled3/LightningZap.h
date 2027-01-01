@@ -2,6 +2,7 @@
 
 #include <Common.h>
 
+#include "Color.h"
 #include "CurvedVal.h"
 #include "DescParser.h"
 #include "Point.h"
@@ -15,7 +16,28 @@ namespace Sexy
     class LightningZap
     {
     public:
-        // TODO: Implement
+        Board* mBoard;
+        FPoint mStartPoint;
+        FPoint mEndPoint;
+        CurvedVal mRainbowSize;
+        CurvedVal mRainbowAlpha;
+        std::vector<FPoint> mPoints[2];
+        float mPercentDone;
+        float mTimer;
+        float mDoneTime;
+        float mAngle;
+        float mLength;
+        Color mColor;
+        int mUpdates;
+        int mFrame;
+        bool mDeleteMe;
+        bool mFlaming;
+
+    public:
+        LightningZap(Board* theBoard, int theStartX, int theStartY, int theEndX, int theEndY, Color theColor, float theTime, bool isFlaming);
+
+        void Update();
+        void Draw(Graphics* g);
     };
     typedef std::vector<LightningZap*> LightningZapVector;
 
@@ -68,19 +90,20 @@ namespace Sexy
         CurvedVal mNovaAlpha;
         CurvedVal mNukeScale;
         CurvedVal mNukeAlpha;
-        CurvedVal mLightningAlpha;
+        CurvedVal mLightingAlpha;
         float mGemAlpha;
         int mDoneDelay;
 
     public:
         LightningStorm(Board* theBoard, Piece* thePiece, int theType);
-        // TODO: Implement
+        ~LightningStorm();
 
         void AddLightning(int theStartX, int theStartY, int theEndX, int theEndY);
 
+        void UpdateLightning();
+        void DrawLightning(Graphics* g);
+
         void Update();
         void Draw(Graphics* g);
-
-        // TODO: Implement
     };
 }

@@ -17,11 +17,12 @@ namespace Sexy
     class Effect;
     class DistortEffect;
 
-    typedef std::multimap<int, Effect*> EffectMap;
     typedef std::list<DistortEffect> DistortEffectList;
     class EffectsManager : public Widget
     {
     public:
+        typedef std::multimap<int, Effect*> EffectMap;
+
         Board* mBoard;
         EffectMap mEffectMap;
         DistortEffectList mDistortEffectList;
