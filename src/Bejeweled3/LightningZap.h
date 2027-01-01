@@ -13,6 +13,8 @@ namespace Sexy
     class Piece;
     class Board;
 
+    extern Color gElectColors[8];
+
     class LightningZap
     {
     public:
